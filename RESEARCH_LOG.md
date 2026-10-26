@@ -814,3 +814,9 @@ Ordered by increasing power *and* increasing overfitting risk:
   parameter set transfer across coins?
 - Is the goal "beat B&H on return" (rarely achievable in a bull run) or "match
   return at much lower drawdown" (achievable, and what the data so far supports)?
+
+## 2026-10-26 - Findings imported from herc_llm
+
+Collected into `herc_findings/`: the ghost-filtered Donchian BTC/ETH sleeve (worst fall 33.1 % against 81.5 %, re-run here and reproduced), its month-end brake,
+the cci_20_100 / taker_50 drawdown filters, and the closed list (hourly rules lose to cost, take-profit and state switching add nothing, 600+ rules tried with no deflated pass).
+Reading for the frozen breakout: judge it against an exposure-matched hold, at 10/20/30 bps, as a small sleeve. Full text: herc_findings/FINDINGS.md.

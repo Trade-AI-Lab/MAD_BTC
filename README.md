@@ -31,6 +31,10 @@ Deflated Sharpe test.
 
 Per-coin CAGR, Sharpe and drawdown tables are in the [report](report/2026-10-25/mad_btc_report.pdf).
 
+## Findings imported from herc_llm
+
+[herc_findings/FINDINGS.md](herc_findings/FINDINGS.md): which crypto indicator strategies are worth taking (ghost Donchian sleeve as drawdown control, cci_20_100 / taker_50 filters), which are closed (hourly rules, take-profit, state switching, best-of-many searches), with code and tests.
+
 ## Layout
 
 ```
