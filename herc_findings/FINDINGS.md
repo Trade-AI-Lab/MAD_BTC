@@ -10,6 +10,12 @@ the deflation for the number of rules tried.** What does survive is a service, n
 crypto book by a half to two thirds and gives back some of the rally. This is the same shape as the MAD_BTC frozen breakout
 (drawdown -26 % against -77 %, in the market 13 % of the time). Treat every strategy below as drawdown control, sized small.
 
+## Update 2026-10-26: the breakout and the portfolio were tested in herc_llm
+
+- **Your frozen breakout on 61 point-in-time top-10 perps (funding paid):** 508 trades, excess t 2.04, shared-offset null p 0.013, positive at 30 bps and in both halves, fall -0.33 against -1.64 for the hold; but the Deflated Sharpe for its 12 variants is 0.771 (bar 0.95) and outside your 8 coins t 1.60 (bar 1.65). **Closed as registered**: not a return source, kept as a drawdown-control candidate; your forward record (100 trades) stays the verdict.
+- **Ghost + crypto hold + breakout combined by HRP or inverse volatility (66 months):** gate met narrowly (HRP Sharpe 0.88 against 0.75 for inverse volatility, 2.5 % bound +0.02), but the Sharpe equals the best sleeve alone (ghost 0.84) with less volatility (23.5 against 32.9 %) and less wealth (2.70x against 3.45x). A risk tool.
+- Full article-style report: `reports/crypto_sleeves.pdf`; code `code/zbreakout*.py`, `code/crypto_sleeves_alloc.py` (these import the herc_llm repo for the hourly perp panel).
+
 ## Strategies worth taking (ranked)
 
 | # | Strategy | Evidence | Why take it | Caveat |
