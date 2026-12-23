@@ -17,6 +17,7 @@ import run_otherassets as O
 from run_otherassets import load, G, wk, dsr, st, mat, BPY, indicator_momentum
 
 TARGET, CAP, REB, FEE, B = 0.10, 3.0, 5, 0.0005, 1000
+W12, W6, LM = 252, 126, 63  # signal windows in bars (run_tsmom_crypto.py patches them, with BPY, REB, FEE and load)
 rng = np.random.default_rng(11)
 SIGS = ["ts252", "ts126", "mad63", "ens"]
 
@@ -27,9 +28,9 @@ class A2:
         self.r = np.append(o[1:] / o[:-1] - 1, 0.0)
         sg = lambda x: np.where(np.isnan(x), 0.0, np.sign(x))
         s = {}
-        for nm, N in (("ts252", 252), ("ts126", 126)):
+        for nm, N in (("ts252", W12), ("ts126", W6)):
             x = np.full(n, np.nan); x[N:] = o[N:] / o[:-N] - 1; s[nm] = sg(x)
-        z = indicator_momentum.vol_normalized_mad(d, 63).values; s["mad63"] = sg(z)
+        z = indicator_momentum.vol_normalized_mad(d, LM).values; s["mad63"] = sg(z)
         s["ens"] = (s["ts252"] + s["ts126"] + s["mad63"]) / 3
         vol = pd.Series(self.r).shift(1).rolling(60).std().values * np.sqrt(BPY)   # r[t-1] = open[t]/open[t-1]-1 is known at open t
         w = np.where(np.isnan(vol) | (vol <= 0), 0.0, np.minimum(CAP, TARGET / np.where(vol > 0, vol, 1)))
@@ -38,14 +39,14 @@ class A2:
         self.w = hold(w); self.S = {k: hold(v) for k, v in s.items()}; self.S["long"] = hold(np.ones(n))
         self.start = int(np.argmax(w > 0)) if (w > 0).any() else n
         for k in self.S:
-            self.S[k][: max(self.start, 252)] = 0.0  # no position before the signals exist
+            self.S[k][: max(self.start, W12)] = 0.0  # no position before the signals exist
 
 
 def sd(sig, ls): return sig if ls else np.maximum(sig, 0)
 
 
-def netr(a, sig, ls, fee=FEE):
-    p = sd(sig, ls) * a.w; return p * a.r - fee * np.abs(np.diff(p, prepend=0.0))
+def netr(a, sig, ls, fee=None):
+    fee = FEE if fee is None else fee; p = sd(sig, ls) * a.w; return p * a.r - fee * np.abs(np.diff(p, prepend=0.0))
 
 
 def evaluate(name, keys, AS, fee_alt=0.001):

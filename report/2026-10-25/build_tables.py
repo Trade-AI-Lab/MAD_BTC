@@ -205,3 +205,13 @@ for g in ["ETF all", "FUT all", "ALL 75"]:
         rows.append(["", LAB[r.sig], pct(r.ret, 1), num(r.sharpe), num(r.sharpe_fee10), pct(r.dd, 0), f"{r.p_mean:.2f}", f"{r.p_sharpe:.2f}", num(r.dsr)])
 write("tsmom_summary", rows)
 print("tsmom table written")
+
+# ---- long-horizon trend on crypto
+tc = pd.read_csv(f"{S}/tsmom_crypto_summary.csv"); tc = tc[tc.side == "long"]; rows = []
+for g in ["BTC", "8 coins", "50 perps"]:
+    t = tc[tc.group == g]; b = t.iloc[0]
+    rows.append([g, "Always long (benchmark)", pct(b.bench_ret, 1), num(b.bench_sharpe), "--", pct(b.bench_dd, 0), "--", "--", "--"])
+    for r in t.itertuples():
+        rows.append(["", LAB[r.sig], pct(r.ret, 1), num(r.sharpe), num(r.sharpe_fee05), pct(r.dd, 0), f"{r.p_mean:.2f}", f"{r.p_sharpe:.2f}", num(r.dsr)])
+write("tsmom_crypto", rows)
+print("tsmom crypto table written")
