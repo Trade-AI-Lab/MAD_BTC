@@ -35,7 +35,7 @@ It is invested about 13\,\% of the time.
 \item \textbf{It is a bear-market and sideways-market earner and a bull-market laggard.} In the 32 coin-years where buy-and-hold lost
 (average $-42$\,\%), the rule averaged $+7.6$\,\%. In the 33 coin-years where buy-and-hold gained, it beat it in only 9\,\%.
 \item \textbf{Walk-forward selection keeps most of the signal on the 12-variant grid, not on a wider one.} Choosing the variant with earlier data only gives Sharpe 1.38 (buy-and-hold 0.93) out of sample 2020--2026, but a 96-variant search falls to 1.02 (DSR 0.49) (Section~\ref{sec:wfo}).
-\item \textbf{A learned veto on the breakout trades does not help.} A neural network, gradient boosting and logistic regression, walk-forward 2021--2026, give no reliable gain; the one significant result changes with the random seed (Section~\ref{sec:aiveto}).
+\item \textbf{A learned veto on the breakout trades does not help.} A neural network, gradient boosting and logistic regression, walk-forward 2021--2026, give no reliable gain; the one significant result changes with the random seed (Section~\ref{sec:aiveto}). On 50 coins the veto is still unreliable, but a model that sets the position size gives a small, seed-stable gain (Sharpe $+0.1$ to $+0.25$) that overlaps the gate and is concentrated in 2025--2026: a hypothesis (Section~\ref{sec:ndmeta}).
 \item \textbf{A market-state gate helps in the full sample, not yet out of sample.} Taking breakouts only when BTC is above its 50-day average raises the Sharpe from 1.39 to 1.71 for the same return, but the gate was chosen after the fact and the yearly walk-forward selection does worse than no gate (Section~\ref{sec:mstate}).
 \item \textbf{On 50 other coins the breakout and the 50-day gate are confirmed in aggregate.} Sharpe 1.30 without a gate and 1.45 with it, from the same return per year; the effect is concentrated in 2021 and 2024--2026 and the yearly gate selection again fails; charging the real funding of the perpetuals does not remove the effect (Section~\ref{sec:newdata}).
 \item \textbf{MAD on ETFs and futures: same verdict as in crypto.} On 35 ETFs and 40 futures (daily) no asset class shows a timing edge ($p_{\text{mean}}<0.05$ in 0 of 70 rows; $p_{\text{Sharpe}}<0.05$ in 4, as expected by chance); the lower drawdown comes from lower exposure, and long/short is worse (Section~\ref{sec:otherassets}).
@@ -417,6 +417,38 @@ Seeds & Kept & Mean kept & Win & Sharpe & Also kept by seeds 0--4\\\midrule
 \rows{tables/ai_seeds.tex}\bottomrule\end{tabular}\end{table}
 \textbf{Conclusion:} a learned veto does not reliably improve the breakout, on 4-hour or on 1-hour events. It is not retained. The one ``significant'' cell is a lucky draw, which is the reason for reporting the seed check.
 
+\subsection{The same test on 50 coins, and a model that sets the position size}\label{sec:ndmeta}
+The 8-coin sample has about 560 trades, too few for a model. The 50 other coins of Section~\ref{sec:newdata} give 2\,173 green trades since 2021 (1\,596 for the frozen rule), so the test is repeated there (\code{run\_newdata\_meta.py}, same features, models, keep rule and yearly walk-forward as above; funding not modelled). The first block (2021) has fewer than 100 training trades and is not scored, so the test covers 2022 to September 2026: 1\,924 green and 1\,404 frozen trades. The model is also used a second way: instead of keeping or refusing a trade, it sets its size, with $w=\mathrm{clip}(p/b,0,2)$ (``prop'') or $w=\mathrm{clip}(1+5(p-b),0,2)$ (``steep''), where $p$ is the predicted probability of a win and $b$ the win rate of the training trades. These two rules were written before the run. The 18 combinations (2 rules, 3 models, veto and 2 sizings) count toward the DSR. Controls: random veto of the same size, or the same weights shuffled across the trades (same exposure); then a week-block bootstrap, because the trades of one week on many coins are correlated and the trade-level controls are optimistic.
+\begin{table}[H]\centering\small
+\caption{Model on the breakout trades of 50 coins, 2022--2026. Sharpe at 4 hours, equal-weight portfolio of the coins. ``Mean weight'' is the share of trades kept for the veto and the mean size for the sizings. $p$: random veto (veto rows) or shuffled weights (size rows), 2000 draws. DSR counts 18 combinations.}\label{tab:ndmeta}
+\begin{tabular}{lllrrrrr}\toprule
+Rule & Model & Use & Mean weight & Sharpe all trades & Sharpe model & $p$ & DSR\\\midrule
+\rows{tables/ndmeta.tex}\bottomrule\end{tabular}\end{table}
+
+\textbf{Veto: still no reliable gain.} The logistic regression (green Sharpe 0.90 to 1.17, $p=0.014$) and the neural net (1.05, $p=0.024$) look better than on 8 coins, but gradient boosting does not (0.80), and the frozen rule gives 1.19, 1.02 and 0.92 against 1.02. With four sets of five seeds the neural-net veto has a week-block $p$ of 0.05--0.19 (green) and 0.008--0.31 (frozen), so it varies with the seed as on the 8 coins.
+
+\textbf{Sizing: a small gain that survives the seed check.} For the logistic regression and the neural net, both sizings beat the equal-weight portfolio in both rules, and the gain does not depend on the seed set (Table~\ref{tab:ndmetaseeds}): green neural net Sharpe 1.08--1.14 (steep) and 0.99--1.02 (prop) against 0.90, with a week-block $p$ of 0.001--0.012; frozen 1.12--1.16 and 1.09--1.11 against 1.02, $p$ 0.005--0.040. Gradient boosting shows nothing ($p>0.07$). The gain is small: the weights add 0.2 to 0.7 points to a mean trade of 1.8\,\% (green) or 2.1\,\% (frozen), and the correlation between the model score and the trade return is 0.05 to 0.09. The mean weight is close to 1 (0.92 to 0.99), so the gain does not come from a larger exposure.
+\begin{table}[H]\centering\small
+\caption{Neural net on the 50 coins with four disjoint sets of five seeds: Sharpe and week-block $p$ for the three uses (unfiltered Sharpe: green 0.90, frozen 1.02).}\label{tab:ndmetaseeds}
+\begin{tabular}{llrrrrrr}\toprule
+Rule & Seeds & Veto & $p$ & Prop & $p$ & Steep & $p$\\\midrule
+\rows{tables/ndmeta_seeds.tex}\bottomrule\end{tabular}\end{table}
+
+\textbf{What limits the result.}
+\begin{itemize}
+\item \textbf{It overlaps the market-state gate.} The fixed gate ``BTC above its 50-day average'' alone gives Sharpe 1.06 (green) and 1.19 (frozen) on the same trades, as much as the sizing alone (Table~\ref{tab:ndmetagate}). The model gives a lower weight when the gate is off (0.79--0.95 against 0.95--0.99), so it partly rediscovers the gate. Applied to the trades inside the gate, the weights still add something (Sharpe 1.11--1.19 against 1.06 for green, 1.24--1.32 against 1.19 for frozen), but the week-block $p$ of the gain within the gate-on trades is only 0.03--0.15.
+\item \textbf{The gain is recent.} By year the weighted mean beats the plain mean mostly in 2025 (neural net, green: 0.6\,\% against 0.0\,\%) and 2026 (3.8 against 3.2\,\%); it is about zero in 2023 and 2024.
+\item \textbf{It depends on the sample.} A first run that also included the first 200 days of each coin (2\,386 trades, not the 2\,173 of Section~\ref{sec:newdata}) gave no gain for green (shuffle $p$ 0.19--0.64) and kept the frozen neural-net gain ($p=0.002$). The first 200 days of new listings are a different kind of trade, and the result changes when they are included.
+\item \textbf{It is one universe, one period, 18 combinations.} The DSR (0.46 to 0.93) only tests that the Sharpe is above zero; the combinations are correlated.
+\end{itemize}
+\begin{table}[H]\centering\small
+\caption{Sizing and the BTC 50-day gate on the same 50-coin trades, 2022--2026. ``Gate'': trades taken only when BTC is above its 50-day average, weight 1. ``Size + gate'': model weight, set to zero when the gate is off. Last column: mean model weight with the gate on / off.}\label{tab:ndmetagate}
+\begin{tabular}{lllrrrrr}\toprule
+Rule & Model & Use & All trades & Gate & Size & Size + gate & Weight on / off\\\midrule
+\rows{tables/ndmeta_gate.tex}\bottomrule\end{tabular}\end{table}
+\textbf{Conclusion.} On 50 coins a veto remains unreliable, but a logistic or neural-net \emph{sizing} of the breakout trades gives a small, seed-stable gain (Sharpe $+0.1$ to $+0.25$) that is concentrated in 2025--2026, partly overlaps the BTC 50-day gate and changes with the sample. It is a hypothesis of the same kind as the gate, not a validated result: it needs a rule frozen before forward trades (Section~\ref{sec:freezegate}) and no use of the 2022--2026 results to tune it.
+
+
 %% =====================================================================
 \section{Filtering the breakout by market state}\label{sec:mstate}
 The entry rule is unchanged; a gate only allows or blocks the entry, using information available at the close of the bar before (\code{run\_market\_state.py}, \code{run\_market\_state\_wf.py}). Six gates were written down before the run, each tested in both directions (``on'' and ``off''): BTC above its 200-day or 50-day average, the coin above its own 200-day average, breadth (more than half of the coins above their 50-day average), high BTC volatility, and BTC more than 20\,\% below its 1-year high. No parameter is fitted. With two entry rules this makes 24 combinations for the first test and 26 (adding ``no gate'') for the walk-forward test; the DSR counts them.
@@ -585,6 +617,7 @@ Controls: shift permutation, week-block bootstrap, weekly DSR with trial count, 
 Freeze, then score forward & Retain & The only protection against the many variants tried here.\\
 MAD alone, in any form & Drop & No edge after exposure matching, in crypto, ETFs and futures.\\
 Model veto on MAD or breakout trades & Drop & No reliable gain; one significant result changed with the seed.\\
+Model sizing of the breakout trades (50 coins) & Hypothesis & Seed-stable gain of Sharpe $+0.1$ to $+0.25$, overlaps the BTC gate, recent, one universe; needs a frozen rule and forward trades.\\
 \code{dz} rule as a stand-alone strategy & Drop & Lower drawdown from lower exposure; forward test did not beat buy-and-hold.\\
 Long/short versions & Drop & Worse than long-only in every block (futures: negative Sharpe).\\
 Yearly gate selection, wide variant searches & Drop & Walk-forward result worse than no gate; DSR 0.49 on 96 variants.\\\bottomrule\end{tabular}\end{center}
@@ -764,6 +797,7 @@ Script & Purpose\\\midrule
 \code{frozen\_gate.py}, \code{frozen\_gate.json} & Freeze and forward score of the BTC 50-day gate\\
 \code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
 \code{run\_breakout\_meta.py}, \code{run\_breakout\_meta\_checks.py} & Model veto on the breakout trades and seed check\\
+\code{run\_newdata\_meta.py}, \code{run\_newdata\_meta\_checks.py}, \code{run\_newdata\_meta\_gate.py}, \code{report/build\_ndmeta.py} & Veto and position sizing by a model on 50 coins; seed sets, week-block bootstrap, comparison with the gate (Section~\ref{sec:ndmeta})\\
 \code{run\_market\_state.py}, \code{run\_market\_state\_wf.py} & Market-state gates on the breakout, full sample and walk-forward\\
 \code{report/build\_decision\_fig.py} & Figure and tables of the model's decisions\\
 \code{plot\_breakout.py}, \code{plot\_cumulative.py} & Figures\\
