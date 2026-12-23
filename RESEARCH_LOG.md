@@ -820,3 +820,24 @@ Ordered by increasing power *and* increasing overfitting risk:
 Collected into `herc_findings/`: the ghost-filtered Donchian BTC/ETH sleeve (worst fall 33.1 % against 81.5 %, re-run here and reproduced), its month-end brake,
 the cci_20_100 / taker_50 drawdown filters, and the closed list (hourly rules lose to cost, take-profit and state switching add nothing, 600+ rules tried with no deflated pass).
 Reading for the frozen breakout: judge it against an exposure-matched hold, at 10/20/30 bps, as a small sleeve. Full text: herc_findings/FINDINGS.md.
+
+## 2026-12-23 - Walk-forward optimisation of the breakout (`src/meta_labeling/run_walkforward.py`)
+
+The report picks (k, H, volume) from the 12-variant grid after seeing the whole sample. Here the variant is re-chosen at each refit date by train-window
+Sharpe only (expanding window, first test block 2020, 8 coins, 0.1 %/side), then traded on the next block. Same OOS bars for all rows. Outputs: `results/walkforward_*.csv`.
+
+| OOS 2020-01 to 2026-12-14 | CAGR | Sharpe | Max DD | Exposure | Weekly DSR |
+|---|---|---|---|---|---|
+| WFO, 12 variants (yearly = half-yearly refit) | 30.5 % | 1.38 | -34.5 % | 15 % | 0.985 (12 trials), 0.88 (100) |
+| WFO, 96 variants (k, zb, H, volume) | 27.6 % | 1.02 | -49.1 % | 22 % | 0.49 (96), 0.48 (100) |
+| Frozen rule fixed (hindsight) | 30.6 % | 1.66 | -21.3 % | 10 % | - |
+| Green rule fixed (hindsight) | 39.8 % | 1.68 | -25.8 % | 14 % | - |
+| Equal mix of 12 variants | 22.6 % | 1.51 | -21.1 % | 9 % | - |
+| Buy and hold, 8 coins | 51.1 % | 0.93 | -83.1 % | 100 % | - |
+| Buy and hold x WFO exposure | 10.1 % | 0.93 | -19.3 % | 15 % | - |
+
+- 12-variant WFO picked (k=6, H=24, volume) in every block (train Sharpe 1.4-2.2), never the frozen k=12 rule. OOS per year: +84, +107, -12, +29, +46, +11, -8 %.
+- The edge survives selection on the 12-variant grid (Sharpe 1.38 against 0.93 for B&H, 2x return of exposure-matched B&H) but loses ~0.3 Sharpe against the fixed rules, and 2026 is negative (-8 %).
+- Widening the search to 96 variants removes the statistical evidence (DSR 0.49): selection chooses unstable variants (k=3, zb=1.5), 2022 -41 %, drawdown -49 %.
+- Equal mix of all variants (no selection) is the most robust: Sharpe 1.51, drawdown -21 %.
+- Not covered: the MAD dz rule and ML filters were already walk-forward (dz threshold from earlier closed trades, purged folds). Survivorship bias is unchanged.
