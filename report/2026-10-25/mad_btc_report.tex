@@ -38,6 +38,7 @@ It is invested about 13\,\% of the time.
 \item \textbf{A learned veto on the breakout trades does not help.} A neural network, gradient boosting and logistic regression, walk-forward 2021--2026, give no reliable gain; the one significant result changes with the random seed (Section~\ref{sec:aiveto}).
 \item \textbf{A market-state gate helps in the full sample, not yet out of sample.} Taking breakouts only when BTC is above its 50-day average raises the Sharpe from 1.39 to 1.71 for the same return, but the gate was chosen after the fact and the yearly walk-forward selection does worse than no gate (Section~\ref{sec:mstate}).
 \item \textbf{On 50 other coins the breakout and the 50-day gate are confirmed in aggregate.} Sharpe 1.30 without a gate and 1.45 with it, from the same return per year; the effect is concentrated in 2021 and 2024--2026 and the yearly gate selection again fails; charging the real funding of the perpetuals does not remove the effect (Section~\ref{sec:newdata}).
+\item \textbf{MAD on ETFs and futures: same verdict as in crypto.} On 35 ETFs and 40 futures (daily) no asset class shows a timing edge ($p_{\text{mean}}<0.05$ in 0 of 70 rows; $p_{\text{Sharpe}}<0.05$ in 4, as expected by chance); the lower drawdown comes from lower exposure, and long/short is worse (Section~\ref{sec:otherassets}).
 \item \textbf{Status: promising, unproven.} The rule with a volume filter (k=12, H=24) is \emph{frozen} as of 25 October 2026 with a
 pre-registered verdict (at least 100 forward trades). Nothing since the freeze can be scored yet. We recommend a \emph{watch-only} status,
 not capital.
@@ -486,6 +487,29 @@ The breakout survives funding in both variants (Sharpe 1.19 to 1.32 green, 1.30 
 
 \textbf{Reading.} On coins never used before, the breakout again beats buy-and-hold at equal exposure, and the BTC 50-day gate again removes losing trades without removing return, also after funding. This is a second universe, not a second period, and the effect is concentrated in 2021 and 2024--2026. It raises confidence that the gate is not an accident of the first 8 coins, and leaves the forward test of Section~\ref{sec:freezegate} as the decisive evidence.
 
+\section{MAD on other asset classes}\label{sec:otherassets}
+The conclusion of Section~\ref{sec:mad} (no standalone edge) was drawn on crypto only. To see whether it is specific to crypto, the same signal was run on 35 US ETFs (equities, bonds, commodities, currencies; 2005 to July 2026) and 40 continuous futures (equity indices, rates, currencies, energy, metals, grains, softs, livestock; 2000 to July 2026), taken from \code{quant\_crypto/data} (\code{export\_other\_assets.py}, \code{run\_otherassets.py}). Bars are daily, so the lookbacks 5, 10, 20 and 40 are in days. The signal is the same volatility-normalised $z$ (long while $z>0$, trades at the open); no parameter is fitted, and all five specifications (four lookbacks and the 5/10/20 ensemble) are shown. The cost is 0.05\,\% per side (0.1\,\% is tested below). Each class is an equal-capital portfolio of its assets.
+
+\textbf{Limits.} The futures are unadjusted front-month series, so contract rolls appear as price jumps in the returns (noise, not a gain a trader could obtain); crude oil bars with a negative price (April 2020) were removed. ETF prices are adjusted for dividends. Each asset class is a separate claim, so a single $p<0.05$ among 70 rows would be expected by chance.
+
+\textbf{Control.} Exposure-matched buy-and-hold is replaced by a stricter test: the position series of every asset is shifted circularly by a random offset (1\,000 draws). This keeps the exposure, the number of trades and their durations, and destroys only the timing. $p_{\text{mean}}$ is the share of shifted portfolios with a mean return at least as high as the real one; $p_{\text{Sharpe}}$ the same for the Sharpe ratio, which matters here because a trend filter can raise the Sharpe simply by being out of the market during turbulent periods.
+
+\begin{table}[H]\centering\small
+\caption{Long-only MAD, lookback 20 days, per asset class, net of 0.05\,\% per side. ``B\&H'' is equal-weight buy-and-hold of the same assets at full exposure. The other four lookbacks and the ensemble are in \code{results/otherassets\_summary.csv}.}
+\begin{tabular}{lrrrrrrrr}\toprule
+Class & Assets & Exposure & Sharpe & B\&H Sharpe & DD & B\&H DD & $p_{\text{mean}}$ & $p_{\text{Sharpe}}$\\\midrule
+\rows{tables/oa_summary.tex}\bottomrule\end{tabular}\end{table}
+
+\textbf{No timing edge in any class.} Over the 70 long-only rows (14 classes $\times$ 5 specifications) none has $p_{\text{mean}}<0.05$; 16 have $p_{\text{mean}}>0.95$, meaning the signal was \emph{worse} than random timing at the same exposure: equity ETFs (four of five rows), grains, softs, energy at some lookbacks, and the broad futures portfolio ($p=0.95$ to $0.98$). On the Sharpe ratio 4 rows have $p<0.05$, as many as chance gives (3.5): bonds at 10 days ($p=0.045$) and the equity-index futures at 10, 20 and 40 days ($p=0.04$ to $0.01$, the best row: Sharpe 0.68). In per-asset tests (75 assets, 500 draws each) 0 assets at 20 days and 2 with the ensemble beat their shifted null at 5\,\%, against 3.8 expected by chance. The 5/10/20 ensemble does not help.
+
+\textbf{What MAD does is hold less, as in crypto.} For the 35 ETFs together the 20-day rule has Sharpe 0.72 (the buy-and-hold portfolio: 0.60), but its exposure is 62\,\% and the maximum drawdown $-11$\,\% against $-37$\,\%. Its mean return is 4.5\,\% a year gross against 4.8\,\% for random timing at the same exposure ($p_{\text{mean}}=0.77$), and the Sharpe advantage is borderline ($p=0.07$). For equity ETFs the drawdown falls from $-56$ to $-18$\,\%, again with a mean return below the shifted null ($p=0.97$). The weekly DSR of the ETF portfolio is 0.95, but it tests only that the Sharpe is positive, not that it beats holding.
+
+\textbf{Long/short is worse.} Shorting while $z<0$ (position $-1$) lowers the Sharpe in every class: 0.21 for all ETFs (lookback 20) against 0.72 long-only, and $-0.19$ for futures. The short side loses money on assets with an upward drift and on mean-reverting markets, and costs double on each reversal.
+
+\textbf{Costs.} For the ensemble on all ETFs, long-only Sharpe is 0.70 with no cost, 0.60 at 0.05\,\% and 0.50 at 0.1\,\% per side; for futures 0.51, 0.42 and 0.32. The test above is unaffected because it compares gross returns.
+
+\textbf{Reading.} The finding from crypto carries over to ETFs and futures: MAD, in this volatility-normalised form and with no filter, gives lower risk through lower exposure and no timing information. Nothing tested here justifies adding it to a portfolio. The classes with the least bad $p$-values (bonds, equity-index futures) are consistent with chance given the number of rows. The \code{dz} rule and the model veto were not run on these assets.
+
 \section{Per-asset results}
 Tables~\ref{tab:bhasset}--\ref{tab:frzasset} give every metric per coin for buy-and-hold, the green rule and the frozen rule over each coin's full history. ``Trades'' and ``Mean net'' are per trade; ``Exposure'' is the share of bars in a position.
 
@@ -603,6 +627,7 @@ Script & Purpose\\\midrule
 \code{frozen\_breakout.py}, \code{frozen\_breakout.json} & Freeze and forward score\\
 \code{export\_perp\_4h.py}, \code{run\_newdata.py} & Breakout and gate on 50 other coins (perpetuals from \code{quant\_crypto})\\
 \code{export\_perp\_funding.py}, \code{run\_newdata\_funding.py} & The same with the real funding rates (and a pay-only variant)\\
+\code{export\_other\_assets.py}, \code{run\_otherassets.py} & MAD on 35 ETFs and 40 futures (daily): shift permutation, long/short, costs\\
 \code{frozen\_gate.py}, \code{frozen\_gate.json} & Freeze and forward score of the BTC 50-day gate\\
 \code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
 \code{run\_breakout\_meta.py}, \code{run\_breakout\_meta\_checks.py} & Model veto on the breakout trades and seed check\\

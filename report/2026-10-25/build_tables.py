@@ -188,3 +188,9 @@ for rule in ("green", "frozen"):
             rows.append([rule, lab, vl, int(r.n), pct(r["mean"], 1), pct(r.ann, 0), num(r.sharpe), pct(r.dd, 0), boot])
 write("nd_funding", rows)
 print("funding table written")
+
+# ---- MAD on other asset classes (ETFs, futures; daily)
+oa = pd.read_csv(f"{S}/otherassets_summary.csv"); o1 = oa[(oa.side == "long") & (oa.spec == "L20")]
+write("oa_summary", [[r.group.replace("ETF ", "ETF ").replace("FUT ", "Futures "), int(r.n_assets), pct(r.expo, 0), num(r.sharpe), num(r.bh_sharpe), pct(r.dd, 0), pct(r.bh_dd, 0),
+                      f"{r.p_perm:.2f}", f"{r.p_sharpe:.2f}"] for r in o1.itertuples()])
+print("other-asset table written")
