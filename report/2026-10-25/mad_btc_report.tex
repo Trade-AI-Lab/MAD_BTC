@@ -39,6 +39,7 @@ It is invested about 13\,\% of the time.
 \item \textbf{A market-state gate helps in the full sample, not yet out of sample.} Taking breakouts only when BTC is above its 50-day average raises the Sharpe from 1.39 to 1.71 for the same return, but the gate was chosen after the fact and the yearly walk-forward selection does worse than no gate (Section~\ref{sec:mstate}).
 \item \textbf{On 50 other coins the breakout and the 50-day gate are confirmed in aggregate.} Sharpe 1.30 without a gate and 1.45 with it, from the same return per year; the effect is concentrated in 2021 and 2024--2026 and the yearly gate selection again fails; charging the real funding of the perpetuals does not remove the effect (Section~\ref{sec:newdata}).
 \item \textbf{MAD on ETFs and futures: same verdict as in crypto.} On 35 ETFs and 40 futures (daily) no asset class shows a timing edge ($p_{\text{mean}}<0.05$ in 0 of 70 rows; $p_{\text{Sharpe}}<0.05$ in 4, as expected by chance); the lower drawdown comes from lower exposure, and long/short is worse (Section~\ref{sec:otherassets}).
+\item \textbf{Long horizon and volatility targeting give a risk gain, not a clear return gain.} On the same 75 assets a 12-month signal sized to 10\,\% volatility has Sharpe 0.97 against 0.89 for constant-volatility buy-and-hold (timing $p\approx0.05$), with a drawdown of $-6$\,\% against $-15$\,\%; MAD is the weakest signal (Section~\ref{sec:tsmom}).
 \item \textbf{Status: promising, unproven.} The rule with a volume filter (k=12, H=24) is \emph{frozen} as of 25 October 2026 with a
 pre-registered verdict (at least 100 forward trades). Nothing since the freeze can be scored yet. We recommend a \emph{watch-only} status,
 not capital.
@@ -510,6 +511,25 @@ Class & Assets & Exposure & Sharpe & B\&H Sharpe & DD & B\&H DD & $p_{\text{mean
 
 \textbf{Reading.} The finding from crypto carries over to ETFs and futures: MAD, in this volatility-normalised form and with no filter, gives lower risk through lower exposure and no timing information. Nothing tested here justifies adding it to a portfolio. The classes with the least bad $p$-values (bonds, equity-index futures) are consistent with chance given the number of rows. The \code{dz} rule and the model veto were not run on these assets.
 
+\section{Long-horizon trend with volatility targeting}\label{sec:tsmom}
+The literature on trend following (Moskowitz, Ooi and Pedersen 2012; Hurst, Ooi and Pedersen 2017) uses a 12-month signal and sizes each position to a constant volatility, not the 5 to 40-day signals with full size of Section~\ref{sec:otherassets}. This section tests that variant on the same 35 ETFs and 40 futures (\code{run\_tsmom.py}). It was specified before the run: four signals (sign of the 12-month return, of the 6-month return, of the volatility-normalised MAD with $L=63$ days, and the average of the three), each long-only or long/short, i.e.\ 8 rows per class, all counted in the DSR. Each position is scaled to a 10\,\% annual volatility target (60-day volatility, leverage at most 3) and signal and size are updated every 5 days; the cost is 0.05\,\% per side on the change of position (0.1\,\% in the table). The benchmark is the same sizing with the signal fixed at ``long'': buy-and-hold at constant volatility.
+
+\textbf{Control.} The signals of a whole class are shifted together by one random offset (1\,000 draws); sizes and returns stay in place. This keeps each asset's exposure and the alignment of signals across assets, and destroys only the link between signal and subsequent return. The shift is common to all assets, which is more demanding than the independent shifts of Section~\ref{sec:otherassets}, where trades of different assets are treated as independent. $p_{\text{mean}}$ and $p_{\text{Sharpe}}$ are defined as there.
+
+\begin{table}[H]\centering\small
+\caption{Long-only trend with a 10\,\% volatility target per asset, 2005 to July 2026 (futures from 2000). Sharpe at 0.1\,\% per side in the column ``Sharpe 0.1''. $p$-values: shifted signals. DSR counts 8 rows. Class results and the long/short rows are in \code{results/tsmom\_summary.csv}.}
+\begin{tabular}{llrrrrrrr}\toprule
+Class & Signal & Return/yr & Sharpe & Sharpe 0.1 & DD & $p_{\text{mean}}$ & $p_{\text{Sharpe}}$ & DSR\\\midrule
+\rows{tables/tsmom_summary.tex}\bottomrule\end{tabular}\end{table}
+
+\textbf{A solid risk profile, a weak timing signal.} Every long-only signal has a Sharpe ratio of 0.6 to 0.97 and a drawdown of $-5$ to $-14$\,\% at a volatility of 2 to 4\,\% a year, because the portfolio is diversified over 75 assets and sized to constant risk. The drawdown is lower than the benchmark's in all 12 classes for the 12-month signal. But the benchmark itself is strong (Sharpe 0.89 on the 75 assets against 0.60 for ETFs held with equal capital in Section~\ref{sec:otherassets}): constant volatility alone lifts the ETF Sharpe from 0.60 to 0.75. The 12-month signal on all 75 assets reaches 0.97, and the timing test is borderline ($p_{\text{mean}}=0.047$, $p_{\text{Sharpe}}=0.066$). Over the 60 long-only rows, 5 have $p_{\text{mean}}<0.05$ and 1 has $p_{\text{Sharpe}}<0.05$; in the 12 classes alone the 12-month signal beats the benchmark's Sharpe in 6 and not in 6. The DSR (0.89 to 0.998) only says the Sharpe is positive, which the benchmark's also is.
+
+\textbf{MAD is the weakest of the signals.} The volatility-normalised MAD at 63 days has the lowest Sharpe of the three (0.83 on the 75 assets, against 0.97 for the 12-month return) and no timing evidence ($p_{\text{Sharpe}}=0.33$). The plain return signals, which are the ones of the literature, do better.
+
+\textbf{Long/short.} Shorting gives a lower Sharpe than long-only in every case (0.64 against 0.97 for the 12-month signal on the 75 assets) and lower than the benchmark (0.89), although the mean return has a timing signal ($p_{\text{mean}}=0.036$): the short positions lose the drift of the assets, and the 6-month long/short has $p_{\text{Sharpe}}=0.12$. On futures alone it is worse (0.45, and 0.04 for the 6-month signal).
+
+\textbf{Reading.} A long horizon and volatility targeting turn a result with no edge (Section~\ref{sec:otherassets}) into a slight positive one: the portfolio is much less risky than buy-and-hold, and the timing is of the order of $p\approx0.05$ on the whole set of 75 assets, not significant in separate classes. This is what the literature predicts for the sign of the effect, with an effect that is small in this sample (2005 to 2026 for ETFs, 2000 to 2026 for futures), which does not cover the 1985 to 2009 period on which the original paper rests. Nothing here is a reason to expect a return gain beyond the benchmark; the gain is risk reduction. MAD itself adds nothing to the plain return signal.
+
 \section{Per-asset results}
 Tables~\ref{tab:bhasset}--\ref{tab:frzasset} give every metric per coin for buy-and-hold, the green rule and the frozen rule over each coin's full history. ``Trades'' and ``Mean net'' are per trade; ``Exposure'' is the share of bars in a position.
 
@@ -628,6 +648,7 @@ Script & Purpose\\\midrule
 \code{export\_perp\_4h.py}, \code{run\_newdata.py} & Breakout and gate on 50 other coins (perpetuals from \code{quant\_crypto})\\
 \code{export\_perp\_funding.py}, \code{run\_newdata\_funding.py} & The same with the real funding rates (and a pay-only variant)\\
 \code{export\_other\_assets.py}, \code{run\_otherassets.py} & MAD on 35 ETFs and 40 futures (daily): shift permutation, long/short, costs\\
+\code{run\_tsmom.py} & 12-month trend with volatility targeting on the same 75 assets, common-shift control\\
 \code{frozen\_gate.py}, \code{frozen\_gate.json} & Freeze and forward score of the BTC 50-day gate\\
 \code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
 \code{run\_breakout\_meta.py}, \code{run\_breakout\_meta\_checks.py} & Model veto on the breakout trades and seed check\\

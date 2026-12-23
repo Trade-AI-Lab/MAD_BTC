@@ -194,3 +194,14 @@ oa = pd.read_csv(f"{S}/otherassets_summary.csv"); o1 = oa[(oa.side == "long") & 
 write("oa_summary", [[r.group.replace("ETF ", "ETF ").replace("FUT ", "Futures "), int(r.n_assets), pct(r.expo, 0), num(r.sharpe), num(r.bh_sharpe), pct(r.dd, 0), pct(r.bh_dd, 0),
                       f"{r.p_perm:.2f}", f"{r.p_sharpe:.2f}"] for r in o1.itertuples()])
 print("other-asset table written")
+
+# ---- long-horizon trend with volatility targeting
+ts = pd.read_csv(f"{S}/tsmom_summary.csv"); ts = ts[(ts.side == "long") & ts.group.isin(["ETF all", "FUT all", "ALL 75"])]
+LAB = {"ts252": "12-month return", "ts126": "6-month return", "mad63": "MAD, $L=63$", "ens": "Average of the three"}; rows = []
+for g in ["ETF all", "FUT all", "ALL 75"]:
+    t = ts[ts.group == g]; b = t.iloc[0]
+    rows.append([g.replace("ALL 75", "All 75").replace("FUT", "Futures"), "Always long (benchmark)", pct(b.bench_ret, 1), num(b.bench_sharpe), "--", pct(b.bench_dd, 0), "--", "--", "--"])
+    for r in t.itertuples():
+        rows.append(["", LAB[r.sig], pct(r.ret, 1), num(r.sharpe), num(r.sharpe_fee10), pct(r.dd, 0), f"{r.p_mean:.2f}", f"{r.p_sharpe:.2f}", num(r.dsr)])
+write("tsmom_summary", rows)
+print("tsmom table written")
