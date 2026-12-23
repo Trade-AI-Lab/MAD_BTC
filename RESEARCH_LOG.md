@@ -858,3 +858,34 @@ Paper parameters untouched (w=20d, W=255d, k=5d, s>=0.5, exit when z falls from 
 Daily: confirmed re-cross Sharpe 0.74, CAGR 28.5 %, max DD -68 %, exposure 66 % (DSR 0.78); velocity gate 0.59, 17.7 %, -61 %, 55 % (0.62); anticipatory 0.64, 22.3 %, -78 %, 81 % (0.68).
 Buy and hold 0.73 / 29.3 %; exposure-matched B&H 24-29 % CAGR with -58 to -74 % DD. 4h scaled: Sharpe 0.43-0.53, worse. 5 of 8 calendar years positive for every variant.
 Verdict: no edge over exposure-matched buy and hold; the velocity gate is the worst variant (same ordering as the paper's index result), drawdowns stay -58 % to -80 %. Closed; the breakout (short hold after a volatility-scaled move) remains the only signal here.
+
+### 2026-12-23 (later) - Meta-labeling of the breakout events (`run_breakout_meta.py`, `run_breakout_meta_checks.py`)
+
+Primary rule unchanged (k=12, H=24, with and without volume); a model only vetoes entries. Features at entry (zb, volume ratio, vol ratio, returns, ADX, hour, last 24 returns / sigma). Models: logistic, gradient boosting, MLP (sklearn, 5 seeds; torch is not installed and ~560 events do not support a deep sequence model). Keep if P(win) >= training base rate (one rule, not tuned).
+Yearly walk-forward 2021-2026, train events purged (exit + 2 days before block), 6 trials for DSR. Results in `results/breakout_meta.csv`.
+- Green rule (561 test events, mean net 2.6 %, Sharpe 1.51): logit keeps 288, 3.0 %, Sharpe 1.41, p_random 0.19; gboost 275, 2.6 %, 1.20, p 0.52; MLP 184, 4.7 %, 1.69, p 0.000.
+- Frozen rule (404 events, 2.7 %, Sharpe 1.47): logit 209, 3.7 %, 1.51, p 0.049; gboost 220, 2.5 %, 1.13, p 0.65; MLP 117, 4.1 %, 1.35, p 0.064.
+- The MLP green result does not survive checks: with seeds +5 / +10 / +20 the kept mean falls to 2.4 / 2.1 / 2.8 % and Sharpe to 0.84 / 0.91 / 1.55 (all <= unfiltered 1.51). A random veto with the same kept count has a drawdown as small (-12 % vs -13 %), so the drawdown cut is exposure.
+Verdict: no reliable gain from a learned veto on the breakout; the first MLP seed set was a lucky draw. Same conclusion as for MAD trades (section 4.2 of the report). Not committed (the user commits).
+
+### 2026-12-23 (later) - Report section on the model veto
+Added "Letting a model veto the breakout trades" (figure `report/2026-10-25/figures/ai_decisions.png`: BTC entries kept/vetoed, all trades by date, growth of $1 per group; tables by year and by seed set; script `report/2026-10-25/build_decision_fig.py`, decisions in `results/breakout_meta_decisions.csv`).
+Extra fact from the figure: kept trades $2.81, vetoed $2.05, all trades $5.58 over 2021-2026, so the veto halves total wealth; vetoed trades still average +1.6 %. Seed sets 5-24 keep 34-52 % of the same trades as seeds 0-4. PDF rebuilt (20 pages).
+
+### 2026-12-23 (later) - Model veto on 1-hour breakout events (`run_breakout_meta_1h.py`)
+Rules in clock time: A k48/H96 (747 events, 535 since 2021), B k24/H48 (1357, 981). 1h data end 2026-02-27 (ADA, DOT 2024-05-27). Same walk-forward, 6 trials.
+A unfiltered Sharpe 1.50 (4h: 1.51). A: logit 3.2 % kept mean, Sharpe 1.60, p 0.07; gboost 1.17, p 0.76; MLP 0.76, p 0.96 (seed Sharpes 0.76/0.43/0.91/1.46). B unfiltered 1.04: logit 0.92, gboost 1.15 (p 0.34), MLP 1.23 (p 0.15; seeds 1.23/0.36/0.69/1.53).
+More events do not make the veto work. Report section updated (PDF rebuilt). Results: `results/breakout_meta_1h.csv`. Not committed.
+
+### 2026-12-23 (later) - Market-state gates on the breakout (`run_market_state.py`, `run_market_state_wf.py`)
+Entry rule unchanged (k=12, H=24; green = no volume, frozen = volume); a gate allows or blocks the entry, state read at the close of the previous bar. 6 gates written before the run, each in both directions: BTC > SMA200d, BTC > SMA50d, coin > own SMA200d, breadth (>50 % of coins above own SMA50d), high BTC vol (30d vs 1y median), BTC > 20 % below 1y high. No fitted parameter. 24 trials (first test), 26 (walk-forward).
+Full sample (events from 2018-11-04; green 723 trades, mean 2.5 %, Sharpe 1.44, DD -26 %): trend gates "on" keep trades at 3.2-3.6 % vs 0.5-1.4 % blocked (btc50: 3.4 % vs -0.1 %), p_random <= 0.016, Sharpe 1.61-1.77, DD -12 to -20 %, better in 5/7 to 7/8 years. Every "off" side is bad (kept mean -0.1 to 1.4 %). hivol: no effect (p 0.5). btcdd "on" worse. Frozen rule: same ordering (p 0.002-0.02).
+The four trend gates are correlated (0.28-0.74 over trades), so not four independent confirmations.
+Walk-forward 2021-2026 (gate chosen yearly on earlier trades by mean net, purged): green Sharpe 0.94 vs 1.39 unfiltered, frozen 0.74 vs 1.36: the selection picks hivol/btcdd (noise) in 2021 and in every frozen year; in 2022 it picked btc50-on and kept trades averaged -3.2 % vs -0.6 % all. Fixed btc50-on (2021+, chosen after seeing the full-sample table): Sharpe 1.71, DD -20 %, return 30 %/yr vs 29 %, p_random 0.003, DSR 0.98 (26 trials, correlated variants); frozen 1.59 vs 1.36 (p 0.010).
+Verdict: breakout trades pay more when BTC is above its trend (qualifies the "bear-market earner" claim: trades below the trend average about zero). The gate removes losers, not winners, but it was chosen after the fact and the automatic walk-forward selection does worse than no gate. Hypothesis, not validated. Next: freeze "BTC > SMA50d" and score on new bars.
+Report: new section "Filtering the breakout by market state" (tables from results/market_state_gates.csv, market_state_wf.csv, market_state_wf_choices.csv; PDF 23 pages). Not committed (the user commits).
+
+### 2026-12-23 (later) - Freeze of the market-state gate (`frozen_gate.py`, `results/frozen_gate.json`)
+Hypothesis frozen: frozen breakout (k=12, H=24, volume) taken only if BTC close > SMA(50 days) at the previous bar. Freeze timestamp 2026-12-14 16:00 (just after the last local bar; the gate was chosen after seeing all earlier data). `frozen_breakout.py` and its json are untouched.
+Baselines: 2018-11 to freeze: 422 of 532 trades kept, mean 3.22 % vs 0.00 % vetoed (bootstrap 5th pct 2.0 %); since 2021: 321 kept, 3.23 % vs -0.77 %.
+Pre-registered verdict at 100 forward kept trades (about 2 years): ACCEPT if kept mean > 0, week-block bootstrap 5th pct > 0, p_random < 0.05 and kept mean > vetoed mean; REJECT if kept mean <= 0 or <= vetoed mean; else inconclusive. Score: `python frozen_gate.py` after `fetch_klines.py`. Code hashes stored; first run 0/100 forward trades.

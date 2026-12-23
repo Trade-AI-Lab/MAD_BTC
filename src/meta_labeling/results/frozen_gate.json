@@ -1,0 +1,55 @@
+{
+ "rule": {
+  "base": "frozen breakout k=12 H=24 zb>2 volume spike>1.5 (frozen_breakout.json)",
+  "gate": "BTC close[t-1] > SMA(300 bars of 4h)[t-1], i.e. 50 days",
+  "fee_per_side": 0.001
+ },
+ "assets": [
+  "BTCUSDT",
+  "ETHUSDT",
+  "BNBUSDT",
+  "ADAUSDT",
+  "DOTUSDT",
+  "SOLUSDT",
+  "XRPUSDT",
+  "LINKUSDT"
+ ],
+ "freeze_ts": "2026-12-14 16:00:00",
+ "frozen_at": "2026-12-23T14:22:03",
+ "git_commit": "02272eb",
+ "code_sha": {
+  "run_breakout.py": "1bbded4e364e295d",
+  "core.py": "8ffa633aee0fe1d3",
+  "run_market_state.py": "9020a9c471e69f48"
+ },
+ "baselines": {
+  "in_sample_2018-11-04_to_freeze": {
+   "n_all": 532,
+   "n_kept": 422,
+   "n_vetoed": 110,
+   "mean_all": 0.025551143989103662,
+   "mean_kept": 0.03220774754745854,
+   "mean_vetoed": 1.3992156142222428e-05,
+   "win_kept": 0.6018957345971564,
+   "boot5_kept": 0.02049222874574734,
+   "p_random_kept": 0.0
+  },
+  "since_2021": {
+   "n_all": 396,
+   "n_kept": 321,
+   "n_vetoed": 75,
+   "mean_all": 0.024695037816430516,
+   "mean_kept": 0.032272566075924346,
+   "mean_vetoed": -0.007736783134203075,
+   "win_kept": 0.5981308411214953,
+   "boot5_kept": 0.018386753001032444,
+   "p_random_kept": 0.0
+  }
+ },
+ "preregistered_verdict": {
+  "min_forward_gated_trades": 100,
+  "accept_if": "mean_kept > 0 AND week-block bootstrap 5th pct of kept > 0 AND p_random_kept < 0.05 AND mean_kept > mean_vetoed",
+  "reject_if": "n_kept >= 100 AND (mean_kept <= 0 OR mean_kept <= mean_vetoed)",
+  "otherwise": "inconclusive, keep collecting"
+ }
+}

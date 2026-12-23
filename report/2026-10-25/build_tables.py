@@ -152,3 +152,18 @@ def choice_rows(n):
     return out
 write("wfo_choices12", choice_rows("grid12_yearly")); write("wfo_choices96", choice_rows("grid96_yearly"))
 print("wfo tables written")
+
+# ---- market-state gate tables
+g = pd.read_csv(f"{S}/market_state_gates.csv"); g = g[g.rule == "green"]
+NAMES = {"btc200": "BTC above its 200-day average", "btc50": "BTC above its 50-day average", "own200": "coin above its own 200-day average", "breadth": "more than half of the coins above their 50-day average",
+         "hivol": "BTC 30-day volatility above its 1-year median", "btcdd": "BTC more than 20\\,\\% below its 1-year high"}
+write("ms_gates", [[NAMES[r.gate], r.side, int(r.n_kept), pct(r.mean_kept, 1), pct(r.mean_vetoed, 1), f"{r.p_random:.3f}", num(r.sharpe_kept), pct(r.dd_kept, 0), f"{int(r.years_better)} / {int(r.years)}"] for r in g.itertuples()])
+w = pd.read_csv(f"{S}/market_state_wf.csv"); LAB = {"unfiltered": "No gate", "WF-selected gate": "Gate chosen each year from earlier data", "all 4 trend gates on": "All four trend gates on together"}
+rows = []
+for r in w.itertuples():
+    lab = LAB.get(r.variant, r.variant.replace("fixed ", "Fixed gate: ").replace("-on (2021+)", ", on"))
+    rows.append([r.rule, lab, int(r.n), pct(r.mean, 1), pct(r.ann, 0), num(r.sharpe), pct(r.dd, 0), (f"{r.p_rand:.3f}" if pd.notna(r.p_rand) else "--"), num(r.dsr)])
+write("ms_wf", rows)
+c = pd.read_csv(f"{S}/market_state_wf_choices.csv")
+write("ms_choices", [[r.rule, r.year, r.choice, int(r.n_kept), int(r.n_test), pct(r.mean_all, 1), pct(r.mean_kept, 1)] for r in c.itertuples()])
+print("market-state tables written")

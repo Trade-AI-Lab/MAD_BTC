@@ -35,6 +35,8 @@ It is invested about 13\,\% of the time.
 \item \textbf{It is a bear-market and sideways-market earner and a bull-market laggard.} In the 32 coin-years where buy-and-hold lost
 (average $-42$\,\%), the rule averaged $+7.6$\,\%. In the 33 coin-years where buy-and-hold gained, it beat it in only 9\,\%.
 \item \textbf{Walk-forward selection keeps most of the signal on the 12-variant grid, not on a wider one.} Choosing the variant with earlier data only gives Sharpe 1.38 (buy-and-hold 0.93) out of sample 2020--2026, but a 96-variant search falls to 1.02 (DSR 0.49) (Section~\ref{sec:wfo}).
+\item \textbf{A learned veto on the breakout trades does not help.} A neural network, gradient boosting and logistic regression, walk-forward 2021--2026, give no reliable gain; the one significant result changes with the random seed (Section~\ref{sec:aiveto}).
+\item \textbf{A market-state gate helps in the full sample, not yet out of sample.} Taking breakouts only when BTC is above its 50-day average raises the Sharpe from 1.39 to 1.71 for the same return, but the gate was chosen after the fact and the yearly walk-forward selection does worse than no gate (Section~\ref{sec:mstate}).
 \item \textbf{Status: promising, unproven.} The rule with a volume filter (k=12, H=24) is \emph{frozen} as of 25 October 2026 with a
 pre-registered verdict (at least 100 forward trades). Nothing since the freeze can be scored yet. We recommend a \emph{watch-only} status,
 not capital.
@@ -352,6 +354,100 @@ Averaging helps everywhere: on the 96-variant grid the Sharpe goes from 1.02 to 
 The MAD \code{dz} rule and the machine-learning filters were already walk-forward (threshold from earlier closed trades; purged folds), so this section applies only to the breakout.
 
 %% =====================================================================
+\section{Letting a model veto the breakout trades}\label{sec:aiveto}
+Section~\ref{sec:mlres} asked whether a model can tell good MAD trades from bad ones. The same question is asked here of the breakout, whose entry rule is unchanged: the model only decides whether to take a signal.
+\textbf{Setup} (\code{run\_breakout\_meta.py}). Features known at the entry bar: $zb$ on the signal bar and the bar before, volume ratio, volatility ratios, returns over 1, 6 and 24 bars, ADX, hour of day, and (for the network) the last 24 one-bar returns divided by volatility.
+Three models: logistic regression, gradient boosting and a small neural network (two hidden layers of 32 and 16 units, average of 5 seeds; a deep sequence model is not justified by about 560 events). The target is ``the trade ends net positive''.
+One fixed rule: keep the trade if the predicted probability is at least the win rate of the training trades. Walk-forward by calendar year from 2021; training trades that are still open or end within two days of the test block are removed.
+Six combinations (two entry rules $\times$ three models) count toward the DSR.
+
+\begin{table}[H]\centering\small
+\caption{Breakout trades with and without the model's veto, 2021--2026, pooled 8 coins. $p$ is the random-veto test (same number of trades kept).}
+\begin{tabular}{llrrrrrrr}\toprule
+Entry rule & Model & Kept / all & Mean all & Mean kept & Sharpe all & Sharpe kept & $p$ & DSR\\\midrule
+green & logistic & 288 / 561 & 2.6\,\% & 3.0\,\% & 1.51 & 1.41 & 0.19 & 0.99\\
+green & gradient boosting & 275 / 561 & 2.6\,\% & 2.6\,\% & 1.51 & 1.20 & 0.52 & 0.96\\
+green & neural net & 184 / 561 & 2.6\,\% & 4.7\,\% & 1.51 & 1.69 & 0.000 & 1.00\\
+frozen & logistic & 209 / 404 & 2.7\,\% & 3.7\,\% & 1.47 & 1.51 & 0.049 & 0.995\\
+frozen & gradient boosting & 220 / 404 & 2.7\,\% & 2.5\,\% & 1.47 & 1.13 & 0.65 & 0.95\\
+frozen & neural net & 117 / 404 & 2.7\,\% & 4.1\,\% & 1.47 & 1.35 & 0.064 & 0.98\\\bottomrule\end{tabular}\end{table}
+
+\paragraph{The trades taken, and the trades refused.} Figure~\ref{fig:ai} shows the decisions of the neural net on the green rule. The top panel marks each Bitcoin entry: a green triangle if the model kept it, a red cross if it vetoed it.
+The middle panel places every trade of the 8 coins by date and net return. The bottom panel compares the equal-weight portfolios of the kept trades, the vetoed trades and all trades.
+Table~\ref{tab:aiyears} gives the counts by year.
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{ai_decisions.png}
+\caption{Decisions of the neural net on the green breakout rule, walk-forward 2021--2026. Top: BTC entries. Middle: all trades. Bottom: growth of \$1 for each group (each group is invested only part of the time, so its curve is not comparable with a full portfolio).}\label{fig:ai}\end{figure}
+\begin{table}[H]\centering\small
+\caption{Neural net on the green rule: trades by year, with mean net return per trade.}\label{tab:aiyears}
+\begin{tabular}{rrrrrrr}\toprule
+Year & Trades & Mean & Kept & Mean kept & Vetoed & Mean vetoed\\\midrule
+\rows{tables/ai_years.tex}\bottomrule\end{tabular}\end{table}
+
+\paragraph{More events: the same test on 1-hour bars.} The sample is small, so the breakout was detected on 1-hour bars (\code{run\_breakout\_meta\_1h.py}): rule A is the 4-hour rule in clock time ($k=48$, $H=96$ hours), rule B is a faster one ($k=24$, $H=48$); windows scaled by 4, no volume filter.
+This gives 747 and 1\,357 events instead of 561 (535 and 981 in the test period). The 1-hour files end on 27 February 2026 (ADA and DOT in May 2024), so the test covers 2021 to February 2026. Same walk-forward, same keep rule, six combinations for the DSR; the neural net is run with four seed sets.
+\begin{table}[H]\centering\small
+\caption{Model veto on 1-hour events, 2021--February 2026. For the neural net the last columns give the kept mean net return per trade and the Sharpe for the four seed sets.}
+\begin{tabular}{llrrrrrrr}\toprule
+Rule & Model & Kept / all & Mean all & Mean kept & Sharpe all & Sharpe kept & $p$ & Seeds: Sharpe\\\midrule
+A & logistic & 298 / 535 & 2.6\,\% & 3.2\,\% & 1.50 & 1.60 & 0.07 & --\\
+A & gradient boosting & 310 / 535 & 2.6\,\% & 2.2\,\% & 1.50 & 1.17 & 0.76 & --\\
+A & neural net & 227 / 535 & 2.6\,\% & 1.6\,\% & 1.50 & 0.76 & 0.96 & 0.76 / 0.43 / 0.91 / 1.46\\
+B & logistic & 583 / 981 & 1.0\,\% & 0.8\,\% & 1.04 & 0.92 & 0.84 & --\\
+B & gradient boosting & 528 / 981 & 1.0\,\% & 1.1\,\% & 1.04 & 1.15 & 0.34 & --\\
+B & neural net & 506 / 981 & 1.0\,\% & 1.3\,\% & 1.04 & 1.23 & 0.15 & 1.23 / 0.36 / 0.69 / 1.53\\\bottomrule\end{tabular}\end{table}
+More events did not help. Rule A on 1-hour bars reproduces the 4-hour result unfiltered (Sharpe 1.50), but no model improves it reliably: the best cell (logistic, Sharpe 1.60, $p=0.07$) is not significant, and the neural net is below the unfiltered rule for rule A and varies from 0.36 to 1.53 across seed sets for rule B.
+The faster rule B is weaker even before any veto (1.0\,\% per trade).
+
+\paragraph{Why this is not evidence of skill.}
+\begin{itemize}
+\item \textbf{The result depends on the random seed.} The first set of seeds gives 4.7\,\% per kept trade and a Sharpe of 1.68. Three other sets of 5 seeds give 2.1--2.8\,\% and Sharpe 0.84--1.55, all at or below the unfiltered 1.51 (Table~\ref{tab:aiseed}). The decisions barely overlap: 34--52\,\% of the trades kept by another seed set were also kept by the first.
+\item \textbf{The vetoed trades still make money} (+1.6\,\% per trade, 2.05 for \$1 against 2.81 for the kept ones), and the model removes two thirds of the trades. Total wealth over the period is \$5.58 for all trades and \$2.81 for the kept ones.
+\item \textbf{The smaller drawdown is exposure.} A random veto that keeps the same number of trades has a similar drawdown ($-12$\,\% against $-13$\,\%); the Sharpe of the first seed set beats 99\,\% of random vetoes, but not the other seed sets.
+\item \textbf{Gradient boosting and logistic regression add nothing} (all $p>0.05$ except one 0.049 among six, as expected by chance).
+\end{itemize}
+\begin{table}[H]\centering\small
+\caption{Neural net veto on the green rule with four different sets of random seeds.}\label{tab:aiseed}
+\begin{tabular}{lrrrrr}\toprule
+Seeds & Kept & Mean kept & Win & Sharpe & Also kept by seeds 0--4\\\midrule
+\rows{tables/ai_seeds.tex}\bottomrule\end{tabular}\end{table}
+\textbf{Conclusion:} a learned veto does not reliably improve the breakout, on 4-hour or on 1-hour events. It is not retained. The one ``significant'' cell is a lucky draw, which is the reason for reporting the seed check.
+
+%% =====================================================================
+\section{Filtering the breakout by market state}\label{sec:mstate}
+The entry rule is unchanged; a gate only allows or blocks the entry, using information available at the close of the bar before (\code{run\_market\_state.py}, \code{run\_market\_state\_wf.py}). Six gates were written down before the run, each tested in both directions (``on'' and ``off''): BTC above its 200-day or 50-day average, the coin above its own 200-day average, breadth (more than half of the coins above their 50-day average), high BTC volatility, and BTC more than 20\,\% below its 1-year high. No parameter is fitted. With two entry rules this makes 24 combinations for the first test and 26 (adding ``no gate'') for the walk-forward test; the DSR counts them.
+
+\textbf{Full sample, no fitting} (green rule, 723 trades from November 2018, mean net 2.5\,\%, Sharpe 1.44, drawdown $-26$\,\%). The trend gates, when ``on'', keep trades that earn about $3$--$4$\,\% against $0$--$1.4$\,\% for the blocked ones; the random-veto test gives $p\le 0.016$. The ``off'' side is always worse. The volatility gate has no effect ($p\approx 0.5$ both ways), and the drawdown gate is worse when ``on''. The frozen rule gives the same ordering ($p$ between 0.002 and 0.02 for the four trend gates).
+
+\begin{table}[H]\centering\small
+\caption{Green rule by market state, November 2018 to December 2026. Kept and vetoed are the mean net return per trade; $p$ is the random-veto test with the same number of trades; ``years'' counts calendar years in which kept trades beat blocked ones.}
+\setlength{\tabcolsep}{4pt}\begin{tabular}{p{0.28\linewidth}lrrrrrrr}\toprule
+Gate & Side & Kept & Mean kept & Mean vet. & $p$ & Sharpe & DD & Years\\\midrule
+\rows{tables/ms_gates.tex}\bottomrule\end{tabular}\end{table}
+
+\textbf{The four trend gates are one idea, not four.} Their correlation over trades is 0.3 to 0.7 (BTC 50-day and breadth: 0.74; BTC 200-day and the coin's own 200-day: 0.67), so their agreement is not four independent confirmations. All four ``on'' together keep 247 of 551 trades since 2021 (mean 3.8\,\%, Sharpe 1.60, drawdown $-8$\,\%).
+
+\textbf{Out of sample, the automatic choice fails.} Each year from 2021 the gate (or none) with the best mean net return per trade on earlier trades was applied to that year (training trades purged as before). It chose a trend gate in five of six years for the green rule, but an inert one (high volatility, ``off'') in 2021, and for the frozen rule it picked volatility or drawdown gates in every year. Result: Sharpe 0.94 against 1.39 with no gate (green), 0.74 against 1.36 (frozen). A fixed trend gate decided in advance does better, but it was decided after the full-sample table above, so it is a hypothesis and not a validated result.
+
+\begin{table}[H]\centering\small
+\caption{2021--2026 out of sample. $p$ compares the Sharpe with random vetoes of the same size (300 draws). DSR counts 26 combinations.}
+\begin{tabular}{llrrrrrrr}\toprule
+Rule & Variant & Trades & Mean & Return/yr & Sharpe & DD & $p$ & DSR\\\midrule
+\rows{tables/ms_wf.tex}\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Gate chosen each year by the walk-forward procedure.}
+\begin{tabular}{llllrrr}\toprule
+Rule & Year & Gate & Kept & Of & Mean all & Mean kept\\\midrule
+\rows{tables/ms_choices.tex}\bottomrule\end{tabular}\end{table}
+
+\textbf{What this shows.}
+\begin{itemize}
+\item Breakout trades are better when the market is in an uptrend. This qualifies the earlier reading that the rule is a bear-market earner (Section~\ref{sec:bo}): per trade, the gains come when BTC is above its trend; trades taken below it average about zero.
+\item A fixed ``BTC above its 50-day average'' gate raises the Sharpe (1.39 to 1.71, $p=0.003$) and cuts the drawdown ($-26$ to $-20$\,\%) with the same return per year (30\,\% against 29\,\%): it removes losing trades, not winning ones. The 200-day version cuts the drawdown to $-14$\,\% with a Sharpe of 1.66.
+\item This is not proven. The gate was picked after seeing the full-sample table, the walk-forward selection that would have found it does not, and the DSR (0.98) is computed on correlated variants. The evidence is the same size as the earlier model veto: a plausible filter, with no out-of-sample confirmation yet.
+\item This gate is frozen and will be scored on new bars (Section~\ref{sec:freezegate}).
+\end{itemize}
+
 \section{Per-asset results}
 Tables~\ref{tab:bhasset}--\ref{tab:frzasset} give every metric per coin for buy-and-hold, the green rule and the frozen rule over each coin's full history. ``Trades'' and ``Mean net'' are per trade; ``Exposure'' is the share of bars in a position.
 
@@ -415,6 +511,14 @@ The second window was looked at while choosing the rule, so it is \emph{not} out
 \paragraph{Pre-registered verdict.} Wait for at least \textbf{100 forward trades}. \textbf{Accept} if the mean net return per trade is above 0, the week-block bootstrap 5th percentile is above 0, and the random-entry $p$ is below 0.05.
 \textbf{Reject} if there are 100 trades and the mean is 0 or below. Otherwise the result is inconclusive. At about 5 trades a month this takes roughly 20 months. First re-score on 25 October 2026: 0 forward trades, inconclusive.
 
+\subsection{Second freeze: the market-state gate}\label{sec:freezegate}
+On 23 December 2026 the gate of Section~\ref{sec:mstate} was frozen as a hypothesis, on top of the rule above: take the entry only if the BTC close is above its 50-day average (300 bars) at the previous bar. The script \code{frozen\_gate.py} stores the parameters, code hashes and baselines in \code{results/frozen\_gate.json}; \code{frozen\_breakout.py} and its file are unchanged. The freeze time is 2026-12-14 16:00, just after the last local bar. The gate was chosen after seeing all earlier data, so those baselines are in sample.
+\begin{center}\small\begin{tabular}{lrrrrr}\toprule
+Window & Kept / all & Mean kept & Mean vetoed & Bootstrap 5th pct (kept) & $p$ (random)\\\midrule
+Nov 2018 $\to$ freeze & 422 / 532 & +3.22\,\% & 0.00\,\% & +2.0\,\% & 0.000\\
+2021 $\to$ freeze & 321 / 396 & +3.23\,\% & $-0.77$\,\% & +1.8\,\% & 0.000\\\bottomrule\end{tabular}\end{center}
+\paragraph{Pre-registered verdict.} Wait for \textbf{100 forward trades that pass the gate} (about two years). \textbf{Accept} if the mean of kept trades is above 0, its week-block bootstrap 5th percentile is above 0, the random-entry $p$ is below 0.05, and the kept mean exceeds the vetoed mean. \textbf{Reject} at 100 kept trades if the kept mean is 0 or below, or not above the vetoed mean. Otherwise inconclusive. First score: 0 forward trades, inconclusive. The test is \code{python frozen\_gate.py} after \code{fetch\_klines.py}; the code of \code{run\_market\_state.py} must not change before the verdict.
+
 %% =====================================================================
 \section{What we got wrong, and caveats}\label{sec:corr}
 \begin{itemize}
@@ -440,9 +544,10 @@ We therefore \emph{do not} recommend building a HERC/HRP weighting on the coins 
 \begin{itemize}
 \item Re-score the frozen rule as bars accumulate (fetch with \code{fetch\_klines.py}, run \code{frozen\_breakout.py}), and decide only at 100 forward trades.
 \item Build a point-in-time universe including delisted coins to remove survivorship bias.
-\item Volatility-based exit and a market-state gate (for example BTC trend) instead of a fixed 24-bar hold; compare at equal exposure.
+\item Volatility-based exit instead of a fixed 24-bar hold, compared at equal exposure. The market-state gate is tested in Section~\ref{sec:mstate}; the candidate ``BTC above its 50-day average'' is frozen in Section~\ref{sec:freezegate} and waits for forward trades.
 \item Risk-targeted sizing per trade across overlapping signals.
 \item The same event on other venues, on futures, and with realistic costs on smaller coins.
+\item To improve the model veto: more events (all coins at 1-hour bars, or events from several $k$ and $H$ at once), a target that is the return and not win/loss, a model trained on market state (trend, volatility regime) rather than on the event shape, and many more seeds with a fixed decision rule written beforehand. Each needs the same seed and random-veto controls as in Section~\ref{sec:aiveto}.
 \item Cluster-aware inference throughout (week blocks across coins), and combinatorial purged cross-validation.
 \end{itemize}
 
@@ -458,7 +563,11 @@ Script & Purpose\\\midrule
 \code{run\_ensemble.py} & Lookback ensemble and exposure-matched benchmarks\\
 \code{run\_breakout.py}, \code{run\_breakout\_checks.py} & Breakout grid and robustness\\
 \code{frozen\_breakout.py}, \code{frozen\_breakout.json} & Freeze and forward score\\
+\code{frozen\_gate.py}, \code{frozen\_gate.json} & Freeze and forward score of the BTC 50-day gate\\
 \code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
+\code{run\_breakout\_meta.py}, \code{run\_breakout\_meta\_checks.py} & Model veto on the breakout trades and seed check\\
+\code{run\_market\_state.py}, \code{run\_market\_state\_wf.py} & Market-state gates on the breakout, full sample and walk-forward\\
+\code{report/build\_decision\_fig.py} & Figure and tables of the model's decisions\\
 \code{plot\_breakout.py}, \code{plot\_cumulative.py} & Figures\\
 \code{report/build\_tables.py} & Builds the tables in this document\\\bottomrule\end{tabular}\end{center}
 The chronological log of every step, with the numbers, is \code{RESEARCH\_LOG.md}.
