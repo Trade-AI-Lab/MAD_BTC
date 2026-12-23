@@ -167,3 +167,11 @@ write("ms_wf", rows)
 c = pd.read_csv(f"{S}/market_state_wf_choices.csv")
 write("ms_choices", [[r.rule, r.year, r.choice, int(r.n_kept), int(r.n_test), pct(r.mean_all, 1), pct(r.mean_kept, 1)] for r in c.itertuples()])
 print("market-state tables written")
+
+# ---- new-data tables (50 other coins, perpetuals)
+nd = pd.read_csv(f"{S}/newdata_summary.csv"); LABN = {"breakout, no gate": "No gate", "gate chosen each year from earlier data": "Gate chosen each year from earlier data"}
+write("nd_summary", [[r.rule, LABN.get(r.variant, r.variant.replace("fixed ", "Fixed gate: ").replace("-on", ", on")), int(r.n), pct(r.mean, 1), pct(r.win, 0), pct(r.ann, 0), num(r.sharpe), pct(r.dd, 0), num(r.dsr)] for r in nd.itertuples()])
+ny = pd.read_csv(f"{S}/newdata_years.csv"); ny = ny[ny.rule == "green"]
+write("nd_years", [[r.period.replace("-", "--"), int(r.n_kept), int(r.n_vetoed), pct(r.mean_kept, 1), pct(r.mean_vetoed, 1),
+                    (f"{pct(r.diff_boot5, 1)} / {r.p_boot:.3f}" if pd.notna(r.diff_boot5) else "--")] for r in ny.itertuples()])
+print("new-data tables written")

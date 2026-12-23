@@ -37,6 +37,7 @@ It is invested about 13\,\% of the time.
 \item \textbf{Walk-forward selection keeps most of the signal on the 12-variant grid, not on a wider one.} Choosing the variant with earlier data only gives Sharpe 1.38 (buy-and-hold 0.93) out of sample 2020--2026, but a 96-variant search falls to 1.02 (DSR 0.49) (Section~\ref{sec:wfo}).
 \item \textbf{A learned veto on the breakout trades does not help.} A neural network, gradient boosting and logistic regression, walk-forward 2021--2026, give no reliable gain; the one significant result changes with the random seed (Section~\ref{sec:aiveto}).
 \item \textbf{A market-state gate helps in the full sample, not yet out of sample.} Taking breakouts only when BTC is above its 50-day average raises the Sharpe from 1.39 to 1.71 for the same return, but the gate was chosen after the fact and the yearly walk-forward selection does worse than no gate (Section~\ref{sec:mstate}).
+\item \textbf{On 50 other coins the breakout and the 50-day gate are confirmed in aggregate.} Sharpe 1.30 without a gate and 1.45 with it, from the same return per year; the effect is concentrated in 2021 and 2024--2026 and the yearly gate selection again fails (Section~\ref{sec:newdata}).
 \item \textbf{Status: promising, unproven.} The rule with a volume filter (k=12, H=24) is \emph{frozen} as of 25 October 2026 with a
 pre-registered verdict (at least 100 forward trades). Nothing since the freeze can be scored yet. We recommend a \emph{watch-only} status,
 not capital.
@@ -448,6 +449,33 @@ Rule & Year & Gate & Kept & Of & Mean all & Mean kept\\\midrule
 \item This gate is frozen and will be scored on new bars (Section~\ref{sec:freezegate}).
 \end{itemize}
 
+\section{The same study on 50 other coins}\label{sec:newdata}
+Sections~\ref{sec:bo} and~\ref{sec:mstate} use 8 coins that were examined for months. To test the breakout and the gate on different coins, the study was repeated on 50 Binance USDT perpetual contracts taken from the 1-hour data of another project (\code{quant\_crypto/data/perp\_universe\_1h}), rebuilt as 4-hour bars (\code{export\_perp\_4h.py}, \code{run\_newdata.py}). The 8 coins of the main study and the gold contracts are excluded. The universe includes coins that stopped trading (LUNA in May 2022, MATIC in 2024, EOS in 2025) and many recent listings. Rules, gates and costs are exactly those of the main study (0.1\,\% per side); nothing is refitted. Trades start in 2021 because the gates need history; data end on 30 September 2026.
+
+\textbf{Limits of this test.} The dates are the same as in the main study and the gate reads the same BTC series, so the market episodes are shared: only the coins are new. Perpetual funding is not charged (a long position usually pays it in bull phases), and costs of 0.1\,\% per side are optimistic for small coins.
+
+\textbf{The breakout holds on new coins.} Without any gate, the green rule makes 2\,173 trades (mean net 2.3\,\%), Sharpe 1.30, drawdown $-15$\,\%, about 24\,\% a year with 10\,\% exposure. Equal-weight buy-and-hold of the same coins has Sharpe 0.88 and a drawdown of $-81$\,\%; held at the same exposure it makes 7\,\% a year with Sharpe 0.88 and a drawdown of $-12$\,\%. The frozen rule (with the volume filter) gives 1\,596 trades, Sharpe 1.40 and drawdown $-10$\,\%.
+
+\begin{table}[H]\centering\small
+\caption{50 other coins, 2021 to September 2026. DSR counts 26 combinations. The ``fixed'' gates are those of the main study, with no new selection.}
+\begin{tabular}{llrrrrrrr}\toprule
+Rule & Variant & Trades & Mean & Win & Return/yr & Sharpe & DD & DSR\\\midrule
+\rows{tables/nd_summary.tex}\bottomrule\end{tabular}\end{table}
+
+\textbf{The frozen gate holds in aggregate, the other trend gates do not.} ``BTC above its 50-day average'' keeps trades at 3.3\,\% against $-0.3$\,\% for blocked ones (green; frozen: 3.9\,\% against $-0.5$\,\%). The permutation test gives $p<0.001$. Because trades of many coins in the same week are correlated, the more demanding test resamples whole weeks: the 5th percentile of the difference is $+1.4$ points (green) and $+2.0$ points (frozen), $p=0.004$ and $0.002$. The Sharpe goes from 1.30 to 1.45 (green) and from 1.40 to 1.57 (frozen), the drawdown from $-15$ to $-12$\,\% and from $-10$ to $-9$\,\%, and the return per year stays the same, as in the main study. The 200-day, breadth and own-trend gates pass the permutation test but not the week-block one ($p=0.09$ to $0.28$), and the Sharpe ratio hardly changes: only the 50-day gate transfers.
+
+\begin{table}[H]\centering\small
+\caption{Frozen gate by year, green rule, 50 coins. Last column: week-block bootstrap of mean kept minus mean blocked (5th percentile / $p$).}
+\begin{tabular}{lrrrrr}\toprule
+Period & Kept & Blocked & Mean kept & Mean blocked & Bootstrap\\\midrule
+\rows{tables/nd_years.tex}\bottomrule\end{tabular}\end{table}
+
+\textbf{The effect is not constant.} Kept trades beat blocked ones in 2021, 2024, 2025 and 2026, tie in 2023 and are slightly worse in 2022. For 2021--2023 taken alone the difference is not significant (green $p=0.17$; frozen $p=0.06$); for 2024--2026 it is ($p=0.003$ and $0.008$), with 2026 alone at $+7.1$\,\% against $-4.7$\,\%.
+
+\textbf{Walk-forward choice of the gate fails again.} Choosing each year the gate with the best mean on earlier trades gives Sharpe 1.21 (green) and 1.17 (frozen), below the 1.30 and 1.40 without a gate. It picked the volatility gate in four years out of six, the gate that has no effect in either universe.
+
+\textbf{Reading.} On coins never used before, the breakout again beats buy-and-hold at equal exposure, and the BTC 50-day gate again removes losing trades without removing return. This is a second universe, not a second period, and the effect is concentrated in 2021 and 2024--2026. It raises confidence that the gate is not an accident of the first 8 coins, and leaves the forward test of Section~\ref{sec:freezegate} as the decisive evidence.
+
 \section{Per-asset results}
 Tables~\ref{tab:bhasset}--\ref{tab:frzasset} give every metric per coin for buy-and-hold, the green rule and the frozen rule over each coin's full history. ``Trades'' and ``Mean net'' are per trade; ``Exposure'' is the share of bars in a position.
 
@@ -563,6 +591,7 @@ Script & Purpose\\\midrule
 \code{run\_ensemble.py} & Lookback ensemble and exposure-matched benchmarks\\
 \code{run\_breakout.py}, \code{run\_breakout\_checks.py} & Breakout grid and robustness\\
 \code{frozen\_breakout.py}, \code{frozen\_breakout.json} & Freeze and forward score\\
+\code{export\_perp\_4h.py}, \code{run\_newdata.py} & Breakout and gate on 50 other coins (perpetuals from \code{quant\_crypto})\\
 \code{frozen\_gate.py}, \code{frozen\_gate.json} & Freeze and forward score of the BTC 50-day gate\\
 \code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
 \code{run\_breakout\_meta.py}, \code{run\_breakout\_meta\_checks.py} & Model veto on the breakout trades and seed check\\
