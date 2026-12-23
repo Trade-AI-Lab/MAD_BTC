@@ -41,6 +41,7 @@ It is invested about 13\,\% of the time.
 \item \textbf{MAD on ETFs and futures: same verdict as in crypto.} On 35 ETFs and 40 futures (daily) no asset class shows a timing edge ($p_{\text{mean}}<0.05$ in 0 of 70 rows; $p_{\text{Sharpe}}<0.05$ in 4, as expected by chance); the lower drawdown comes from lower exposure, and long/short is worse (Section~\ref{sec:otherassets}).
 \item \textbf{Long horizon and volatility targeting give a risk gain, not a clear return gain.} On the same 75 assets a 12-month signal sized to 10\,\% volatility has Sharpe 0.97 against 0.89 for constant-volatility buy-and-hold (timing $p\approx0.05$), with a drawdown of $-6$\,\% against $-15$\,\%; MAD is the weakest signal (Section~\ref{sec:tsmom}). On crypto the same signal lowers the drawdown (BTC $-13$\,\% against $-24$\,\%, 8 coins $-9$\,\% against $-17$\,\%) without a timing effect that can be told from chance (Section~\ref{sec:tsmomcrypto}).
 \item \textbf{Synthesis and what to retain.} Section~\ref{sec:synth} gives CAGR, Sharpe, volatility and drawdown of every strategy with the equity curves. Retain: the breakout (watch-only), the 12-month volatility-targeted trend as a risk tool, and the controls; drop: MAD alone, the model veto, long/short and yearly gate selection.
+\item \textbf{Robustness.} Section~\ref{sec:robust} shows the walk-forward out-of-sample curves and the curves of every strategy against its benchmark, and splits each result into two halves: the breakout keeps Sharpe above 1 in both halves and on 50 unseen coins, but the second half is weaker and the gate has no out-of-sample evidence.
 \item \textbf{Status: promising, unproven.} The rule with a volume filter (k=12, H=24) is \emph{frozen} as of 25 October 2026 with a
 pre-registered verdict (at least 100 forward trades). Nothing since the freeze can be scored yet. We recommend a \emph{watch-only} status,
 not capital.
@@ -589,6 +590,56 @@ Long/short versions & Drop & Worse than long-only in every block (futures: negat
 Yearly gate selection, wide variant searches & Drop & Walk-forward result worse than no gate; DSR 0.49 on 96 variants.\\\bottomrule\end{tabular}\end{center}
 \paragraph{Practical combination.} If a portfolio were built from this report, the evidence supports a small, watch-only sleeve of the breakout (with the gate only after a forward verdict) next to a volatility-targeted 12-month trend sleeve on ETFs and futures as a drawdown reducer. The two do not compete for the same risk: the breakout is a crypto, short-holding, low-exposure strategy, the trend a slow multi-asset one. No result here shows that the combination beats buy-and-hold on return; the case is a lower drawdown and a higher Sharpe at lower volatility.
 
+\section{Robustness: walk-forward and other out-of-sample checks}\label{sec:robust}
+A backtest that picks its parameters on the same data it is scored on overstates the result. The walk-forward optimisation (WFO, Section~\ref{sec:wfo}) is the most direct test of that effect: the variant of the breakout is chosen each January from earlier bars only (expanding window, first test year 2020), then traded for the next twelve months. Every bar after 2020 is therefore scored by a rule that did not see it. This section shows the resulting curves, then checks whether the other results hold in time, across coins and across assets. Scripts: \code{wfo\_curves.py} (series) and \code{report/build\_robust.py} (figures and table).
+
+\subsection{Walk-forward curves}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{wfo_curves.png}
+\caption{Cumulative return (log scale) of the walk-forward breakout, pooled 8 coins, 1 January 2020 to 14 December 2026, net of costs, daily series. ``Best'' = variant with the highest training Sharpe; ``top 5/10'' = average of the five or ten best. Dotted green: the frozen variant fixed from the start (a hindsight choice). Grey: buy-and-hold; dotted grey: buy-and-hold scaled to the WFO exposure (about 15\,\%). Left: the 12-variant grid. Right: the 96-variant grid.}\label{fig:wfo}\end{figure}
+
+\textbf{What the curves show.}
+\begin{itemize}
+\item On the 12-variant grid the out-of-sample curve rises steadily: CAGR 30.6\,\%, Sharpe 1.46 and drawdown $-33$\,\% on daily returns (4-hour Sharpe 1.38 in Section~\ref{sec:wfo}), for a final multiple of 6.4. Buy-and-hold at the same exposure makes 10.2\,\% a year (final multiple 2.0), so the selection step does not destroy the timing information that the exposure-matched control showed in Section~\ref{sec:bo}.
+\item The selection is not what makes the result good. The frozen variant held fixed from 2020 ends at the same multiple (6.4) with a smaller drawdown ($-21$\,\%), and the equal mix of the 12 variants has the lowest drawdown ($-20$\,\%). The chosen variant changes with the training window and never was the frozen one ($k=12$); nevertheless all of these rules earn within the same range. This is the sign of a broad effect and not of one lucky parameter set.
+\item The 96-variant grid is worse: the best-variant rule has Sharpe 1.03 and drawdown $-49$\,\%, with a final multiple of 5.4, and its weekly DSR falls to 0.49. More candidates give more room to pick a variant that was only good in the past. Averaging the five or ten best recovers Sharpe 1.48 and 1.52 (final multiples 9.0 and 8.0), but this averaging was added after seeing the single-best result, so it is read as a repair and not as a confirmation.
+\item The WFO does not reach buy-and-hold in total return (17.7 in the figure) because the strategy is in the market 15\,\% of the time; its case is the drawdown ($-33$ against $-82$\,\%) and the Sharpe (1.46 against 0.93).
+\end{itemize}
+
+\subsection{Every strategy against its benchmark}
+Figure~\ref{fig:panels} gathers the cumulative curves of the strategies of this report, each against the benchmark that matches its exposure or sizing.
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{strategy_panels.png}
+\caption{Growth of 1 (log scale), strategy (solid) against its own benchmark (dashed grey), net of costs, daily series. The gate panels start in 2021 and compare the same rule with and without the BTC$>$SMA50 gate. Final multiples in brackets. The 12-month trend panels use the volatility-targeted always-long benchmark, so the scales are not comparable with the breakout panels.}\label{fig:panels}\end{figure}
+The panels carry three messages. The breakout (row 1 right, row 2 left) loses in 2018 and 2022 (green: $-13$ and $-8$\,\%) or in 2018 only (frozen: $-9$\,\%), while buy-and-hold loses 49\,\% and 73\,\% in those years. The gate (row 2 middle and right, row 3 middle) helps in the recent weak years (2025: $+25$ against $+19$\,\% for green, 2026: $+19$ against $+5$\,\%) and costs in 2021 ($+89$ against $+128$\,\%) and 2022 ($-14$ against $-8$\,\%). The MAD panels (row 1 left, row 4) show no timing: MAD on all trades beats buy-and-hold only because it avoids the bear years, and on ETFs and futures it trails the benchmark.
+
+\subsection{Is the result stable in time?}
+Table~\ref{tab:robust} splits each result into two halves of equal length and counts calendar years. A result that depends on one episode shows it here: a Sharpe that collapses in one half, or few positive years.
+\begin{table}[H]\centering\small
+\caption{Stability in time. Sharpe ratio on daily net returns over the full sample, then over the first and second half of the sample; positive calendar years among years with at least 180 days of data; worst calendar year; worst rolling 12-month return. Gate rows start in 2021, WFO rows in 2020.}\label{tab:robust}
+\begin{tabular}{lrcrrr}\toprule
+Strategy & Sharpe & 1st / 2nd half & Years $>0$ & Worst year & Worst 12 m\\\midrule
+\rows{tables/robust.tex}\bottomrule\end{tabular}\end{table}
+
+\textbf{Reading.}
+\begin{itemize}
+\item The breakout stays above Sharpe 1 in both halves on the 8 coins (1.82 then 1.15 for green, 1.69 then 1.30 for frozen) and on the 50 coins (1.61 then 1.11), with two losing calendar years of nine for green and one for frozen, a worst year of $-13$\,\% (green) or $-9$\,\% (frozen), and a worst rolling year of $-23$\,\% or $-20$\,\%. The 50 coins lose in no calendar year.
+\item The second half is weaker for almost every strategy: the WFO 12-variant rule goes from 1.89 to 1.01, the WFO top 5 on the 96 grid from 2.02 to 0.84, MAD on all trades from 1.75 to 0.43. The weakening is shared by buy-and-hold (1.14 to 0.32), so it is partly the market, but the edge cannot be assumed constant. Of all rows, only the gate rows improve in the second half (green 1.60 to 1.96), which is the claim the forward test of Section~\ref{sec:freezegate} will verify.
+\item MAD on all trades is the fragile result: its second-half Sharpe 0.43 is close to zero, it loses 38\,\% in its worst calendar year, and it wins in 5 of 9 years, the same count as buy-and-hold.
+\item The 12-month trend is stable but modest: Sharpe 0.8--1.1 in both halves, 19 positive years out of 25 on the ETF and futures set, worst year $-3$\,\%. This is the stability of volatility targeting, shown also by its benchmark (Section~\ref{sec:tsmom}), not a proven timing skill.
+\end{itemize}
+
+\subsection{What is out of sample, and what is not}
+\begin{center}\small\begin{tabular}{p{4.3cm}p{2.2cm}p{7cm}}\toprule
+Check & Status & Result\\\midrule
+Variant chosen from earlier bars (WFO) & Out of sample & 12 variants: Sharpe 1.38 at 4 hours, DSR 0.99. 96 variants: 1.02, DSR 0.49.\\
+50 other coins, never used & New universe, same dates & Green Sharpe 1.30--1.37, positive in 6 of 6 calendar years; funding charged: 1.32.\\
+Random entries and shift permutations & Control & Breakout beats random entries on 8 of 8 coins; MAD and the 12-month trend do not beat shifted signals.\\
+Model veto and \code{dz} rule, frozen then scored forward & Out of sample & No reliable gain (Sections~\ref{sec:aiveto} and~\ref{sec:mad}).\\
+BTC 50-day gate chosen each year & Out of sample & Fails: Sharpe 0.94 and 0.74 against 1.39 and 1.36 without a gate.\\
+BTC 50-day gate, fixed & In sample (chosen after the table) & Sharpe 1.71 since 2021; a hypothesis. Forward score at 100 gated trades.\\
+Frozen breakout, forward & Out of sample, pending & Scored on bars after the freeze (Section~\ref{sec:freeze}).\\\bottomrule\end{tabular}\end{center}
+
+\paragraph{Conclusion on robustness.} The breakout is robust in the following sense: it survives a yearly re-selection on a small grid, a replication on 50 unseen coins and real funding, and it keeps Sharpe above 1 in both halves of the sample. It is not robust to a wide search, its edge is smaller in the recent half, and the improvement from the market-state gate has no out-of-sample evidence, because the yearly selection of that gate failed. The number that matters now is the forward score of the frozen rules.
+
 \section{Per-asset results}
 Tables~\ref{tab:bhasset}--\ref{tab:frzasset} give every metric per coin for buy-and-hold, the green rule and the frozen rule over each coin's full history. ``Trades'' and ``Mean net'' are per trade; ``Exposure'' is the share of bars in a position.
 
@@ -709,6 +760,7 @@ Script & Purpose\\\midrule
 \code{export\_other\_assets.py}, \code{run\_otherassets.py} & MAD on 35 ETFs and 40 futures (daily): shift permutation, long/short, costs\\
 \code{run\_tsmom.py}, \code{run\_tsmom\_crypto.py} & 12-month trend with volatility targeting on 75 ETFs and futures, then on crypto; common-shift control\\
 \code{synthesis\_series.py}, \code{report/build\_synthesis.py} & Daily series of every strategy, synthesis table and curves (Section~\ref{sec:synth})\\
+\code{wfo\_curves.py}, \code{report/build\_robust.py} & Walk-forward out-of-sample series, curves of every strategy, stability table (Section~\ref{sec:robust})\\
 \code{frozen\_gate.py}, \code{frozen\_gate.json} & Freeze and forward score of the BTC 50-day gate\\
 \code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
 \code{run\_breakout\_meta.py}, \code{run\_breakout\_meta\_checks.py} & Model veto on the breakout trades and seed check\\
