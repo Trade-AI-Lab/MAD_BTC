@@ -72,7 +72,7 @@ def line(rule, name, ev_all, ev_k, since):
     return dict(rule=rule, variant=name, n=n, mean=ev_k.ret.mean(), win=(ev_k.ret > 0).mean(), ann=s["ann"], sharpe=s["sharpe"], dd=s["maxdd"], dsr=weekly_dsr(r, 26))
 
 
-if __name__ == "__main__":
+def main(sfx=""):
     pd.set_option("display.width", 250); rows, gate_rows, ch_rows, yr_rows = [], [], [], []
     print(len(A), "coins:", " ".join(NEW))
     for rname, vol in (("green", False), ("frozen", True)):
@@ -118,4 +118,8 @@ if __name__ == "__main__":
         rows.append(line(rname, "gate chosen each year from earlier data", ev, pd.concat(K), since))
     res = pd.DataFrame(rows); gr = pd.DataFrame(gate_rows); cr = pd.DataFrame(ch_rows)
     print(res.round(3).to_string(index=False)); print(gr.round(3).to_string(index=False)); print(cr.round(3).to_string(index=False))
-    pd.DataFrame(yr_rows).to_csv("results/newdata_years.csv", index=False); res.to_csv("results/newdata_summary.csv", index=False); gr.to_csv("results/newdata_gates.csv", index=False); cr.to_csv("results/newdata_wf_choices.csv", index=False)
+    pd.DataFrame(yr_rows).to_csv("results/newdata_years" + sfx + ".csv", index=False); res.to_csv("results/newdata_summary" + sfx + ".csv", index=False); gr.to_csv("results/newdata_gates" + sfx + ".csv", index=False); cr.to_csv("results/newdata_wf_choices" + sfx + ".csv", index=False)
+
+
+if __name__ == "__main__":
+    main()

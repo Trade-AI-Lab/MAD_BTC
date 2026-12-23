@@ -175,3 +175,16 @@ ny = pd.read_csv(f"{S}/newdata_years.csv"); ny = ny[ny.rule == "green"]
 write("nd_years", [[r.period.replace("-", "--"), int(r.n_kept), int(r.n_vetoed), pct(r.mean_kept, 1), pct(r.mean_vetoed, 1),
                     (f"{pct(r.diff_boot5, 1)} / {r.p_boot:.3f}" if pd.notna(r.diff_boot5) else "--")] for r in ny.itertuples()])
 print("new-data tables written")
+
+# ---- funding table
+import re
+rows = []
+for rule in ("green", "frozen"):
+    for lab, sfx in (("none", ""), ("real", "_funding"), ("pay only", "_fundingpay")):
+        d = pd.read_csv(f"{S}/newdata_summary{sfx}.csv"); d = d[d.rule == rule]
+        for var, vl in (("breakout, no gate", "No gate"), ("fixed btc50-on", "BTC above 50-day average")):
+            r = d[d.variant == var].iloc[0]; m = re.search(r"5th pct (-?[\d.]+), p ([\d.]+)", str(r.note)) if var != "breakout, no gate" else None
+            boot = f"{pct(float(m.group(1)), 1)} / {float(m.group(2)):.3f}" if m else "--"
+            rows.append([rule, lab, vl, int(r.n), pct(r["mean"], 1), pct(r.ann, 0), num(r.sharpe), pct(r.dd, 0), boot])
+write("nd_funding", rows)
+print("funding table written")

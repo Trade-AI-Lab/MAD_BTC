@@ -37,7 +37,7 @@ It is invested about 13\,\% of the time.
 \item \textbf{Walk-forward selection keeps most of the signal on the 12-variant grid, not on a wider one.} Choosing the variant with earlier data only gives Sharpe 1.38 (buy-and-hold 0.93) out of sample 2020--2026, but a 96-variant search falls to 1.02 (DSR 0.49) (Section~\ref{sec:wfo}).
 \item \textbf{A learned veto on the breakout trades does not help.} A neural network, gradient boosting and logistic regression, walk-forward 2021--2026, give no reliable gain; the one significant result changes with the random seed (Section~\ref{sec:aiveto}).
 \item \textbf{A market-state gate helps in the full sample, not yet out of sample.} Taking breakouts only when BTC is above its 50-day average raises the Sharpe from 1.39 to 1.71 for the same return, but the gate was chosen after the fact and the yearly walk-forward selection does worse than no gate (Section~\ref{sec:mstate}).
-\item \textbf{On 50 other coins the breakout and the 50-day gate are confirmed in aggregate.} Sharpe 1.30 without a gate and 1.45 with it, from the same return per year; the effect is concentrated in 2021 and 2024--2026 and the yearly gate selection again fails (Section~\ref{sec:newdata}).
+\item \textbf{On 50 other coins the breakout and the 50-day gate are confirmed in aggregate.} Sharpe 1.30 without a gate and 1.45 with it, from the same return per year; the effect is concentrated in 2021 and 2024--2026 and the yearly gate selection again fails; charging the real funding of the perpetuals does not remove the effect (Section~\ref{sec:newdata}).
 \item \textbf{Status: promising, unproven.} The rule with a volume filter (k=12, H=24) is \emph{frozen} as of 25 October 2026 with a
 pre-registered verdict (at least 100 forward trades). Nothing since the freeze can be scored yet. We recommend a \emph{watch-only} status,
 not capital.
@@ -452,7 +452,7 @@ Rule & Year & Gate & Kept & Of & Mean all & Mean kept\\\midrule
 \section{The same study on 50 other coins}\label{sec:newdata}
 Sections~\ref{sec:bo} and~\ref{sec:mstate} use 8 coins that were examined for months. To test the breakout and the gate on different coins, the study was repeated on 50 Binance USDT perpetual contracts taken from the 1-hour data of another project (\code{quant\_crypto/data/perp\_universe\_1h}), rebuilt as 4-hour bars (\code{export\_perp\_4h.py}, \code{run\_newdata.py}). The 8 coins of the main study and the gold contracts are excluded. The universe includes coins that stopped trading (LUNA in May 2022, MATIC in 2024, EOS in 2025) and many recent listings. Rules, gates and costs are exactly those of the main study (0.1\,\% per side); nothing is refitted. Trades start in 2021 because the gates need history; data end on 30 September 2026.
 
-\textbf{Limits of this test.} The dates are the same as in the main study and the gate reads the same BTC series, so the market episodes are shared: only the coins are new. Perpetual funding is not charged (a long position usually pays it in bull phases), and costs of 0.1\,\% per side are optimistic for small coins.
+\textbf{Limits of this test.} The dates are the same as in the main study and the gate reads the same BTC series, so the market episodes are shared: only the coins are new. Costs of 0.1\,\% per side are optimistic for small coins. Perpetual funding is first left out, then charged (see below).
 
 \textbf{The breakout holds on new coins.} Without any gate, the green rule makes 2\,173 trades (mean net 2.3\,\%), Sharpe 1.30, drawdown $-15$\,\%, about 24\,\% a year with 10\,\% exposure. Equal-weight buy-and-hold of the same coins has Sharpe 0.88 and a drawdown of $-81$\,\%; held at the same exposure it makes 7\,\% a year with Sharpe 0.88 and a drawdown of $-12$\,\%. The frozen rule (with the volume filter) gives 1\,596 trades, Sharpe 1.40 and drawdown $-10$\,\%.
 
@@ -462,7 +462,7 @@ Sections~\ref{sec:bo} and~\ref{sec:mstate} use 8 coins that were examined for mo
 Rule & Variant & Trades & Mean & Win & Return/yr & Sharpe & DD & DSR\\\midrule
 \rows{tables/nd_summary.tex}\bottomrule\end{tabular}\end{table}
 
-\textbf{The frozen gate holds in aggregate, the other trend gates do not.} ``BTC above its 50-day average'' keeps trades at 3.3\,\% against $-0.3$\,\% for blocked ones (green; frozen: 3.9\,\% against $-0.5$\,\%). The permutation test gives $p<0.001$. Because trades of many coins in the same week are correlated, the more demanding test resamples whole weeks: the 5th percentile of the difference is $+1.4$ points (green) and $+2.0$ points (frozen), $p=0.004$ and $0.002$. The Sharpe goes from 1.30 to 1.45 (green) and from 1.40 to 1.57 (frozen), the drawdown from $-15$ to $-12$\,\% and from $-10$ to $-9$\,\%, and the return per year stays the same, as in the main study. The 200-day, breadth and own-trend gates pass the permutation test but not the week-block one ($p=0.09$ to $0.28$), and the Sharpe ratio hardly changes: only the 50-day gate transfers.
+\textbf{The frozen gate holds in aggregate, the other trend gates do not.} ``BTC above its 50-day average'' keeps trades at 3.3\,\% against $-0.3$\,\% for blocked ones (green; frozen: 3.9\,\% against $-0.5$\,\%). The permutation test gives $p<0.001$. Because trades of many coins in the same week are correlated, the more demanding test resamples whole weeks: the 5th percentile of the difference is $+1.4$ points (green) and $+1.9$ points (frozen), $p=0.006$ and $0.002$. The Sharpe goes from 1.30 to 1.45 (green) and from 1.40 to 1.57 (frozen), the drawdown from $-15$ to $-12$\,\% and from $-10$ to $-9$\,\%, and the return per year stays the same, as in the main study. The 200-day, breadth and own-trend gates pass the permutation test but not the week-block one ($p=0.09$ to $0.28$), and the Sharpe ratio hardly changes: only the 50-day gate transfers.
 
 \begin{table}[H]\centering\small
 \caption{Frozen gate by year, green rule, 50 coins. Last column: week-block bootstrap of mean kept minus mean blocked (5th percentile / $p$).}
@@ -474,7 +474,17 @@ Period & Kept & Blocked & Mean kept & Mean blocked & Bootstrap\\\midrule
 
 \textbf{Walk-forward choice of the gate fails again.} Choosing each year the gate with the best mean on earlier trades gives Sharpe 1.21 (green) and 1.17 (frozen), below the 1.30 and 1.40 without a gate. It picked the volatility gate in four years out of six, the gate that has no effect in either universe.
 
-\textbf{Reading.} On coins never used before, the breakout again beats buy-and-hold at equal exposure, and the BTC 50-day gate again removes losing trades without removing return. This is a second universe, not a second period, and the effect is concentrated in 2021 and 2024--2026. It raises confidence that the gate is not an accident of the first 8 coins, and leaves the forward test of Section~\ref{sec:freezegate} as the decisive evidence.
+\textbf{With the real funding rates.} A long position in a perpetual pays the funding rate at each settlement (every 8 hours, 1 to 4 hours on some coins) when it is positive and receives it when it is negative. The actual Binance rates of the 50 coins (\code{export\_perp\_funding.py}, \code{run\_newdata\_funding.py}) are charged to every bar in a position, at the notional value. The median trade pays 0.11\,\% of funding and 81\,\% of the trades pay. But 50 trades (2\,\%), on small coins such as TRB, PIPPIN, STORJ and AXS, \emph{receive} more than 2\,\% each, and these credits sum to more than the payments of all others: the mean funding per trade is a credit, which lifts the no-gate Sharpe from 1.30 to 1.32. Two thirds of these trades are blocked by the gate. Because such credits come from thin markets, a pessimistic variant charges positive rates and ignores negative ones (``pay only'').
+
+\begin{table}[H]\centering\small
+\caption{Effect of funding, 50 coins, 2021 to September 2026. ``Bootstrap'' is the week-block 5th percentile of mean kept minus mean blocked / $p$.}
+\begin{tabular}{lllrrrrrr}\toprule
+Rule & Funding & Variant & Trades & Mean & Return/yr & Sharpe & DD & Bootstrap\\\midrule
+\rows{tables/nd_funding.tex}\bottomrule\end{tabular}\end{table}
+
+The breakout survives funding in both variants (Sharpe 1.19 to 1.32 green, 1.30 to 1.44 frozen). The gate does too: kept minus blocked stays positive with $p\le 0.013$, and the Sharpe is higher with the gate in every case (for example 1.19 to 1.34 in the pay-only case). With the real rates the advantage is smaller, because the blocked trades, taken in falling markets, are the ones that receive most funding (mean credit 0.5\,\% against a payment of 0.1\,\% for kept trades); with pay-only it is almost unchanged.
+
+\textbf{Reading.} On coins never used before, the breakout again beats buy-and-hold at equal exposure, and the BTC 50-day gate again removes losing trades without removing return, also after funding. This is a second universe, not a second period, and the effect is concentrated in 2021 and 2024--2026. It raises confidence that the gate is not an accident of the first 8 coins, and leaves the forward test of Section~\ref{sec:freezegate} as the decisive evidence.
 
 \section{Per-asset results}
 Tables~\ref{tab:bhasset}--\ref{tab:frzasset} give every metric per coin for buy-and-hold, the green rule and the frozen rule over each coin's full history. ``Trades'' and ``Mean net'' are per trade; ``Exposure'' is the share of bars in a position.
@@ -592,6 +602,7 @@ Script & Purpose\\\midrule
 \code{run\_breakout.py}, \code{run\_breakout\_checks.py} & Breakout grid and robustness\\
 \code{frozen\_breakout.py}, \code{frozen\_breakout.json} & Freeze and forward score\\
 \code{export\_perp\_4h.py}, \code{run\_newdata.py} & Breakout and gate on 50 other coins (perpetuals from \code{quant\_crypto})\\
+\code{export\_perp\_funding.py}, \code{run\_newdata\_funding.py} & The same with the real funding rates (and a pay-only variant)\\
 \code{frozen\_gate.py}, \code{frozen\_gate.json} & Freeze and forward score of the BTC 50-day gate\\
 \code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
 \code{run\_breakout\_meta.py}, \code{run\_breakout\_meta\_checks.py} & Model veto on the breakout trades and seed check\\
