@@ -47,8 +47,10 @@ def day(sym, d):
     return d, "err"
 
 
-def oi():
-    tr = pd.read_csv(f"{ROOT}/src/meta_labeling/results/exec_cost_trades.csv", parse_dates=["t_in"]); tr = tr[tr.t_in >= "2021-01-01"]; jobs = []
+def oi(tr=None):
+    """tr: DataFrame with asset, t_in (default: results/exec_cost_trades.csv; frozen_size_oi.py passes the forward trades)."""
+    if tr is None: tr = pd.read_csv(f"{ROOT}/src/meta_labeling/results/exec_cost_trades.csv", parse_dates=["t_in"])
+    tr = tr[tr.t_in >= "2021-01-01"]; jobs = []
     for a, g in tr.groupby("asset"):
         sym = a[2:]; f = f"{OUT}/oi-{sym}.pkl"; st = pd.read_pickle(f) if os.path.exists(f) else dict(df=pd.DataFrame(columns=["t", "oi", "oi_value"]), days=set())
         need = set()

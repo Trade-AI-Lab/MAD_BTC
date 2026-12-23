@@ -1,0 +1,64 @@
+{
+ "rule": "frozen breakout k=12 H=24 zb>2 volume>1.5 on the 50 perpetuals; size w = clip(p/b,0,2) * clip(m/sigma,0,2) * tilt(oi_chg6) / c3; p, b, m from frozen_size.json and frozen_size_vol.json (not refitted)",
+ "open_interest": {
+  "q1": 0.5129675111256042,
+  "q2": 2.34230826845989,
+  "n_train": 1433,
+  "tilt": [
+   1.5,
+   1.0,
+   0.5
+  ],
+  "scale_c": 1.214581469939109
+ },
+ "freeze_ts": "2026-12-23 16:00:00",
+ "frozen_at": "2026-12-23T22:31:10",
+ "first_rules": "results/frozen_size.json (model), results/frozen_size_vol.json (model x volatility), both unchanged",
+ "origin": "tilt designed after the rank correlations of report section 7.5 (post hoc, p = 0.05); this is the forward test",
+ "git_commit": "4640668",
+ "code_sha": {
+  "run_newdata.py": "fc3a9090297885c6",
+  "run_newdata_meta.py": "70074f8a4aa9c5c6",
+  "run_newdata_meta_checks.py": "af29885b6b82cbfb",
+  "run_breakout_meta.py": "bcea248dcb740512",
+  "run_breakout.py": "1bbded4e364e295d",
+  "run_meta.py": "e5c8f24dbe7730eb",
+  "core.py": "8ffa633aee0fe1d3",
+  "run_volsize.py": "9c6171d706652ecc",
+  "frozen_size.py": "e333cc531f9e4539",
+  "frozen_size_vol.py": "67a9bb1f31aeffa6",
+  "run_taker.py": "f9ff723a28744c0b",
+  "run_oi_funding.py": "4615da7c731ba472",
+  "fetch_oi_funding.py": "344642c0603e7904",
+  "frozen_size.json": "6d310268d8d005e3",
+  "frozen_size_vol.json": "4be0fa3cca1ee835"
+ },
+ "baselines": {
+  "walk_forward_2023_2026_events_with_open_interest": {
+   "n": 1213,
+   "sharpe_equal": 0.9571450581316981,
+   "sharpe_vol": 1.2255227931269053,
+   "sharpe_oi_walkforward_cuts": 1.2274005692727463,
+   "sharpe_oi_fixed_cuts": 1.237137830803851,
+   "gain_vol": 0.006960945870210789,
+   "gain_oi_walkforward_cuts": 0.010296920868481151,
+   "gain_oi_fixed_cuts": 0.010587224609112189,
+   "boot5_oi": 0.0016172482171849412,
+   "p_week_oi": 0.025666666666666667,
+   "max_w": 3.934424384904514,
+   "shares_by_tilt": [
+    0.3437757625721352,
+    0.33553173948887055,
+    0.32069249793899424
+   ]
+  }
+ },
+ "preregistered_verdict": {
+  "min_forward_trades": 200,
+  "accept_if": "gain_oi > 0 AND week-block bootstrap 5th pct of gain_oi > 0 AND p_shuffle_oi < 0.05 AND gain_oi > gain_vol (the second rule) on the same trades",
+  "reject_if": "n >= 200 AND (gain_oi <= 0 OR gain_oi <= gain_vol)",
+  "otherwise": "inconclusive, keep collecting",
+  "tilt retained": "only on accept; otherwise the second rule (model x volatility) or the first one stays the rule, per their own verdicts",
+  "gain": "sum((w - mean w) * ret) / n over forward trades"
+ }
+}
