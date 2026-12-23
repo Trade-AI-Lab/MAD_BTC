@@ -451,6 +451,16 @@ Rule & Model & Use & All trades & Gate & Size & Size + gate & Weight on / off\\\
 
 
 %% =====================================================================
+\subsection{Control: is the model more than a volatility weighting?}\label{sec:volsize}
+The frozen sizing rule of Section~\ref{sec:freezesize} has no volatility input except through the features. A simple alternative needs no model: size each trade by $1/\sigma$, with $\sigma$ the standard deviation of the 100 previous 4-hour returns of the coin (known at entry), scaled by the median $\sigma$ of the earlier training trades and clipped at 2 (\code{run\_volsize.py}). Low-volatility coins have better breakouts: the mean return per trade is $+3.2$\,\% in the lowest tercile of $\sigma$, $+2.3$\,\% in the middle one and $+0.6$\,\% in the highest. The test uses the same 1\,426 walk-forward trades (2022--2026, data to 23 December 2026, so the equal-weight Sharpe is 0.97 and not the 1.02 of Table~\ref{tab:ndmeta}). All weights have mean 1. The last column charges the extra costs of Section~\ref{sec:exec} for a capital of \$5 million (\$100\,000 per trade at weight 1, spread and 5-minute fill measured, impact modelled with $Y=0.5$ / $Y=1$; impact grows with $\sqrt{w}$).
+\begin{table}[H]\centering\small
+\caption{Weights of the frozen-rule trades, 50 coins, 2022--2026. Sharpe at 4 hours; gain per trade $\sum(w-\bar w)\,r/n$ in points; $p$: week-block bootstrap and weight shuffle; last column: Sharpe with the \$5 million cost scenario ($Y=0.5$ / $Y=1$).}\label{tab:volsize}
+\begin{tabular}{lrrrrr}\toprule
+Weights & Sharpe & Gain / trade & $p$ (week) & $p$ (shuffle) & Sharpe, \$5\,M costs\\\midrule
+\rows{tables/volsize.tex}\bottomrule\end{tabular}\end{table}
+\textbf{Reading.} Weighting by volatility alone gives as much as the model (Sharpe 1.11 against 1.11), with a weaker week-block $p$ (0.097 against 0.002). The model weight is almost uncorrelated with the volatility weight (0.02), and its gain stays when the weights are demeaned inside terciles of $\sigma$ ($+0.37$ point per trade, week-block $p=0.002$): the model does not only rediscover volatility. The two together give the best result, Sharpe 1.23 and $+0.70$ point per trade ($p=0.011$ by week), also after costs at \$5 million (1.01--1.08 against 0.73--0.79 with equal weights). The gains are positive in each year 2022--2026 for the volatility weights (+0.13 to +0.76 point), the model (+0.17 to +0.61) and the product (+0.34 to +1.12).
+\textbf{Caveats.} The product was written after seeing the two parts, so it is a fourth weighting tested on the same trades; it is a hypothesis, and the frozen rule stays the model alone. The volatility rule has one choice (clip at 2, median of the training trades) that was not tuned. The costs are modelled for the impact. The volatility weights make the position larger on calm coins, which also have lower costs, so the net advantage over equal weights is larger than the gross one.
+
 \section{Filtering the breakout by market state}\label{sec:mstate}
 The entry rule is unchanged; a gate only allows or blocks the entry, using information available at the close of the bar before (\code{run\_market\_state.py}, \code{run\_market\_state\_wf.py}). Six gates were written down before the run, each tested in both directions (``on'' and ``off''): BTC above its 200-day or 50-day average, the coin above its own 200-day average, breadth (more than half of the coins above their 50-day average), high BTC volatility, and BTC more than 20\,\% below its 1-year high. No parameter is fitted. With two entry rules this makes 24 combinations for the first test and 26 (adding ``no gate'') for the walk-forward test; the DSR counts them.
 
@@ -826,6 +836,7 @@ Script & Purpose\\\midrule
 \code{synthesis\_series.py}, \code{report/build\_synthesis.py} & Daily series of every strategy, synthesis table and curves (Section~\ref{sec:synth})\\
 \code{wfo\_curves.py}, \code{report/build\_robust.py} & Walk-forward out-of-sample series, curves of every strategy, stability table (Section~\ref{sec:robust})\\
 \code{frozen\_gate.py}, \code{frozen\_gate.json} & Freeze and forward score of the BTC 50-day gate\\
+\code{run\_volsize.py}, \code{report/build\_volsize.py} & Control of the model sizing against a volatility weighting, with costs (Section~\ref{sec:volsize})\\
 \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}, \code{report/build\_exec.py} & 1-minute bars around entries and exits; spread, latency and impact scenarios (Section~\ref{sec:exec})\\
 \code{fetch\_perp\_klines.py}, \code{frozen\_size.py}, \code{frozen\_size.json} & Update of the 4-hour perpetual bars; freeze and forward score of the model sizing (Section~\ref{sec:freezesize})\\
 \code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
