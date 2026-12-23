@@ -3,7 +3,7 @@
 Research on whether the Moving Average Distance (MAD) signal, and signals built on the same ideas, can give a robust
 crypto trading strategy. Data: Binance spot, 4-hour bars, 8 coins (BTC, ETH, BNB, ADA, DOT, SOL, XRP, LINK), to October 2026.
 
-**Everything here is backtested research, not investment advice.** Full write-up: [report/2026-10-25/mad_btc_report.pdf](report/2026-10-25/mad_btc_report.pdf).
+**Everything here is backtested research, not investment advice.** Full write-up: [report/2026-12-24/mad_btc_report.pdf](report/2026-12-24/mad_btc_report.pdf) (earlier version, 25 Oct: [report/2026-10-25/mad_btc_report.pdf](report/2026-10-25/mad_btc_report.pdf)).
 Chronological log with all numbers: [RESEARCH_LOG.md](RESEARCH_LOG.md).
 
 ## Where the project stands
@@ -46,6 +46,7 @@ src/
   analysis/             older plots of the MAD parameter studies
   configs/, utils/      configs and helpers
   multi_optimiser_momentum_strategy.py   Optuna + walk-forward optimiser; contains deflated_sharpe_ratio
+report/2026-12-24/      current report (report skill: build_report.py, macros, figures); report/2026-10-25/ is the earlier one
 report/2026-10-25/      LaTeX report (tex, tables, figures, pdf); build_tables.py regenerates the tables
 data/                   OHLCV pickles (git-ignored; fetch_klines.py appends new bars)
 RESEARCH_LOG.md         full log

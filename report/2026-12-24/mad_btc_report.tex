@@ -1,0 +1,431 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[english]{cours}   % cours.sty sits next to this file
+\usepackage{placeins}
+\graphicspath{{figures/}}
+\input{mad_btc_macros}
+\makeatletter\newcommand\rows[1]{\@@input #1 }\makeatother
+
+\title{Does a breakout rule on crypto coins make money after costs,\\ and what is still unproven?\\[2pt]\large Research record of the MAD\_BTC project: what was tested, what held, what is frozen for a forward test}
+\author{Alexandre Bertin}
+\date{24 December 2026 (status: forward tests running, 0 forward trades scored)}
+
+\begin{document}\sloppy
+\maketitle
+
+\begin{resume}
+A moving-average signal (MAD) has no edge of its own. A different rule, buying after a fast, large and high-volume rise and holding 24 bars of 4 hours (the \emph{breakout}), looked better, but it was found after many tests, so luck is a real risk. Does it survive our controls? Measured over \froStart{} to \seriesEnd{} on 8 coins, it earns \froCagr{} a year (Sharpe \froSharpe{}, worst drawdown \froDD{}) against \btcCagr{} and \btcSharpe{} (\btcDD{}) for Bitcoin held. When each setting is picked with past data only (walk-forward), the Sharpe stays at \wfoTwelveSharpe{}; on 50 unseen coins it keeps Sharpe \ndFrozenSharpe{}. A sizing model helps only in sample. Trading costs cut the Sharpe to \exHundredKLow--\exHundredKHigh{} at \$100\,000 per trade. Five rules are fixed in writing; none has results on new trades yet.
+\end{resume}
+
+\begin{modeemploi}
+Seven questions, one per section:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Does the MAD signal have an edge?} Section~\ref{sec:mad}.
+  \item \textbf{Does the breakout beat buy-and-hold, and a control at the same risk?} Section~\ref{sec:fin}.
+  \item \textbf{Does it survive choosing the variant in advance?} Section~\ref{sec:wfo}.
+  \item \textbf{Does it hold on 50 unseen coins, and does a market gate help?} Section~\ref{sec:gate}.
+  \item \textbf{Can a model size the trades?} Section~\ref{sec:size}.
+  \item \textbf{Does it survive real trading costs?} Section~\ref{sec:exec}.
+  \item \textbf{What is frozen, and when will we know?} Section~\ref{sec:freeze}.
+\end{itemize}
+\textbf{Five minutes only? Read the conclusion (Section~\ref{sec:concl}) and its ten points.}
+
+\smallskip
+\legendecouleurs
+\end{modeemploi}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+
+%==========================================================================
+\section{Introduction}\label{sec:intro}
+\paragraph{Context.} MAD\_BTC started as a test of the distance between a price and its moving average (MAD) as a trading signal on Bitcoin. It was closed in June 2026 as a negative result and reopened in October 2026 for a breakout rule and for models that filter or size its trades. Every number here is simulated on past Binance data, with 0.1\,\% paid on each side of each trade unless said otherwise.
+
+\paragraph{Problem.} A rule that was selected among many looks good by construction. A high Sharpe ratio (return divided by its fluctuation) on the data used to find the rule says little. The question is how much edge remains once we add a control at the same risk, settings picked with past data only, coins never used, realistic costs, and finally data that does not yet exist.
+
+\paragraph{Related work.} We use the deflated Sharpe ratio, which lowers the Sharpe of the best of many trials \citep{bailey2014}; the filter-on-a-signal idea known as meta-labeling and purged validation \citep{lopez2018}; the 12-month trend with volatility targeting \citep{moskowitz2012,hurst2017}; the spread estimate from daily highs and lows \citep{corwin2012}; the square-root law of market impact \citep{toth2011}; and walk-forward optimisation \citep{pardo2008}.
+
+\paragraph{Contributions.}
+\begin{enumerate}[label=(\arabic*)]
+  \item MAD has no timing edge on crypto, ETFs or futures (Section~\ref{sec:mad}).
+  \item The breakout beats a buy-and-hold control scaled to the same risk (Section~\ref{sec:fin}) and survives walk-forward choice (Section~\ref{sec:wfo}).
+  \item It holds on 50 other coins; a BTC trend gate helps only after the fact (Section~\ref{sec:gate}).
+  \item A model that sizes trades works only on the data used to build it; extra inputs add nothing and one adjustment fails on new data (Section~\ref{sec:size}).
+  \item Costs set the capacity: Sharpe \exHundredKLow--\exHundredKHigh{} at \$100\,000 per trade, negative at \$10 million (Section~\ref{sec:exec}).
+  \item Five rules are frozen with a written verdict (Section~\ref{sec:freeze}).
+\end{enumerate}
+
+\paragraph{Plan.} Sections~\ref{sec:mad} to~\ref{sec:exec} each answer one question with one figure. Section~\ref{sec:freeze} lists what is frozen. The conclusion gives ten points, the limits and the next step. The appendix holds the definitions, a worked example, the secondary tables and the list of errors found on the way.
+
+%==========================================================================
+\section{Does the MAD signal have an edge?}\label{sec:mad}
+
+\begin{idee}{MAD, in one picture}
+\begin{minipage}[c]{0.64\linewidth}MAD is the gap between a fast and a slow average of the price, divided by recent volatility. We go long when the fast average is above the slow one. The test asks whether doing so beats a random choice of days \emph{with the same exposure}: the position series is shifted by a random offset, which keeps the number and length of trades but destroys the timing. For example, a signal that is long 40\,\% of the time must beat random timing that is long 40\,\% of the time. {\footnotesize (Details: appendix, definition~\ref{def:mad}.)}
+\end{minipage}\hfill\begin{minipage}[c]{0.32\linewidth}\centering\includegraphics[width=\linewidth]{toy_mad}\\[-1pt]{\scriptsize Toy drawing, invented prices.}\end{minipage}
+\end{idee}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_mad}
+\caption{Left: share of the \oaCells{} (asset class, lookback) cells of the study on \oaAssets{} ETFs and futures by $p$-value against shifted signals; a flat histogram means no skill. Right: best deflated Sharpe of each of the \mlCells{} cells where a model filters MAD trades on 5 coins; the red line is the bar of 0.95.}
+\end{figure}
+
+\begin{analyse}
+\begin{itemize}
+  \item \textbf{No timing edge on other assets.} \oaPermSig{} of \oaCells{} cells have $p<0.05$ against shifted signals (left); the histogram piles up near 1, where the signal does worse than random timing.
+  \item \textbf{A model on top does not pass the bar.} \mlSignificant{} of \mlCells{} cells have $p<0.05$, but the best deflated Sharpe is \mlBestDSR{} (right), below 0.95.
+  \item \textbf{Trend, as the literature defines it, does a little better.} A 12-month return signal sized to 10\,\% volatility has Sharpe \tsSharpe{} against \tsBench{} for the same sizing always long, with drawdown \tsDD{} against \tsBenchDD{} ($p\approx\tsPMean{}$): the gain is mainly in risk, not in return.
+  \item \textbf{On crypto, taking all MAD trades on 8 coins looks good in sample:} \madCagr{} a year, Sharpe \madSharpe{}, drawdown \madDD{}; chosen in walk-forward, the Sharpe is \madWfSharpe{}.
+\end{itemize}
+\textbf{Conclusion:} MAD alone has no edge and no model rescues it; we did not build on it.
+\end{analyse}
+
+%==========================================================================
+\section{Does the breakout beat buy-and-hold, and a control at the same risk?}\label{sec:fin}
+
+\begin{idee}{The frozen breakout rule}
+\begin{minipage}[c]{0.64\linewidth}The rule buys when the 12-bar return, divided by the usual size of a bar's move, first exceeds 2.0 and the volume of that bar is more than 1.5 times its 50-bar mean. It enters at the next open, holds 24 bars of 4 hours (4 days) and exits. For example, on 9 February 2024 Bitcoin rose 7.62\,\% in 12 bars, 2.80 times the usual move, on 1.92 times the usual volume: the rule bought and sold four days later for a net gain of 7.88\,\%. {\footnotesize (Details: appendix, definition~\ref{def:zb} and Table~\ref{tab:ex}.)}
+\end{minipage}\hfill\begin{minipage}[c]{0.32\linewidth}\centering\includegraphics[width=\linewidth]{toy_breakout}\\[-1pt]{\scriptsize Toy drawing, invented prices.}\end{minipage}
+\end{idee}
+
+The rule is invested only \froExpo{} of the time, so comparing it with Bitcoin held all the time mixes skill with the share of time invested. The control is Bitcoin held with a weight of \ctlWeight{} so that its volatility equals the rule's.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_finance}
+\caption{Frozen breakout on 8 coins, net of 0.1\,\% per side, against Bitcoin held and Bitcoin held at the same volatility (\ctlWeight{} weight, rest in cash earning nothing). Top: growth of 1, log scale. Middle: fall from the previous peak. Bottom: return of each calendar year; 2026 ends on 14 December. Measured.}
+\label{fig:fin}
+\end{figure}
+
+\begin{analyse}
+\begin{itemize}
+  \item \textbf{Same return as Bitcoin, one quarter of the drawdown.} CAGR \froCagr{} against \btcCagr{}; worst drawdown \froDD{} against \btcDD{}; \$1 becomes \froMult{} against \btcMult{} (top and middle).
+  \item \textbf{The control at the same risk is far behind.} Bitcoin scaled to the rule's volatility earns \ctlCagr{} (Sharpe \ctlSharpe{}) against \froCagr{} (Sharpe \froSharpe{}); the orange curve ends well under the blue one.
+  \item \textbf{Calendar years.} The rule is positive in \froYearsPos{} of \froYearsAll{} full years, worst year $+$\froWorstYear{}; Bitcoin is positive in \btcYearsPos{} of \froYearsAll{}, worst year \btcWorstYear{} (bottom). The rule lags in strong bull years such as 2020 and 2024.
+  \item \textbf{The rule works in both halves of the period.} The Sharpe is \froHalfOne{} in the first half and \froHalfTwo{} in the second, so it is lower recently.
+\end{itemize}
+\textbf{Conclusion:} measured on the same 8 coins, the rule beats a control at the same risk by a wide margin; it is not proof that the rule was not selected by luck (next sections). {\footnotesize Caution: 7 of the 8 coins still exist today, which flatters buy-and-hold more than the rule.}
+\end{analyse}
+
+%==========================================================================
+\section{Does the breakout survive choosing the variant in advance?}\label{sec:wfo}
+
+\begin{idee}{Walk-forward}
+\begin{minipage}[c]{0.64\linewidth}The rule has settings (look-back, threshold, holding time, with or without the volume filter). Reporting the best setting on all data is optimistic. In walk-forward, each year we choose the setting using \emph{earlier} years only and trade it in the new year, so every trade is out of sample. For example, in the year 2023 the setting is chosen with data up to 2022 only. We run it on a grid of 12 variants and a wider grid of 96. {\footnotesize (Details: appendix, definition~\ref{def:wfo}.)}
+\end{minipage}\hfill\begin{minipage}[c]{0.32\linewidth}\centering\includegraphics[width=\linewidth]{toy_wfo}\\[-1pt]{\scriptsize Toy drawing: grey is the data used to choose, blue the year traded.}\end{minipage}
+\end{idee}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_wfo}
+\caption{Growth of 1 (log scale), 2020--2026, out of sample, 8 coins. Walk-forward with a grid of 12 and of 96 variants, a variant picked in hindsight, Bitcoin with 7 coins held, and a hold at the exposure of the 12-variant rule. Measured.}
+\label{fig:wfo}
+\end{figure}
+
+\begin{analyse}
+\begin{itemize}
+  \item \textbf{12 variants:} Sharpe \wfoTwelveSharpe{}, CAGR \wfoTwelveCagr{}, drawdown \wfoTwelveDD{}, deflated Sharpe \wfoTwelveDSR{}, against Sharpe \wfoBHSharpe{} and drawdown \wfoBHDD{} for buy-and-hold.
+  \item \textbf{96 variants:} Sharpe falls to \wfoNinetySixSharpe{} and the deflated Sharpe to \wfoNinetySixDSR{}: a wider search selects more noise (pink curve, below blue from 2021).
+  \item \textbf{Hindsight is better, as expected.} A variant picked with all data has Sharpe \wfoHindsightSharpe{} (dotted); the gap to \wfoTwelveSharpe{} is the cost of not knowing the future.
+  \item \textbf{Exposure.} The 12-variant rule is invested \wfoTwelveExpo{} of the time; holding at the same exposure earns \wfoCtlCagr{} with drawdown \wfoCtlDD{} (orange).
+\end{itemize}
+\textbf{Conclusion:} the advantage holds when few variants are tried and weakens when many are tried, so the number of variants matters.
+\end{analyse}
+
+%==========================================================================
+\section{Does it hold on 50 unseen coins, and does a market gate help?}\label{sec:gate}
+
+\begin{idee}{A market gate on 50 other coins}
+\begin{minipage}[c]{0.64\linewidth}We test the same rule, with no new setting, on the \nCoinsNew{} Binance perpetuals not used before (\nEventsFifty{} events). A \emph{gate} takes the trade only when Bitcoin is above its 50-day average. For example, a breakout on a coin on a day when Bitcoin is below that average is skipped. We compare the gate fixed in advance with a gate chosen each year from earlier data. {\footnotesize (Details: appendix, Table~\ref{tab:nd}.)}
+\end{minipage}\hfill\begin{minipage}[c]{0.32\linewidth}\centering\includegraphics[width=\linewidth]{toy_gate}\\[-1pt]{\scriptsize Toy drawing, invented prices.}\end{minipage}
+\end{idee}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_gate}
+\caption{Sharpe ratio at 4 hours of the frozen rule with different gates. Left: 50 other coins. Right: the 8 original coins. Grey: no gate; blue: a gate fixed in advance; orange: the gate chosen each year from earlier data. Measured.}
+\label{fig:gate}
+\end{figure}
+
+\begin{analyse}
+\begin{itemize}
+  \item \textbf{The rule holds on unseen coins.} Sharpe \ndFrozenSharpe{} at 4 hours without a gate (left, grey); on daily returns, CAGR \pfroCagr{}, Sharpe \pfroSharpe{}, drawdown \pfroDD{}, against \pbhSharpe{} and \pbhDD{} for equal-weight buy-and-hold of the same coins.
+  \item \textbf{The 50-day gate adds to it:} \ndFrozenSharpe{} to \ndFrozenGate{} (left); on the 8 coins it was picked after the fact, \msFrozenPlain{} to \msFrozenFixed{} (right, blue).
+  \item \textbf{Choosing the gate each year fails.} Sharpe \ndFrozenChosen{} on the 50 coins and \msFrozenChosen{} on the 8 (orange), below no gate at all.
+  \item \textbf{Only the 50-day gate helps.} The 200-day, breadth and own-trend gates give \ndFrozenSharpe{} or less (left).
+  \item \textbf{Funding.} Charging the real funding of the perpetuals leaves the green-rule Sharpe at \ndFundingSharpe{}.
+\end{itemize}
+\textbf{Conclusion:} the rule is confirmed in aggregate on unseen coins; the gate is a hypothesis that was frozen on \gateFreezeStamp{}.
+\end{analyse}
+
+%==========================================================================
+\section{Can a model size the trades?}\label{sec:size}
+
+\begin{idee}{Sizing by a model}
+\begin{minipage}[c]{0.64\linewidth}Instead of a yes or no, each trade gets a weight $w$ (large when a model finds it promising). A good weighting raises the gain per trade: how much large weights coincide with large returns, in points of return. For example, if the weights are 0.4, 1.0, 1.6, 0.9 and the returns $-2$, $+1$, $+5$, $+2$\,\%, large weights go with large returns and the gain is positive. The test shuffles the weights 2\,000 times and resamples whole weeks. {\footnotesize (Details: appendix, definition~\ref{def:gain}.)}
+\end{minipage}\hfill\begin{minipage}[c]{0.32\linewidth}\centering\includegraphics[width=\linewidth]{toy_size}\\[-1pt]{\scriptsize Toy drawing, invented trades.}\end{minipage}
+\end{idee}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_size}
+\caption{Left: Sharpe ratio at 4 hours with equal weights and with the three frozen sizing rules (model, model times volatility, model times volatility times open-interest tilt). Right: change in gain per trade when taker volume, funding, open interest or all six features are added to the model; the grey band is the range of 100 random features of the same count. Measured.}
+\label{fig:size}
+\end{figure}
+
+\begin{analyse}
+\begin{itemize}
+  \item \textbf{Sizing helps in sample.} Sharpe \sizeSharpeEqual{} to \sizeSharpeModel{} for rule 1, \volSharpeEqual{} to \volSharpeBoth{} for rule 2 (\volNtrades{} trades), \oiSharpeEqual{} to \oiSharpeOI{} for rule 3 (left).
+  \item \textbf{Weights built on volatility alone do as much.} A $1/\sigma$ weight gives Sharpe \volOnlySharpe{}, the model \modelOnlySharpe{}; the product gives \bothSharpe{}, with a gain of \bothGain{} point ($p=\bothPWeek{}$ by week).
+  \item \textbf{New inputs add nothing.} Taker volume, funding and open interest change the gain by $\le$\,0.03 point; random inputs have a standard deviation of \randSd{} point (grey band, right).
+  \item \textbf{The open-interest tilt fails out of sample.} On \oosN{} trades of 8 other coins (\oosFirst{} to \oosLast{}) the rank correlation is \oosRho{} against \oiRhoFifty{} on the 50 coins, and the gain is \oosGain{} point ($p=\oosPWeek{}$). The top-trader long/short ratio shows no information either (best $p=\ttPMin{}$ on \ttN{} trades).
+  \item \textbf{Costs.} With \$5 million of capital the model $\times$ volatility rule keeps Sharpe \bothSharpeCost{} against \equalSharpeCost{} for equal weights.
+\end{itemize}
+\textbf{Conclusion:} the gain is small and appears only in sample, where the weights were designed. Three rules are frozen for a forward test.
+\end{analyse}
+
+%==========================================================================
+\section{Does it survive real trading costs?}\label{sec:exec}
+
+\begin{idee}{What a trade really costs}
+\begin{minipage}[c]{0.64\linewidth}Until now each side cost 0.1\,\%. The breakout buys after a sharp rise, when spreads are wide, and a large order moves the price. We measure on 1-minute bars around the \exTrades{} trades the cost of the spread and of a 5-minute fill, and we model the market impact with the square-root law (impact grows with the square root of the order divided by the daily volume). For example, a flat extra cost of 0.1\,\% per side lowers the mean trade from \exBaseTrade{} to \exFlatTwentyTrade{}. {\footnotesize (Details: appendix, definition~\ref{def:impact}.)}
+\end{minipage}\hfill\begin{minipage}[c]{0.32\linewidth}\centering\includegraphics[width=\linewidth]{toy_cost}\\[-1pt]{\scriptsize Toy drawing: price at the open, price paid.}\end{minipage}
+\end{idee}
+
+\begin{table}[H]\centering\small
+\caption{Gross and net of costs, 50 coins, mean return per trade and Sharpe at 4 hours. The gross value is estimated (net at 10 bps plus the 0.2 point paid); the others are measured.}\label{tab:grossnet}
+\begin{tabular}{lrrrr}\toprule
+Cost per side & 0 bps (gross) & 10 bps & 20 bps & 30 bps\\\midrule
+Mean per trade & \exGrossTrade{} & \exBaseTrade{} & \exFlatTwentyTrade{} & \exFlatThirtyTrade{}\\
+Sharpe & -- & \exBase{} & \exFlatTwenty{} & \exFlatThirty{}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_exec}
+\caption{Sharpe ratio at 4 hours against the size of one trade (portfolio capital in brackets: 50 times larger, one trade per coin), with spread, 5-minute fill and modelled impact with coefficient 0.5 and 1.0. Dashed: the earlier studies with 0.1\,\% per side only. Impact modelled, other costs measured.}
+\label{fig:exec}
+\end{figure}
+
+\begin{analyse}
+\begin{itemize}
+  \item \textbf{Spread and fill are small.} Spread and a 5-minute fill together cost \exSpreadLatCost{}\,\% per side; the Sharpe goes from \exBase{} to \exSpreadLat{}. The estimated full spread is \exSpreadIn{} at entry and \exSpreadOut{} at exit.
+  \item \textbf{Net beside gross.} Every extra 10 bps per side takes about 0.2 point from the trade (Table~\ref{tab:grossnet}); a flat extra 1\,\% per side leaves the Sharpe at \exFlatOne{}.
+  \item \textbf{Impact sets the capacity.} Sharpe \exHundredKLow--\exHundredKHigh{} at \$100\,000 per trade (capital about \$5 million), \exMillionLow--\exMillionHigh{} at \$1 million, \exTenMLow--\exTenMHigh{} at \$10 million (figure).
+  \item \textbf{Liquidity matters.} By tercile of recent volume, the mean trade is \exTercLow{}, \exTercMid{}, \exTercHigh{} in the least, middle and most liquid third.
+\end{itemize}
+\textbf{Conclusion:} the edge exists at small and medium size and does not scale to institutional size. Impact is modelled, not measured.
+\end{analyse}
+
+%==========================================================================
+\section{What is frozen, and when will we know?}\label{sec:freeze}
+
+A frozen rule is written to a file with its parameters before any later data exists, and its verdict criteria are fixed in advance. Table~\ref{tab:freezes} lists the five rules. The data is updated with \code{fetch\_perp\_klines.py} and the \code{frozen\_*.py} scripts (Section~\ref{sec:repro} of the appendix). As of \forwardAsof{}, \forwardNow{} forward trades are scored for every rule, so none has a verdict: the sizing tests wait for \forwardNeeded{} trades, about eight months at the current rate.
+
+\begin{table}[H]\centering\small
+\caption{Frozen rules and their pre-registered verdict criteria. ``0 / 100'' means 0 forward trades out of 100 needed.}\label{tab:freezes}
+\begin{tabular}{p{3.9cm}p{2.3cm}rp{5.4cm}}\toprule
+Rule & Freeze date & Trades & Criterion\\\midrule
+\rows{tables/tab_freezes.tex}\bottomrule\end{tabular}
+\end{table}
+
+%==========================================================================
+\section{Conclusion}\label{sec:concl}
+The breakout rule survives the controls that can be run on past data: a control at the same risk, walk-forward choice, 50 unseen coins and moderate costs. It does not scale beyond about \$5 million of capital (orders of \$100\,000 per coin), models for sizing are not proven, and no forward result exists yet. We recommend watch-only status.
+
+\begin{retenir}{Ten points to retain}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{MAD alone has no edge.} \oaPermSig{} of \oaCells{} other-asset cells have $p<0.05$; the best model filter has deflated Sharpe \mlBestDSR{}.
+  \item \textbf{The breakout earns Bitcoin's return with less risk.} \froCagr{} against \btcCagr{}, drawdown \froDD{} against \btcDD{}, 8 coins.
+  \item \textbf{A control at the same risk does far worse.} Bitcoin at \ctlWeight{} weight: \ctlCagr{}, Sharpe \ctlSharpe{}.
+  \item \textbf{It earns mainly in falling or flat markets.} It lags in rising years and is positive in \froYearsPos{} of \froYearsAll{} full years.
+  \item \textbf{Walk-forward choice keeps the edge on 12 variants,} Sharpe \wfoTwelveSharpe{}, but on 96 it falls to \wfoNinetySixSharpe{} (the number counts the settings tried each year).
+  \item \textbf{50 unseen coins confirm it.} Sharpe \ndFrozenSharpe{}; the funding of perpetuals does not remove it.
+  \item \textbf{The BTC 50-day gate is a hypothesis.} Sharpe \ndFrozenSharpe{} to \ndFrozenGate{} on 50 coins when the gate is fixed in advance, but \ndFrozenChosen{} when it is chosen each year.
+  \item \textbf{Sizing helps in sample only.} Sharpe \volSharpeEqual{} to \volSharpeBoth{}, new inputs and the open-interest tilt add nothing out of sample.
+  \item \textbf{Costs limit the size.} Sharpe \exHundredKLow--\exHundredKHigh{} with orders of \$100\,000 per coin, \exTenMLow--\exTenMHigh{} with orders of \$10 million.
+  \item \textbf{Nothing is proven forward.} \forwardNow{} forward trades are scored; the first verdict needs \forwardGateNeeded{} (gate) and \forwardNeeded{} (sizing).
+\end{enumerate}
+\end{retenir}
+
+\paragraph{Limits.} Results come from a period when crypto mostly rose, on coins that still trade today. Many variants and tests were tried in the whole project and their exact number is not tracked, so the best result is optimistic even after deflation. Funding is charged only in one test, and idle cash earns nothing. Sortino, Calmar and Omega ratios were not computed; the drawdowns above are the risk measure. Impact is modelled, not measured.
+
+\paragraph{Next.} Wait for the forward scores; stop adding tests on the same trades. A more reliable test needs more liquid coins and the list of coins as it stood on each date, including coins that stopped trading.
+
+%==========================================================================
+\begin{thebibliography}{9}
+% References written from memory and not checked against the sources: bailey2014, lopez2018, moskowitz2012, hurst2017, corwin2012, toth2011, pardo2008. Verify before citing outside this record.
+\bibitem[Bailey and L{\'o}pez de Prado(2014)]{bailey2014} Bailey, D.\ H., L{\'o}pez de Prado, M. (2014). The deflated Sharpe ratio. \emph{Journal of Portfolio Management}, 40(5).
+\bibitem[L{\'o}pez de Prado(2018)]{lopez2018} L{\'o}pez de Prado, M. (2018). \emph{Advances in Financial Machine Learning}. Wiley.
+\bibitem[Moskowitz et al.(2012)]{moskowitz2012} Moskowitz, T., Ooi, Y.\ H., Pedersen, L.\ H. (2012). Time series momentum. \emph{Journal of Financial Economics}, 104(2).
+\bibitem[Hurst et al.(2017)]{hurst2017} Hurst, B., Ooi, Y.\ H., Pedersen, L.\ H. (2017). A century of evidence on trend-following investing. \emph{Journal of Portfolio Management}, 44(1).
+\bibitem[Corwin and Schultz(2012)]{corwin2012} Corwin, S., Schultz, P. (2012). A simple way to estimate bid-ask spreads from daily high and low prices. \emph{Journal of Finance}, 67(2).
+\bibitem[T{\'o}th et al.(2011)]{toth2011} T{\'o}th, B., et al. (2011). Anomalous price impact and the critical nature of liquidity in financial markets. \emph{Physical Review X}, 1.
+\bibitem[Pardo(2008)]{pardo2008} Pardo, R. (2008). \emph{The Evaluation and Optimization of Trading Strategies}. Wiley.
+\end{thebibliography}
+
+%==========================================================================
+\appendix
+\section{Glossary}
+\begin{center}\small\begin{tabular}{p{2.6cm}p{9.2cm}p{2.2cm}}\toprule
+Symbol & Meaning & Unit\\\midrule
+$p_t$ & close price of a bar & USDT\\
+$k$ & look-back of the breakout (12) & bars\\
+$H$ & holding time (24) & bars\\
+$\hat\sigma_t$ & standard deviation of the last 100 one-bar log returns & fraction\\
+$zb_t$ & breakout score: return over $k$ bars over $\hat\sigma\sqrt k$ & none\\
+$w_i$ & weight of trade $i$ in a sizing rule & ratio\\
+$r_i$ & net return of trade $i$ & \%\\
+Sharpe & mean return over its standard deviation, annualised with 2\,190 bars a year & none\\
+CAGR & compound annual growth rate & \%/year\\
+DSR & deflated Sharpe ratio, probability that the true Sharpe exceeds the best of the trials & 0 to 1\\
+bps & basis point, 0.01\,\% & \\
+\bottomrule\end{tabular}\end{center}
+
+\section{Definitions, proofs and detailed measurements}
+\subsection{Definitions}
+
+\begin{defi}[label=def:mad]{MAD signal}
+\textbf{Lead-in.} Section~\ref{sec:mad} uses this signal. \textbf{Idea:} how far the fast average is above the slow one, in units of volatility. \textbf{Objects:} $p$ the price, $\mathrm{EMA}_L$ an exponential average of length $L$, $\sigma_t$ the volatility of the bar. Long when $z_t>0$.
+\[\cadre{z_t=\frac{\mathrm{EMA}_L(p)/\mathrm{EMA}_{4L}(p)-1}{\sigma_t}}\]
+\textbf{Example.} Fast average 102, slow 100, $\sigma=1\,\%$: $z=(1.02-1)/0.01=2$. \textbf{Transition:} the breakout of the next definition ignores averages and uses the recent return itself.
+\end{defi}
+
+\begin{defi}[label=def:zb]{Breakout score and rule}
+\textbf{Lead-in.} Section~\ref{sec:fin} uses this score. \textbf{Idea:} the $k$-bar return, in units of its usual size. \textbf{Objects:} $c_{t-1}$ the last closed price, $k=12$, $\hat\sigma_{t-1}$ the standard deviation of the last 100 one-bar log returns. The rule buys when the score first crosses 2.0 and the volume exceeds 1.5 times its 50-bar mean, at the next open, holds $H=24$ bars, one position per coin, long only.
+\[\cadre{zb_{t-1}=\frac{\ln c_{t-1}-\ln c_{t-1-k}}{\hat\sigma_{t-1}\sqrt{k}}}\]
+\textbf{Example (Table~\ref{tab:ex}).} $7.62\,\%/(0.756\,\%\times\sqrt{12})=7.62/2.62=2.80$. \textbf{Transition:} the next definition says how a set of such trades is scored.
+\end{defi}
+
+\begin{table}[H]\centering\small
+\caption{One trade of the frozen rule (BTC, February 2024). Measured.}\label{tab:ex}
+\rows{tables/example.tex}
+\end{table}
+
+\begin{defi}[label=def:metrics]{Return metrics}
+\textbf{Lead-in.} Every table uses these. \textbf{Idea:} growth, reward per unit of risk, worst loss. \textbf{Objects:} $E_t$ equity, $Y$ years, $\bar r$ and $s$ the mean and standard deviation of bar returns, $B=2\,190$ bars of 4 hours a year.
+\[\cadre{\mathrm{CAGR}=E_T^{1/Y}-1,\quad \mathrm{Sharpe}=\frac{\bar r}{s}\sqrt{B},\quad \mathrm{DD}=\min_t\Big(\frac{E_t}{\max_{u\le t}E_u}-1\Big)}\]
+\textbf{Example.} $E_T=2$ after $Y=4$ gives $2^{1/4}-1=18.9\,\%$. The net return of a trade is $(1+g)(1-0.001)^2-1$ with $g$ the gross price return. \textbf{Transition:} chance is controlled next.
+\end{defi}
+
+\begin{defi}[label=def:dsr]{Deflated Sharpe ratio}
+\textbf{Lead-in.} Used in Sections~\ref{sec:mad} and~\ref{sec:wfo}. \textbf{Idea:} the probability that the Sharpe of the best of $N$ trials exceeds what luck produces. \textbf{Objects:} $\widehat{SR}$ the Sharpe per period, $SR_0$ the expected best Sharpe under no skill with $N$ trials, $T$ periods, $\gamma_3,\gamma_4$ skewness and kurtosis. It is computed on weekly portfolio returns.
+\[\cadre{\mathrm{DSR}=\Phi\!\Big(\frac{(\widehat{SR}-SR_0)\sqrt{T-1}}{\sqrt{1-\gamma_3\widehat{SR}+\frac{\gamma_4-1}{4}\widehat{SR}^2}}\Big)}\]
+\textbf{Example.} Without skewness or excess kurtosis and with $\widehat{SR}-SR_0=0.1$, $T=101$: the argument is $0.1\times10=1$, so DSR $=\Phi(1)=0.84$. \textbf{Transition:} a second control resamples weeks.
+\end{defi}
+
+\begin{defi}[label=def:wfo]{Walk-forward and week-block bootstrap}
+\textbf{Lead-in.} Sections~\ref{sec:wfo} and~\ref{sec:size}. \textbf{Idea:} choose with the past, test on the future; resample whole weeks because trades in one week are correlated. \textbf{Objects:} for each test year $y$ the variant maximising the Sharpe over years before $y$; $2\,000$ resamples of weeks with replacement give the 5th percentile of the statistic. No formula is needed beyond the metrics above. \textbf{Example.} With 10 weeks, a resample draws 10 weeks with replacement; the statistic is recomputed on them. \textbf{Transition:} sizing needs its own statistic.
+\end{defi}
+
+\begin{defi}[label=def:gain]{Gain per trade of a weighting}
+\textbf{Lead-in.} Section~\ref{sec:size}. \textbf{Idea:} how much the weights add over equal weights, in points of return. \textbf{Objects:} $n$ trades, weights $w_i$, mean weight $\bar w$, net returns $r_i$.
+\[\cadre{G=\frac1n\sum_{i=1}^n (w_i-\bar w)\,r_i}\]
+\textbf{Example.} Weights $0.4,\,1.0,\,1.6,\,0.9$ ($\bar w=0.975$) and returns $-2,\,1,\,5,\,2$\,\%: $G=\frac14[(-0.575)(-2)+0.025(1)+0.625(5)+(-0.075)(2)]=\frac14[1.15+0.025+3.125-0.15]=1.04$ points. \textbf{Transition:} finally the cost of trading.
+\end{defi}
+
+\begin{defi}[label=def:impact]{Market impact (square-root law)}
+\textbf{Lead-in.} Section~\ref{sec:exec}. \textbf{Idea:} a large order moves the price in proportion to the square root of its share of the daily volume. \textbf{Objects:} $Y$ a coefficient (0.5 or 1.0), $\sigma_{\mathrm{day}}$ daily volatility, $Q$ the trade size, ADV the quote volume of the previous 24 hours.
+\[\cadre{\text{cost per side}=Y\,\sigma_{\mathrm{day}}\sqrt{Q/\mathrm{ADV}}}\]
+\textbf{Example.} $Y=0.5$, $\sigma_{\mathrm{day}}=4\,\%$, $Q/\mathrm{ADV}=1/10\,000$: cost $=0.5\times4\,\%\times0.01=0.02\,\%$. \textbf{Transition:} none.
+\end{defi}
+
+\lire{A Sharpe ratio of 1 means the return is as large as its fluctuation. Sharpe ratios are at 4 hours unless the text says \emph{daily}; they can differ by 0.1 between the two.}
+\piege{Calendar-year figures, halves and gates are read on the same data that chose the rule: they show stability, not out-of-sample proof.}
+
+\begin{mesure}{Data}
+8 coins (BTC, ETH, BNB, ADA, DOT, SOL, XRP, LINK): Binance spot 4-hour bars from 2018; 50 other coins: Binance USDT perpetuals, \nEventsFifty{} events from 2021; 1-minute bars downloaded around the 50-coin trades (\exDownloads{} requests). Signals use information strictly before the traded bar; orders at the open; long only; no leverage; idle cash earns nothing. Source: \code{src/meta\_labeling}, series to \seriesEnd{}.
+\end{mesure}
+
+\subsection{Secondary tables}
+
+\begin{table}[H]\centering\small
+\caption{All strategies tested, same metrics. Leading days without a position are removed. Measured.}\label{tab:synth}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcrrrr}\toprule
+Strategy & Period & CAGR & Vol. & Sharpe & Max DD\\
+\rows{tables/synthesis.tex}\bottomrule\end{tabular}}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Stability in time: Sharpe on daily net returns, over the first and second half, positive calendar years, worst year, worst rolling 12 months. Gate rows start in 2021, WFO rows in 2020.}\label{tab:robust}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrcrrr}\toprule
+Strategy & Sharpe & 1st / 2nd half & Years $>0$ & Worst year & Worst 12 m\\\midrule
+\rows{tables/robust.tex}\bottomrule\end{tabular}}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Walk-forward results, pooled 8 coins, 2020--2026 out of sample. ``Hindsight'' rows use a variant chosen with the full sample. DSR with the grid size as trial count (12 or 96), and with 100.}\label{tab:wfotab}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrrrrr}\toprule
+Strategy & CAGR & Sharpe & Max DD & Exposure & DSR (grid) & DSR (100)\\\midrule
+\rows{tables/wfo_summary.tex}\bottomrule\end{tabular}}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{50 other coins, 2021 to September 2026. DSR counts 26 combinations. The ``fixed'' gates are those of the main study with no new selection.}\label{tab:nd}
+\resizebox{\textwidth}{!}{\begin{tabular}{llrrrrrrr}\toprule
+Rule & Variant & Trades & Mean & Win & Return/yr & Sharpe & DD & DSR\\\midrule
+\rows{tables/nd_summary.tex}\bottomrule\end{tabular}}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Weights of the frozen-rule trades, 50 coins, 2022--2026. Gain per trade in points; $p$: week-block bootstrap and weight shuffle; last column: Sharpe with the \$5 million cost scenario ($Y=0.5$ / $Y=1$).}\label{tab:volsize}
+\begin{tabular}{lrrrrr}\toprule
+Weights & Sharpe & Gain / trade & $p$ (week) & $p$ (shuffle) & Sharpe, \$5\,M costs\\\midrule
+\rows{tables/volsize.tex}\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Model weights with and without taker-buy features, \volNtrades{} trades, 2022--2026. Change of gain against the 11-feature model, $p$ of a one-sided week-block test in brackets; random features: mean and standard deviation over 100 draws.}\label{tab:taker}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrrrrr}\toprule
+Features & Sharpe & Gain & Change (p) & Sharpe, product & Gain, product & Sharpe, \$5\,M costs\\\midrule
+\rows{tables/taker.tex}\bottomrule\end{tabular}}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Funding and open-interest features, \oiN{} trades, 2023--2026. The last row was designed after seeing the rank correlations.}\label{tab:oifund}
+\setlength{\tabcolsep}{3.5pt}\resizebox{\textwidth}{!}{\begin{tabular}{lrrrrrrr}\toprule
+Features & Sharpe & Gain & Change (p) & Sharpe, prod. & Gain, prod. & Change (p) & \$5\,M costs\\\midrule
+\rows{tables/oi_funding.tex}\bottomrule\end{tabular}}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Extra cost per side added to the 0.1\,\% of the earlier studies. Sharpe at 4 hours, CAGR of the equal-weight portfolio of the 50 coins, mean net return per trade.}\label{tab:execmeas}
+\begin{tabular}{lrrrr}\toprule
+Scenario & Extra cost / side (\%) & Sharpe & CAGR (\%) & Mean / trade (\%)\\\midrule
+\rows{tables/exec_meas.tex}\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Spread, 5-minute fill and impact together, by trade size $Q$ and impact coefficient $Y$ (capital $=50Q$). Cost per side in \% on top of 0.1\,\%, Sharpe, mean net return per trade in \%.}\label{tab:execsize}
+\begin{tabular}{rr|rrr|rrr}\toprule
+ & & \multicolumn{3}{c|}{$Y=0.5$} & \multicolumn{3}{c}{$Y=1$}\\
+Trade $Q$ & Capital & Cost & Sharpe & Trade & Cost & Sharpe & Trade\\\midrule
+\rows{tables/exec_size.tex}\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Long-only MAD, lookback 20 days, per asset class, net of 0.05\,\% per side. $p_{\text{mean}}$, $p_{\text{Sharpe}}$: shifted signals, 1\,000 draws.}\label{tab:oa}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrrrrrrr}\toprule
+Class & Assets & Exposure & Sharpe & B\&H Sharpe & DD & B\&H DD & $p_{\text{mean}}$ & $p_{\text{Sharpe}}$\\\midrule
+\rows{tables/oa_summary.tex}\bottomrule\end{tabular}}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Long-only trend with a 10\,\% volatility target per asset, 2005 to July 2026. $p$-values: shifted signals. DSR counts 8 rows.}\label{tab:tsmom}
+\resizebox{\textwidth}{!}{\begin{tabular}{llrrrrrrr}\toprule
+Class & Signal & Return/yr & Sharpe & Sharpe 0.1 & DD & $p_{\text{mean}}$ & $p_{\text{Sharpe}}$ & DSR\\\midrule
+\rows{tables/tsmom_summary.tex}\bottomrule\end{tabular}}\end{table}
+
+\subsection{What we got wrong, and caveats}
+\begin{itemize}
+  \item An early deflated Sharpe of 0.98 pooled trades instead of using weekly portfolio returns; the weekly values (Table~\ref{tab:wfotab}) are used.
+  \item The reduction of drawdown by MAD comes from lower exposure, not from timing.
+  \item A headline cell of the $dz$ rule was not replicated.
+  \item 7 of the 8 original coins still trade today (survivorship); the sample is bull-heavy.
+  \item Costs are 0.1\,\% per side; funding is charged in one test only; idle cash earns nothing.
+  \item The number of trials of the whole project is not tracked exactly; deflated Sharpe ratios use the grid size.
+  \item Data downloaded at different dates differ slightly (SOL, XRP and LINK before 2026 were rebuilt from 1-hour bars).
+\end{itemize}
+
+\subsection{Reproduce}\label{sec:repro}
+Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
+
+\section{State on 24 December 2026}
+\begin{itemize}
+  \item Forward trades scored: breakout \forwardBreakoutNow{} of 100 (frozen \breakoutFreezeStamp{}); gate \forwardNow{} of \forwardGateNeeded{} (frozen \gateFreezeStamp{}); three sizing rules \forwardNow{} of \forwardNeeded{} each (frozen \freezeStamp{}).
+  \item No rule or test script was changed after its freeze.
+  \item Next dates: update the forward scores with the four \code{frozen\_*} scripts when new 4-hour bars exist; a verdict is written only at the trade counts above.
+\end{itemize}
+
+\end{document}

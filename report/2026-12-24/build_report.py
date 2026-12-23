@@ -1,0 +1,332 @@
+"""Numbers script of the 2026-12-24 report: computes every number quoted in the text and writes
+mad_btc_macros.tex (\\newcommand), small tables (tab_*.tex) and the figures (figures/*.pdf).
+Reads only files that already exist (src/meta_labeling/results/*, report/2026-10-25/tables/*): it reads no new data and adds no trial.
+Run from the repository root:  .venv/bin/python report/2026-12-24/build_report.py
+"""
+import json, os
+import numpy as np, pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+R = f"{ROOT}/src/meta_labeling/results"
+OUT = f"{ROOT}/report/2026-12-24"
+FIG = f"{OUT}/figures"
+os.makedirs(FIG, exist_ok=True)
+J = lambda n: json.load(open(f"{R}/{n}.json"))
+mac = {}
+
+# ---------- helpers ---------------------------------------------------------------------------------------------
+def tex(s): return s.replace("%", "\\%")
+def pct(x, d=1): return (f"{100 * x:.{d}f}").replace("-", "$-$") + "\\,\\%"
+def pc(x, d=0): return pct(x, d)            # alias
+def num(x, d=2): return f"{x:.{d}f}".replace("-", "$-$")
+def pts(x, d=2): return ("$+$" if x >= 0 else "$-$") + f"{100 * abs(x):.{d}f}"
+def setm(name, val): mac[name] = val
+
+def stats(r, B=365):
+    r = r.dropna(); nz = np.flatnonzero(r.values != 0); r = r.iloc[nz[0]:]
+    eq = (1 + r).cumprod(); y = (r.index[-1] - r.index[0]).days / 365.25
+    return dict(cagr=eq.iloc[-1] ** (1 / y) - 1, vol=r.std() * np.sqrt(B), sharpe=r.mean() / r.std() * np.sqrt(B),
+                dd=(eq / eq.cummax() - 1).min(), a=r.index[0], b=r.index[-1], mult=eq.iloc[-1])
+
+# ---------- figure style ----------------------------------------------------------------------------------------
+BLUE, ORANGE, GREEN, GRAY, PINK, LGRAY = "#2a6fdb", "#e8643a", "#1b9e77", "#85857f", "#d6609a", "#bdbdb6"
+plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e1",
+                     "grid.linewidth": 0.5, "axes.edgecolor": "#888", "figure.dpi": 150, "legend.frameon": False})
+def save(fig, name): fig.savefig(f"{FIG}/{name}.pdf", bbox_inches="tight"); plt.close(fig)
+
+# ======================================================================================================================
+# 1. daily series of the 8-coin and 50-coin strategies
+C = pd.read_csv(f"{R}/synthesis_series_crypto.csv", index_col=0, parse_dates=True)
+fro, gre, btc, ew8 = stats(C.bo_frozen), stats(C.bo_green), stats(C.bh_btc), stats(C.bh_8)
+froG, greG = stats(C.bo_frozen_btc50[C.index >= "2021-01-01"]), stats(C.bo_green_btc50[C.index >= "2021-01-01"])
+fro21, gre21 = stats(C.bo_frozen[C.index >= "2021-01-01"]), stats(C.bo_green[C.index >= "2021-01-01"])
+p_fro, p_gre, p_bh = stats(C.p_bo_frozen), stats(C.p_bo_green), stats(C.p_bh)
+p_froG = stats(C.p_bo_frozen_btc50)
+for k, s in (("fro", fro), ("gre", gre), ("btc", btc), ("ewe", ew8), ("pfro", p_fro), ("pgre", p_gre), ("pbh", p_bh)):
+    setm(k + "Cagr", pct(s["cagr"])); setm(k + "Sharpe", num(s["sharpe"])); setm(k + "DD", pct(s["dd"], 0)); setm(k + "Vol", pct(s["vol"], 0))
+setm("froMult", num(fro["mult"], 1)); setm("btcMult", num(btc["mult"], 1))
+setm("froStart", f"{fro['a']:%B %Y}"); setm("seriesEnd", f"{fro['b']:%d %B %Y}".lstrip("0"))
+setm("froGateSharpe", num(froG["sharpe"])); setm("froTwentyOneSharpe", num(fro21["sharpe"])); setm("froGateDD", pct(froG["dd"], 0))
+setm("greGateSharpe", num(greG["sharpe"])); setm("greTwentyOneSharpe", num(gre21["sharpe"]))
+# control at the same risk: BTC buy-and-hold scaled to the volatility of the frozen rule (constant weight)
+ctl = C.bh_btc * (fro["vol"] / btc["vol"]); ctlS = stats(ctl)
+setm("ctlWeight", pct(fro["vol"] / btc["vol"], 0)); setm("ctlCagr", pct(ctlS["cagr"])); setm("ctlDD", pct(ctlS["dd"], 0)); setm("ctlSharpe", num(ctlS["sharpe"]))
+# first-half / second-half Sharpe of the frozen rule (stability)
+mid = fro["a"] + (fro["b"] - fro["a"]) / 2
+h1, h2 = stats(C.bo_frozen[C.index <= mid]), stats(C.bo_frozen[C.index > mid])
+setm("froHalfOne", num(h1["sharpe"])); setm("froHalfTwo", num(h2["sharpe"]))
+yr = lambda r: (1 + r).groupby(r.index.year).prod() - 1
+Yf, Yc, Yb = yr(C.bo_frozen.loc["2019":]), yr(ctl.loc["2019":]), yr(C.bh_btc.loc["2019":])
+setm("froYearsPos", str(int((Yf.iloc[:-1] > 0).sum()))); setm("froYearsAll", str(len(Yf) - 1)); setm("froWorstYear", pct(Yf.iloc[:-1].min(), 0))
+setm("btcYearsPos", str(int((Yb.iloc[:-1] > 0).sum()))); setm("btcWorstYear", pct(Yb.iloc[:-1].min(), 0))
+
+# ======================================================================================================================
+# 2. frozen-rule baselines and forward scores (frozen_*.json)
+fb, fg, fs, fv, fo = J("frozen_breakout"), J("frozen_gate"), J("frozen_size"), J("frozen_size_vol"), J("frozen_size_oi")
+b1 = fb["baselines"]["dev_before_2026-02-28"]
+setm("devN", str(b1["n"])); setm("devMean", pct(b1["mean_net"], 2)); setm("devWin", pct(b1["win"], 0)); setm("devBootFive", pct(b1["boot5"], 1))
+g = fg["baselines"]["since_2021"]
+setm("gateKept", str(g["n_kept"])); setm("gateAll", str(g["n_all"])); setm("gateMeanKept", pct(g["mean_kept"], 2)); setm("gateMeanVeto", pct(g["mean_vetoed"], 2))
+s1 = fs["baselines"]["walk_forward_2022_2026_logit_prop"]
+setm("sizeN", f"{s1['n']:,}".replace(",", "\\,")); setm("sizeSharpeEqual", num(s1["sharpe_all"])); setm("sizeSharpeModel", num(s1["sharpe_size"]))
+setm("sizeGain", num(100 * s1["gain_per_trade"])); setm("sizePWeek", num(s1["p_week"], 3)); setm("sizeCorr", num(s1["corr"]))
+s2 = fv["baselines"]["walk_forward_2022_2026"]
+setm("volNtrades", f"{s2['n']:,}".replace(",", "\\,")); setm("volSharpeEqual", num(s2["sharpe_equal"])); setm("volSharpeBoth", num(s2["sharpe_both"])); setm("volSharpeModel", num(s2["sharpe_model"]))
+setm("volGainBoth", num(100 * s2["gain_both"])); setm("volGainModel", num(100 * s2["gain_model"])); setm("volBootBoth", num(100 * s2["boot5_both"])); setm("volPWeek", num(s2["p_week_both"], 3))
+s3 = fo["baselines"]["walk_forward_2023_2026_events_with_open_interest"]
+setm("oiN", f"{s3['n']:,}".replace(",", "\\,")); setm("oiSharpeEqual", num(s3["sharpe_equal"])); setm("oiSharpeVol", num(s3["sharpe_vol"])); setm("oiSharpeOI", num(s3["sharpe_oi_walkforward_cuts"]))
+setm("oiGainVol", num(100 * s3["gain_vol"])); setm("oiGainOI", num(100 * s3["gain_oi_walkforward_cuts"])); setm("oiPWeek", num(s3["p_week_oi"], 3)); setm("oiBootFive", num(100 * s3["boot5_oi"]))
+setm("freezeStamp", "23 December 2026, 16:00"); setm("gateFreezeStamp", "14 December 2026, 16:00"); setm("breakoutFreezeStamp", "25 October 2026, 20:00")
+setm("forwardNeeded", "200"); setm("forwardGateNeeded", "100")
+hist = {n: pd.read_csv(f"{R}/{n}.csv") for n in ("frozen_size_history", "frozen_size_vol_history", "frozen_size_oi_history")}
+setm("forwardNow", str(int(hist["frozen_size_history"].n.iloc[-1])))
+setm("forwardAsof", str(hist["frozen_size_history"]["asof"].iloc[-1]))
+fbh = pd.read_csv(f"{R}/frozen_breakout_history.csv")      # read only; this file is not committed
+setm("forwardBreakoutNow", str(int(fbh.n.iloc[-1])))
+
+# ======================================================================================================================
+# 3. walk-forward optimisation
+W12 = pd.read_csv(f"{R}/walkforward_grid12_yearly.csv", index_col=0); W96 = pd.read_csv(f"{R}/walkforward_grid96_yearly.csv", index_col=0)
+a, b = W12.loc["walk-forward (selected)"], W96.loc["walk-forward (selected)"]
+setm("wfoTwelveSharpe", num(a.sharpe)); setm("wfoTwelveDSR", num(a.dsr_12)); setm("wfoTwelveCagr", pct(a.ann, 1)); setm("wfoTwelveDD", pct(a.maxdd, 0)); setm("wfoTwelveExpo", pct(a.expo, 0))
+setm("wfoNinetySixSharpe", num(b.sharpe)); setm("wfoNinetySixDSR", num(b.dsr_96)); setm("wfoNinetySixCagr", pct(b.ann, 1)); setm("wfoNinetySixDD", pct(b.maxdd, 0))
+bhs = W12.loc["buy & hold 8 coins"]; bhx = W12.loc["buy & hold x exposure of WF"]
+setm("wfoBHSharpe", num(bhs.sharpe)); setm("wfoBHDD", pct(bhs.maxdd, 0)); setm("wfoBHCagr", pct(bhs.ann, 1))
+setm("wfoCtlCagr", pct(bhx.ann, 1)); setm("wfoCtlDD", pct(bhx.maxdd, 0))
+setm("froExpo", pct(W12.loc["frozen rule fixed (k12 H24 vol)"].expo, 0)); setm("greExpo", pct(W12.loc["green rule fixed (k12 H24 no vol)"].expo, 0))
+gf = W12.loc["green rule fixed (k12 H24 no vol)"]; setm("wfoHindsightSharpe", num(gf.sharpe))
+WS = pd.read_csv(f"{R}/wfo_series.csv", index_col=0, parse_dates=True)
+
+# ======================================================================================================================
+# 4. gate, 50 coins
+ND = pd.read_csv(f"{R}/newdata_summary.csv"); MS = pd.read_csv(f"{R}/market_state_wf.csv")
+nd = lambda rule, v: ND[(ND.rule == rule) & (ND.variant == v)].iloc[0]
+setm("ndGreenN", f"{int(nd('green', 'breakout, no gate').n):,}".replace(",", "\\,")); setm("ndGreenSharpe", num(nd("green", "breakout, no gate").sharpe)); setm("ndGreenGate", num(nd("green", "fixed btc50-on").sharpe))
+setm("ndGreenChosen", num(nd("green", "gate chosen each year from earlier data").sharpe))
+setm("ndFrozenSharpe", num(nd("frozen", "breakout, no gate").sharpe)); setm("ndFrozenGate", num(nd("frozen", "fixed btc50-on").sharpe)); setm("ndFrozenChosen", num(nd("frozen", "gate chosen each year from earlier data").sharpe))
+ms = lambda rule, v: MS[(MS.rule == rule) & (MS.variant == v)].iloc[0]
+setm("msGreenPlain", num(ms("green", "unfiltered").sharpe)); setm("msFrozenPlain", num(ms("frozen", "unfiltered").sharpe))
+setm("msGreenChosen", num(ms("green", "WF-selected gate").sharpe)); setm("msFrozenChosen", num(ms("frozen", "WF-selected gate").sharpe))
+setm("msGreenFixed", num(ms("green", "fixed btc50-on (2021+)").sharpe)); setm("msFrozenFixed", num(ms("frozen", "fixed btc50-on (2021+)").sharpe))
+setm("gateSharpeGain", num(ms("green", "fixed btc50-on (2021+)").sharpe - 0, 2))
+fund = pd.read_csv(f"{R}/newdata_summary_funding.csv"); fnd = fund[(fund.rule == "green") & (fund.variant.str.contains("no gate"))].iloc[0]
+setm("ndFundingSharpe", num(fnd.sharpe))
+
+# ======================================================================================================================
+# 5. machine learning on MAD, other asset classes, long-horizon trend
+P = pd.read_csv(f"{R}/results_pooled.csv"); O = pd.read_csv(f"{R}/otherassets_summary.csv")
+setm("mlCells", str(len(P))); setm("mlSignificant", str(int((P.p_perm < 0.05).sum()))); setm("mlBestDSR", num(P.dsr.max()))
+setm("oaCells", str(len(O))); setm("oaPermSig", str(int((O.p_perm < 0.05).sum()))); setm("oaSharpeSig", str(int((O.p_sharpe < 0.05).sum())))
+setm("oaAssets", "75")
+T = pd.read_csv(f"{R}/tsmom_summary.csv"); Tc = pd.read_csv(f"{R}/tsmom_crypto_summary.csv")
+t75 = T[(T.group == "ALL 75") & (T.sig == "ts252") & (T.side == "long")]
+t75 = t75.iloc[0]
+setm("tsSharpe", num(t75.sharpe)); setm("tsBench", num(t75.bench_sharpe)); setm("tsDD", pct(t75.dd, 0)); setm("tsBenchDD", pct(t75.bench_dd, 0)); setm("tsPMean", num(t75.p_mean, 2))
+mad_all = stats(C.mad_all_ens); setm("madCagr", pct(mad_all["cagr"])); setm("madSharpe", num(mad_all["sharpe"])); setm("madDD", pct(mad_all["dd"], 0))
+E = pd.read_csv(f"{R}/ensemble_series.csv", index_col=0, parse_dates=True)
+setm("madWfSharpe", num(stats((1 + E["all-trades ensemble"]).groupby(E.index.floor("D")).prod() - 1)["sharpe"]))
+ra = pd.read_csv(f"{R}/ensemble_pooled.csv");
+
+# ======================================================================================================================
+# 6. sizing: controls, extra information
+vs = J("volsize")["rows"]
+setm("volOnlySharpe", num(vs["vol"]["sharpe"])); setm("volOnlyGain", num(100 * vs["vol"]["gain_per_trade"])); setm("volOnlyPWeek", num(vs["vol"]["p_week"], 3))
+setm("modelOnlySharpe", num(vs["model"]["sharpe"])); setm("modelOnlyGain", num(100 * vs["model"]["gain_per_trade"])); setm("modelOnlyPWeek", num(vs["model"]["p_week"], 3))
+setm("bothSharpe", num(vs["both"]["sharpe"])); setm("bothGain", num(100 * vs["both"]["gain_per_trade"])); setm("bothPWeek", num(vs["both"]["p_week"], 3))
+setm("equalSharpeCost", num(vs["equal"]["sharpe_cost_Y1.0"])); setm("bothSharpeCost", num(vs["both"]["sharpe_cost_Y1.0"]))
+tk, of, of_t = J("taker"), J("oi_funding"), J("oi_funding")["tilt"]
+rows_t, rows_o = tk["rows"], of["rows"]
+base_t = rows_t["model_base"]["gain_per_trade"]; base_o = rows_o["model_base"]["gain_per_trade"]
+d_taker = rows_t["model_taker"]["gain_per_trade"] - base_t
+d_fund = rows_o["model_fund"]["gain_per_trade"] - base_o
+oi_key = ["model_oi"]
+six_key = ["model_both"]
+d_oi = rows_o[oi_key[0]]["gain_per_trade"] - base_o if oi_key else np.nan
+d_six = rows_o[six_key[0]]["gain_per_trade"] - base_o if six_key else np.nan
+setm("takerDGain", pts(d_taker)); setm("fundDGain", pts(d_fund)); setm("oiDGain", pts(d_oi)); setm("sixDGain", pts(d_six))
+setm("randSd", num(100 * of["random"]["r3"]["model_sd"])); setm("randSdT", num(100 * tk["random_control"]["model_dgain_sd"]))
+setm("tiltGainOI", num(100 * of_t["both"]["gain_per_trade"])); setm("tiltDGain", num(100 * of_t["both"]["dgain_vs_base"])); setm("tiltDBoot", num(100 * of_t["both"]["dgain_boot5"])); setm("tiltDP", num(of_t["both"]["dgain_p_week"], 2))
+oo = J("oi_oos"); setm("oosN", str(oo["n"])); setm("oosAll", str(oo["n_events_total"])); setm("oosRho", num(oo["rho"], 3)); setm("oosPRho", num(oo["p_rho"], 2))
+setm("oosGain", num(100 * oo["gain"])); setm("oosBoot", num(100 * oo["boot5"])); setm("oosPWeek", num(oo["p_week"], 2)); setm("oosPShuffle", num(oo["p_shuffle"], 2))
+setm("oosFirst", f"{pd.Timestamp(oo['first']):%B %Y}"); setm("oosLast", f"{pd.Timestamp(oo['last']):%B %Y}")
+tert = oo["terciles"]; setm("oosTercLow", pct(tert["0"]["mean_ret"], 1)); setm("oosTercMid", pct(tert["1"]["mean_ret"], 1)); setm("oosTercHigh", pct(tert["2"]["mean_ret"], 1))
+setm("oiRhoFifty", num(of["univariate"]["oi_chg6"]["rho"], 2))
+tt = J("toptrader"); setm("ttN", str(tt["features"]["ta_lvl"]["n"]))
+setm("ttRhoMax", num(max(abs(v["rho"]) for v in tt["features"].values()), 2)); setm("ttPMin", num(min(v["p"] for v in tt["features"].values()), 2))
+setm("ttFeatures", str(len(tt["features"])))
+
+# ======================================================================================================================
+# 7. execution cost
+ex = J("exec_cost"); sc = ex["scenarios_since2022"]
+setm("exBase", num(ex["base_since2022"]["sharpe"])); setm("exBaseTrade", pct(ex["base_since2022"]["mean_trade"], 2)); setm("exBaseCagr", pct(ex["base_since2022"]["ann"], 1))
+setm("exGrossTrade", pct(ex["base_since2022"]["mean_trade"] + 0.002, 2))
+setm("exSpreadLat", num(sc["spread + latency 5 min"]["sharpe"])); setm("exSpreadLatCost", num(100 * sc["spread + latency 5 min"]["mean_cost_side"], 2))
+setm("exFlatTwenty", num(sc["flat +0.10 % / side"]["sharpe"])); setm("exFlatThirty", num(sc["flat +0.20 % / side"]["sharpe"]))
+setm("exFlatTwentyTrade", pct(sc["flat +0.10 % / side"]["mean_trade"], 2)); setm("exFlatThirtyTrade", pct(sc["flat +0.20 % / side"]["mean_trade"], 2))
+setm("exFlatOne", num(sc["flat +1.00 % / side"]["sharpe"]))
+alls = lambda Y, Q: sc[f"all: spread+lat5+impact Y={Y} Q=${Q:,}"]
+setm("exTenKLow", num(alls(1.0, 10_000)["sharpe"])); setm("exTenKHigh", num(alls(0.5, 10_000)["sharpe"]))
+setm("exHundredKLow", num(alls(1.0, 100_000)["sharpe"])); setm("exHundredKHigh", num(alls(0.5, 100_000)["sharpe"]))
+setm("exMillionLow", num(alls(1.0, 1_000_000)["sharpe"])); setm("exMillionHigh", num(alls(0.5, 1_000_000)["sharpe"]))
+setm("exTenMLow", num(alls(1.0, 10_000_000)["sharpe"])); setm("exTenMHigh", num(alls(0.5, 10_000_000)["sharpe"]))
+adv = ex["by_adv_tercile_since2022"]
+setm("exTercLow", pct(adv["low"]["mean_ret"], 1)); setm("exTercMid", pct(adv["mid"]["mean_ret"], 1)); setm("exTercHigh", pct(adv["high"]["mean_ret"], 1))
+setm("exAdvLow", f"{adv['low']['adv_median_usd'] / 1e6:.0f}")
+setm("exSpreadIn", pct(ex["measured"]["in_spread"]["mean"], 2)); setm("exSpreadOut", pct(ex["measured"]["out_spread"]["mean"], 2))
+tr = pd.read_csv(f"{R}/exec_cost_trades.csv"); setm("exTrades", f"{len(tr):,}".replace(",", "\\,")); setm("exDownloads", f"{2 * len(tr):,}".replace(",", "\\,"))
+
+# ======================================================================================================================
+# 8. counts
+setm("nCoinsMain", "8"); setm("nCoinsNew", "50")
+ev = pd.read_csv(f"{R}/exec_cost_trades.csv"); setm("nEventsFifty", f"{len(ev):,}".replace(",", "\\,"))
+
+# ======================================================================================================================
+# FIGURES
+# ---- fig_mad: where MAD stands -----------------------------------------------------------------------------------
+fig, ax = plt.subplots(1, 2, figsize=(6.5, 2.5))
+ax[0].hist(O.p_perm.values, bins=np.linspace(0, 1, 11), color=LGRAY, edgecolor="white")
+ax[0].axhline(len(O) / 10, color=GRAY, ls="--", lw=0.8); ax[0].axvline(0.05, color=ORANGE, lw=1.2)
+ax[0].text(0.07, ax[0].get_ylim()[1] * 0.92, "p = 0.05", color="#333", fontsize=7); ax[0].text(0.55, len(O) / 10 + 1.5, "uniform: no skill", color="#333", fontsize=7)
+ax[0].set_xlabel("p-value against shifted signals"); ax[0].set_ylabel(f"cells (of {len(O)})"); ax[0].set_title("MAD on 35 ETFs and 40 futures", fontsize=8, loc="left")
+d = np.sort(P.dsr.values)[::-1]
+ax[1].scatter(range(len(d)), d, s=14, color=BLUE, zorder=3); ax[1].axhline(0.95, color=ORANGE, lw=1.2)
+ax[1].text(len(d) * 0.45, 0.965, "DSR 0.95 (needed)", color="#333", fontsize=7); ax[1].set_ylim(0, 1.05)
+ax[1].set_xlabel("meta-labeling cell, sorted"); ax[1].set_ylabel("deflated Sharpe ratio"); ax[1].set_title("Model filter on MAD trades, 5 coins", fontsize=8, loc="left")
+save(fig, "fig_mad")
+
+# ---- fig_finance: growth of 1, drawdown, calendar years ---------------------------------------------------------
+s0 = pd.Timestamp("2019-01-01")
+fr, cl, bt = C.bo_frozen[C.index >= s0], ctl[ctl.index >= s0], C.bh_btc[C.index >= s0]
+fig = plt.figure(figsize=(6.5, 6.6)); gs = fig.add_gridspec(3, 1, height_ratios=[1.5, 0.9, 1.0], hspace=0.38)
+ax1, ax2, ax3 = (fig.add_subplot(gs[i]) for i in range(3))
+for r, c, lw, ls, lab in ((bt, GRAY, 1.1, "--", "BTC buy-and-hold"), (cl, ORANGE, 1.3, "-", f"BTC at the same risk ({100 * fro['vol'] / btc['vol']:.0f} % weight)"), (fr, BLUE, 1.6, "-", "Frozen breakout, 8 coins")):
+    eq = (1 + r).cumprod(); ax1.plot(eq.index, eq, color=c, lw=lw, ls=ls, label=lab)
+    ax2.plot(eq.index, eq / eq.cummax() - 1, color=c, lw=lw, ls=ls)
+ax1.set_yscale("log"); ax1.set_ylabel("growth of 1 (log)"); ax1.legend(loc="upper left", fontsize=7)
+ax1.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}")); ax1.set_yticks([0.5, 1, 2, 5, 10])
+ax2.set_ylabel("fall from the peak"); ax2.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
+Y = pd.DataFrame({"BTC buy-and-hold": yr(bt), "BTC, same risk": yr(cl), "Frozen breakout": yr(fr)}); Y = Y[Y.index <= 2026]
+w = 0.27
+for i, (c, col) in enumerate(zip(Y.columns, (GRAY, ORANGE, BLUE))):
+    ax3.bar(np.arange(len(Y)) + (i - 1) * w, Y[c].values, w, color=col, edgecolor="white", linewidth=0.5)
+ax3.set_xticks(range(len(Y))); ax3.set_xticklabels([f"{y}" if y < 2026 else "2026*" for y in Y.index]); ax3.axhline(0, color="#555", lw=0.6)
+ax3.set_ylabel("return of the year"); ax3.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
+ax3.text(0.99, 0.97, "* to 14 December", transform=ax3.transAxes, ha="right", va="top", fontsize=7, color="#444")
+save(fig, "fig_finance")
+
+# ---- fig_wfo ---------------------------------------------------------------------------------------------------
+fig, ax = plt.subplots(figsize=(6.5, 3.0))
+spec = (("bh", GRAY, "--", 1.0, "BTC and 7 coins, buy-and-hold"), ("bh_scaled", ORANGE, "-", 1.2, "Buy-and-hold at the exposure of the 12-variant rule"),
+        ("wfo96", PINK, "-", 1.4, "Walk-forward, 96 variants"), ("wfo12", BLUE, "-", 1.7, "Walk-forward, 12 variants"), ("green_fixed", GREEN, ":", 1.3, "Fixed variant picked in hindsight"))
+for k, c, ls, lw, lab in spec:
+    eq = (1 + WS[k]).cumprod(); ax.plot(eq.index, eq, color=c, ls=ls, lw=lw, label=lab)
+ax.set_yscale("log"); ax.set_yticks([1, 2, 5, 10, 20]); ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+ax.set_ylabel("growth of 1 (log)"); ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2, fontsize=7)
+save(fig, "fig_wfo")
+
+# ---- fig_gate ---------------------------------------------------------------------------------------------------
+fig, ax = plt.subplots(1, 2, figsize=(6.5, 2.7), gridspec_kw=dict(width_ratios=[1.25, 1]))
+labs = [("No gate", "breakout, no gate"), ("BTC > 50-day mean", "fixed btc50-on"), ("BTC > 200-day mean", "fixed btc200-on"), ("Share of coins up", "fixed breadth-on"), ("Own 200-day mean", "fixed own200-on"), ("Chosen each year", "gate chosen each year from earlier data")]
+v = [nd("frozen", k).sharpe for _, k in labs][::-1]; cols = [ORANGE if "Chosen" in l else (GRAY if l == "No gate" else BLUE) for l, _ in labs][::-1]
+ax[0].barh([l for l, _ in labs][::-1], v, color=cols, height=0.62); ax[0].set_xlim(0, 2)
+for i, x in enumerate(v): ax[0].text(x + 0.03, i, f"{x:.2f}", va="center", fontsize=7)
+ax[0].set_title("50 other coins, frozen rule", fontsize=8, loc="left"); ax[0].set_xlabel("Sharpe ratio, 4 hours")
+labs2 = [("No gate", "unfiltered"), ("BTC > 50-day,\nfixed after the fact", "fixed btc50-on (2021+)"), ("Chosen each year", "WF-selected gate")]
+v2 = [ms("frozen", k).sharpe for _, k in labs2][::-1]; cols2 = [ORANGE, BLUE, GRAY]
+ax[1].barh([l for l, _ in labs2][::-1], v2, color=cols2, height=0.55); ax[1].set_xlim(0, 2)
+for i, x in enumerate(v2): ax[1].text(x + 0.03, i, f"{x:.2f}", va="center", fontsize=7)
+ax[1].set_title("8 coins, frozen rule", fontsize=8, loc="left"); ax[1].set_xlabel("Sharpe ratio, 4 hours")
+fig.tight_layout(); save(fig, "fig_gate")
+
+# ---- fig_size: Sharpe of the three rules, and the added information ----------------------------------------------
+fig, ax = plt.subplots(1, 2, figsize=(6.5, 2.7), gridspec_kw=dict(width_ratios=[1, 1.15]))
+names = ["Rule 1\nmodel", "Rule 2\nmodel x vol.", "Rule 3\n+ open interest"]
+eq_ = [s1["sharpe_all"], s2["sharpe_equal"], s3["sharpe_equal"]]; rl_ = [s1["sharpe_size"], s2["sharpe_both"], s3["sharpe_oi_walkforward_cuts"]]
+x = np.arange(3)
+ax[0].bar(x - 0.19, eq_, 0.36, color=GRAY, label="equal weights"); ax[0].bar(x + 0.19, rl_, 0.36, color=BLUE, label="sized")
+for i in range(3): ax[0].text(x[i] + 0.19, rl_[i] + 0.02, f"{rl_[i]:.2f}", ha="center", fontsize=7); ax[0].text(x[i] - 0.19, eq_[i] + 0.02, f"{eq_[i]:.2f}", ha="center", fontsize=7)
+ax[0].set_xticks(x); ax[0].set_xticklabels(names, fontsize=7); ax[0].set_ylim(0, 1.7); ax[0].set_ylabel("Sharpe ratio, 4 hours"); ax[0].legend(loc="upper center", ncol=2, fontsize=7)
+ax[0].set_title("Walk-forward, in sample for the rule", fontsize=8, loc="left")
+lab = ["Taker volume\n(3 features)", "Funding\n(3 features)", "Open interest\n(3 features)", "Funding and OI\n(6 features)"]
+dv = [100 * d_taker, 100 * d_fund, 100 * d_oi, 100 * d_six]; sd = 100 * of["random"]["r3"]["model_sd"]
+y = np.arange(4)[::-1]
+ax[1].axvspan(-2 * sd, 2 * sd, color="#e6e6e1", zorder=0); ax[1].axvline(0, color="#555", lw=0.7)
+ax[1].scatter(dv, y, color=BLUE, s=22, zorder=3); ax[1].set_yticks(y); ax[1].set_yticklabels(lab, fontsize=7); ax[1].set_xlim(-0.12, 0.12)
+ax[1].set_xlabel("change in gain per trade (points)"); ax[1].set_title("Added inputs vs. random inputs (grey band)", fontsize=8, loc="left")
+fig.tight_layout(); save(fig, "fig_size")
+
+# ---- fig_exec ------------------------------------------------------------------------------------------------------
+Q = [10_000, 100_000, 1_000_000, 10_000_000]
+fig, ax = plt.subplots(figsize=(6.5, 2.7))
+for Yc_, c, lab in ((0.5, BLUE, "impact coefficient 0.5"), (1.0, ORANGE, "impact coefficient 1.0 (conservative)")):
+    ax.plot(Q, [alls(Yc_, q)["sharpe"] for q in Q], marker="o", color=c, lw=1.5, ms=4, label=lab)
+ax.axhline(ex["base_since2022"]["sharpe"], color=GRAY, ls="--", lw=1); ax.text(10_500, ex["base_since2022"]["sharpe"] + 0.03, "earlier studies: 0.1 % per side only", fontsize=7, color="#333")
+ax.axhline(0, color="#555", lw=0.6); ax.set_xscale("log"); ax.set_xticks(Q); ax.set_xticklabels(["$10k\n(capital $0.5M)", "$100k\n($5M)", "$1M\n($50M)", "$10M\n($500M)"])
+ax.set_xlabel("size of one trade"); ax.set_ylabel("Sharpe ratio, 4 hours"); ax.legend(loc="lower left", fontsize=7); ax.set_ylim(-0.7, 1.3)
+save(fig, "fig_exec")
+
+
+# ---- toy drawings (invented data, marked as such in the report) -------------------------------------------------------
+def toyfig(w=3.0, h=1.6):
+    f, a = plt.subplots(figsize=(w, h)); a.set_xticks([]); a.set_yticks([]); a.grid(False)
+    for sp in ("left", "bottom"): a.spines[sp].set_color("#888")
+    return f, a
+rng = np.random.default_rng(3)
+# MAD: price, fast and slow average, long when fast > slow
+f, a = toyfig(); x = np.arange(80); pr = 100 + np.cumsum(np.r_[rng.normal(0, 0.6, 30), rng.normal(0.9, 0.6, 20), rng.normal(-0.9, 0.6, 30)])
+fast = pd.Series(pr).ewm(span=5).mean(); slow = pd.Series(pr).ewm(span=20).mean()
+a.plot(x, pr, color=LGRAY, lw=1); a.plot(x, fast, color=BLUE, lw=1.4); a.plot(x, slow, color=ORANGE, lw=1.4)
+a.text(1, pr.max(), "price", fontsize=7, color="#555", va="top"); a.text(62, fast.iloc[62] + 4, "fast", fontsize=7, color=BLUE); a.text(62, slow.iloc[62] - 6, "slow", fontsize=7, color=ORANGE)
+save(f, "toy_mad")
+# breakout: price, entry on a first cross, hold 24 bars
+f, a = toyfig(); x = np.arange(70); pr = 100 + np.cumsum(np.r_[rng.normal(0, 0.4, 30), [2.2, 2.5, 2.0], rng.normal(0.1, 0.5, 37)])
+a.plot(x, pr, color=GRAY, lw=1.2); a.axvspan(33, 57, color=BLUE, alpha=0.12); a.scatter([33], [pr[33]], color=BLUE, zorder=3, s=22); a.scatter([57], [pr[57]], color=ORANGE, zorder=3, s=22)
+a.text(33, pr[33] - 4.5, "entry", fontsize=7, color=BLUE, ha="center"); a.text(57, pr[57] - 4.5, "exit", fontsize=7, color=ORANGE, ha="center"); a.text(45, pr.max(), "held 24 bars", fontsize=7, color="#555", ha="center", va="top")
+a.annotate("sharp rise,\nbig volume", xy=(31, pr[31]), xytext=(4, pr.max() - 1), fontsize=7, color="#555", arrowprops=dict(arrowstyle="->", color="#555", lw=0.6), va="top")
+save(f, "toy_breakout")
+# walk-forward timeline
+f, a = toyfig(3.0, 1.5); a.set_xlim(0, 10); a.set_ylim(-0.5, 3.4)
+for i, y_ in enumerate((2.6, 1.6, 0.6)):
+    a.barh(y_, 3 + 2 * i, left=0, height=0.55, color=LGRAY); a.barh(y_, 1.6, left=3 + 2 * i, height=0.55, color=BLUE)
+    a.text(0.1, y_, "choose variant", fontsize=6.5, va="center", color="#333"); a.text(3.1 + 2 * i, y_, "trade", fontsize=6.5, va="center", color="white")
+a.set_xlabel("time", fontsize=7)
+save(f, "toy_wfo")
+# gate: price above / below its slow average
+f, a = toyfig(); x = np.arange(80); pr = 100 + np.cumsum(np.r_[rng.normal(0.5, 0.7, 30), rng.normal(-0.7, 0.7, 25), rng.normal(0.6, 0.7, 25)])
+sl = pd.Series(pr).rolling(20, min_periods=1).mean()
+a.plot(x, pr, color=GRAY, lw=1.1); a.plot(x, sl, color=ORANGE, lw=1.4); on = pr > sl.values
+a.fill_between(x, pr.min() - 3, pr.min() - 1, where=on, color=BLUE, alpha=0.6, step="mid"); a.text(2, pr.min() + 0.2, "gate on", fontsize=7, color=BLUE, va="bottom")
+a.text(30, sl.iloc[30] + 8, "50-day mean", fontsize=7, color=ORANGE)
+save(f, "toy_gate")
+# sizing: bars of weights on four trades
+f, a = toyfig(3.0, 1.5); wv = [0.4, 1.0, 1.6, 0.9]; rv = [-2, 1, 5, 2]
+a.bar(np.arange(4) - 0.18, wv, 0.34, color=BLUE); a.bar(np.arange(4) + 0.18, np.array(rv) / 3, 0.34, color=LGRAY); a.axhline(0, color="#555", lw=0.6)
+a.text(-0.3, 1.85, "blue: weight w, grey: return", fontsize=6.5, color="#333"); a.set_ylim(-0.9, 2.0)
+for i in range(4): a.text(i, -0.8, f"trade {i + 1}", fontsize=6.5, ha="center", color="#333")
+save(f, "toy_size")
+# cost: price path, order fills above the quote
+f, a = toyfig(); t = np.linspace(0, 1, 40); a.step(t, 100 + np.r_[0, np.cumsum(rng.normal(0, 0.05, 39))], color=GRAY, lw=1)
+a.axhline(100, color=BLUE, lw=1.2); a.axhline(100.35, color=ORANGE, lw=1.2, ls="--"); a.text(0.02, 100.05, "price at the open", fontsize=7, color=BLUE); a.text(0.02, 100.4, "price paid (spread, delay, impact)", fontsize=7, color=ORANGE)
+a.annotate("", xy=(0.93, 100.33), xytext=(0.93, 100.02), arrowprops=dict(arrowstyle="<->", color="#333", lw=0.7)); a.text(0.86, 100.17, "cost", fontsize=7, ha="right", color="#333")
+save(f, "toy_cost")
+
+# ======================================================================================================================
+# small tables
+def table(name, rows):
+    open(f"{OUT}/tables/{name}.tex", "w").write("".join(" & ".join(map(str, r)) + "\\\\\n" for r in rows))
+table("tab_freezes", [
+    ["1. Breakout rule (8 coins)", "25 Oct 2026", f"{mac['forwardBreakoutNow']} / 100", "mean net $>0$, bootstrap 5th pct $>0$, random-entry $p<0.05$"],
+    ["2. BTC 50-day gate", "14 Dec 2026", "0 / 100", "kept mean $>0$ and above vetoed mean"],
+    ["3. Sizing: model", "23 Dec 2026", f"{mac['forwardNow']} / 200", "gain per trade $>0$, bootstrap 5th pct $>0$, shuffle $p<0.05$"],
+    ["4. Sizing: model $\\times$ volatility", "23 Dec 2026", f"{int(hist['frozen_size_vol_history'].n.iloc[-1])} / 200", "as rule 3; volatility kept only if it adds to rule 3"],
+    ["5. Sizing: + open-interest tilt", "23 Dec 2026", f"{int(hist['frozen_size_oi_history'].n.iloc[-1])} / 200", "as rule 3; tilt kept only if it adds to rule 4"]])
+
+with open(f"{OUT}/mad_btc_macros.tex", "w") as f:
+    f.write("% written by build_report.py: do not edit\n")
+    for k, v in mac.items(): f.write(f"\\newcommand{{\\{k}}}{{{v}}}\n")
+print(len(mac), "macros")
+for k in ("oiRhoFifty", "oiDGain", "sixDGain", "madWfSharpe", "tsSharpe", "tsBench", "oaPermSig", "mlSignificant", "forwardNow", "forwardBreakoutNow", "ctlWeight", "ctlCagr", "ctlSharpe", "froHalfOne", "froHalfTwo", "msGreenFixed"):
+    print(k, mac.get(k))
