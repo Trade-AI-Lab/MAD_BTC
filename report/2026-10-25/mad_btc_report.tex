@@ -42,6 +42,7 @@ It is invested about 13\,\% of the time.
 \item \textbf{Long horizon and volatility targeting give a risk gain, not a clear return gain.} On the same 75 assets a 12-month signal sized to 10\,\% volatility has Sharpe 0.97 against 0.89 for constant-volatility buy-and-hold (timing $p\approx0.05$), with a drawdown of $-6$\,\% against $-15$\,\%; MAD is the weakest signal (Section~\ref{sec:tsmom}). On crypto the same signal lowers the drawdown (BTC $-13$\,\% against $-24$\,\%, 8 coins $-9$\,\% against $-17$\,\%) without a timing effect that can be told from chance (Section~\ref{sec:tsmomcrypto}).
 \item \textbf{Synthesis and what to retain.} Section~\ref{sec:synth} gives CAGR, Sharpe, volatility and drawdown of every strategy with the equity curves. Retain: the breakout (watch-only), the 12-month volatility-targeted trend as a risk tool, and the controls; drop: MAD alone, the model veto, long/short and yearly gate selection.
 \item \textbf{Robustness.} Section~\ref{sec:robust} shows the walk-forward out-of-sample curves and the curves of every strategy against its benchmark, and splits each result into two halves: the breakout keeps Sharpe above 1 in both halves and on 50 unseen coins, but the second half is weaker and the gate has no out-of-sample evidence.
+\item \textbf{Execution costs limit the size, not the existence of the edge.} With 1-minute bars around the 1\,659 trades of the 50 perpetuals, spread and a 5-minute fill cost about 0.13\,\% per side (Sharpe 1.06 to 0.94); with a square-root impact model the Sharpe is 0.79--0.87 at \$100\,000 per trade, 0.48--0.71 at \$1 million and negative at \$10 million. The impact is modelled, not measured (Section~\ref{sec:exec}).
 \item \textbf{Status: promising, unproven.} The rule with a volume filter (k=12, H=24) is \emph{frozen} as of 25 October 2026 with a
 pre-registered verdict (at least 100 forward trades). Nothing since the freeze can be scored yet. We recommend a \emph{watch-only} status,
 not capital.
@@ -661,6 +662,23 @@ Strategy & Sharpe & 1st / 2nd half & Years $>0$ & Worst year & Worst 12 m\\\midr
 \item The 12-month trend is stable but modest: Sharpe 0.8--1.1 in both halves, 19 positive years out of 25 on the ETF and futures set, worst year $-3$\,\%. This is the stability of volatility targeting, shown also by its benchmark (Section~\ref{sec:tsmom}), not a proven timing skill.
 \end{itemize}
 
+\subsection{Execution costs: spread, latency and market impact}\label{sec:exec}
+All earlier results charge 0.1\,\% per side and enter at the open of the 4-hour bar. The breakout enters after a rise of more than two standard deviations on a volume spike, so spread, latency and impact are probably larger than on a quiet bar. The test uses the 1\,659 frozen-rule trades of the 50 perpetuals (\code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}, \code{report/build\_exec.py}) and Binance 1-minute bars of the first 30 minutes of every entry and exit bar (3\,318 downloads, none missing). No order book is available, so \emph{the spread and the latency are measured on trades, the impact is a model}. Results are on 2022--2026, where the study gives Sharpe 1.06 (4-hour bars, equal-weight portfolio) and $+2.03$\,\% per trade after 0.1\,\% per side.
+\begin{table}[H]\centering\small
+\caption{Extra cost per side added to the 0.1\,\% of the earlier studies, on entry and exit. Sharpe at 4 hours, CAGR of the equal-weight portfolio of the 50 coins, mean net return per trade.}\label{tab:execmeas}
+\begin{tabular}{lrrrr}\toprule
+Scenario & Extra cost / side (\%) & Sharpe & CAGR (\%) & Mean / trade (\%)\\\midrule
+\rows{tables/exec_meas.tex}\bottomrule\end{tabular}\end{table}
+\textbf{Measured.} A market order filled at the close of the first minute costs on average $+0.03$\,\% at entry and $+0.00$\,\% at exit against the 4-hour open; filled at the 5-minute VWAP, $+0.07$\,\% at entry (90th percentile $+0.6$\,\%). The Corwin--Schultz estimate of the full spread is 0.11\,\% at entry (median 0.08\,\%) and 0.06\,\% at exit; this estimator mixes volatility with the spread and is more likely to overstate it. On average the price does not run away in the first minutes. Together, spread and a 5-minute fill remove about 0.13\,\% per side and lower the Sharpe from 1.06 to 0.94.
+\textbf{Modelled.} For impact we use the square-root law, $Y\,\sigma_{\text{day}}\sqrt{Q/\mathrm{ADV}}$, with $Q$ the trade size, ADV the quote volume of the previous 24 hours and $Y=0.5$ or 1 (1 is conservative). With an equal-weight portfolio of 50 coins, $Q$ is the capital divided by 50.
+\begin{table}[H]\centering\small
+\caption{Spread, 5-minute fill and impact together, by trade size $Q$ and impact coefficient $Y$ (portfolio capital $=50Q$). Cost per side in \% on top of the 0.1\,\%, Sharpe, mean net return per trade in \%.}\label{tab:execsize}
+\begin{tabular}{rr|rrr|rrr}\toprule
+ & & \multicolumn{3}{c|}{$Y=0.5$} & \multicolumn{3}{c}{$Y=1$}\\
+Trade $Q$ & Capital & Cost & Sharpe & Trade & Cost & Sharpe & Trade\\\midrule
+\rows{tables/exec_size.tex}\bottomrule\end{tabular}\end{table}
+\textbf{Reading.} The strategy survives costs at small and medium size and does not scale. Up to about \$100\,000 per trade (capital of about \$5 million) the Sharpe is 0.79--0.87 and the return per trade stays at about $+1.5$ to $+1.7$\,\%. At \$1 million per trade (about \$50 million) it falls to 0.48--0.71, and at \$10 million per trade it is 0.21 or negative. A flat extra cost of 1\,\% per side cancels the edge (Sharpe 0.06). The edge is not only in illiquid coins: the mean return per trade is $+2.1$\,\% in the least liquid third of the trades (median ADV \$37 million), $+2.7$\,\% in the middle third and $+1.1$\,\% in the most liquid third, whose impact is lower (about 0.23\,\% per side at \$1 million with $Y=1$, against 0.80\,\% in the least liquid third). The gap between the two values of $Y$ is the main uncertainty; a real test needs executions or the order book. Funding is not in these numbers.
+
 \subsection{What is out of sample, and what is not}
 \begin{center}\small\begin{tabular}{p{4.3cm}p{2.2cm}p{7cm}}\toprule
 Check & Status & Result\\\midrule
@@ -808,6 +826,7 @@ Script & Purpose\\\midrule
 \code{synthesis\_series.py}, \code{report/build\_synthesis.py} & Daily series of every strategy, synthesis table and curves (Section~\ref{sec:synth})\\
 \code{wfo\_curves.py}, \code{report/build\_robust.py} & Walk-forward out-of-sample series, curves of every strategy, stability table (Section~\ref{sec:robust})\\
 \code{frozen\_gate.py}, \code{frozen\_gate.json} & Freeze and forward score of the BTC 50-day gate\\
+\code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}, \code{report/build\_exec.py} & 1-minute bars around entries and exits; spread, latency and impact scenarios (Section~\ref{sec:exec})\\
 \code{fetch\_perp\_klines.py}, \code{frozen\_size.py}, \code{frozen\_size.json} & Update of the 4-hour perpetual bars; freeze and forward score of the model sizing (Section~\ref{sec:freezesize})\\
 \code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
 \code{run\_breakout\_meta.py}, \code{run\_breakout\_meta\_checks.py} & Model veto on the breakout trades and seed check\\

@@ -955,3 +955,10 @@ Frozen at 2026-12-23 16:00 (`results/frozen_size.json`): frozen breakout (k=12, 
 Baseline (walk-forward 2022-2026, 1404 trades, in sample for the choice): Sharpe 1.02 -> 1.16, gain/trade +0.37 point, week p 0.003, corr 0.09.
 Pre-registered verdict: min 200 forward trades (about 8 months); accept if gain/trade > 0, week-block bootstrap 5th pct > 0 and shuffle p < 0.05; reject if n >= 200 and gain <= 0. First score: 0 forward trades, inconclusive. Update: `fetch_perp_klines.py` then `frozen_size.py`.
 Caveats: overlaps the BTC gate, gain concentrated in 2025-2026, depends on the sample. Report: subsection "Third freeze" (sec:freezesize), retain-table row, summary bullet, reproduce row.
+
+### 2026-12-23 (later) - Execution costs: spread, latency, market impact (`fetch_exec_1m.py`, `run_exec_cost.py`, `report/build_exec.py`, report 13.4)
+Request: test the effect of slippage before any new signal. 1-minute Binance perp klines (first 30 min of every entry and exit 4h bar) for the 1659 frozen-rule trades of the 50 perps (3318 downloads, none missing, cache data/exec1m/exec1m.pkl, gitignored). Spread = Corwin-Schultz (likely overstated), latency = fill at 1st-minute close or 5-min VWAP vs the 4h open: measured. Impact = Y*sigma_day*sqrt(Q/ADV), Y 0.5 / 1, Q = capital/50: MODELLED (no order book).
+Measured (2022-2026 Sharpe 1.06, +2.03 %/trade after 0.1 %/side): entry fill at 1-min close +0.03 %, 5-min VWAP +0.07 % (p90 +0.6 %); CS full spread 0.11 % entry, 0.06 % exit. Spread + 5-min VWAP = 0.13 %/side extra -> Sharpe 0.94.
+With impact (spread + lat5 + impact), Sharpe Y=0.5 / Y=1: Q=$10k 0.92 / 0.89; $100k 0.87 / 0.79; $1M 0.71 / 0.48; $10M 0.21 / -0.51. Flat extra cost: +0.5 %/side Sharpe 0.56, +1.0 % Sharpe 0.06 (break-even).
+By ADV tercile mean trade +2.1 % (low, median ADV $37M), +2.7 % (mid), +1.1 % (high): edge not confined to illiquid coins.
+Verdict: the edge survives realistic costs at small/medium size (capital up to ~$5M), does not scale to ~$50M+; impact coefficient is the main uncertainty; funding not included. Report: subsection "Execution costs" (sec:exec), summary bullet, reproduce row.
