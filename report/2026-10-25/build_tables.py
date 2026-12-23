@@ -129,3 +129,26 @@ open(f"{T}/example.tex", "w").write(
     f"Gross return & {pct(ex['gross'], 2)}\\\\\n"
     f"Net return after 0.1\\,\\% on each side & {pct(ex['net'], 2)}\\\\\\bottomrule\\end{{tabular}}\n")
 print("extra tables written")
+
+# ---- walk-forward optimisation tables
+W = lambda n: pd.read_csv(f"{S}/walkforward_{n}.csv", index_col=0)
+rows = []
+for lab, n, key in (("WFO, 12 variants", "grid12_yearly", "walk-forward (selected)"), ("WFO, 96 variants", "grid96_yearly", "walk-forward (selected)"),
+                    ("Frozen rule, fixed (hindsight)", "grid12_yearly", "frozen rule fixed (k12 H24 vol)"), ("Green rule, fixed (hindsight)", "grid12_yearly", "green rule fixed (k12 H24 no vol)"),
+                    ("Equal mix of the 12 variants", "grid12_yearly", "equal mix of all variants"), ("Buy \\& hold, 8 coins", "grid12_yearly", "buy & hold 8 coins"),
+                    ("Buy \\& hold $\\times$ WFO exposure", "grid12_yearly", "buy & hold x exposure of WF")):
+    r = W(n).loc[key]; d = r.get("dsr_12" if n == "grid12_yearly" else "dsr_96")
+    write_row = [lab, pct(r.ann), num(r.sharpe), pct(r.maxdd, 0), pct(r.expo, 0), (num(d) if pd.notna(d) else "--"), (num(r.dsr_100) if pd.notna(r.dsr_100) else "--")]
+    rows.append(write_row)
+write("wfo_summary", rows)
+y12 = pd.read_csv(f"{S}/walkforward_grid12_yearly_years.csv", index_col=0); y96 = pd.read_csv(f"{S}/walkforward_grid96_yearly_years.csv", index_col=0)
+write("wfo_years", [[y, pct(y12.loc[y, "walk-forward (selected)"], 0), pct(y96.loc[y, "walk-forward (selected)"], 0), pct(y12.loc[y, "frozen rule fixed (k12 H24 vol)"], 0),
+                     pct(y12.loc[y, "green rule fixed (k12 H24 no vol)"], 0), pct(y12.loc[y, "buy & hold 8 coins"], 0)] for y in y12.index])
+def choice_rows(n):
+    c = pd.read_csv(f"{S}/walkforward_{n}_choices.csv"); out = []
+    for r in c.itertuples():
+        k, H, v, z = eval(r.chosen)
+        out.append([str(r.test_from)[:4], f"$k={k}$, $H={H}$, vol {'yes' if v else 'no'}, $zb>{z}$", num(r.train_sharpe), num(r.oos_sharpe), pct(r.oos_ret, 0)])
+    return out
+write("wfo_choices12", choice_rows("grid12_yearly")); write("wfo_choices96", choice_rows("grid96_yearly"))
+print("wfo tables written")

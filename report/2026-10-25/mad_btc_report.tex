@@ -34,6 +34,7 @@ annual growth rate (CAGR) is 35.0\,\% against 33.2\,\% for Bitcoin buy-and-hold,
 It is invested about 13\,\% of the time.
 \item \textbf{It is a bear-market and sideways-market earner and a bull-market laggard.} In the 32 coin-years where buy-and-hold lost
 (average $-42$\,\%), the rule averaged $+7.6$\,\%. In the 33 coin-years where buy-and-hold gained, it beat it in only 9\,\%.
+\item \textbf{Walk-forward selection keeps most of the signal on the 12-variant grid, not on a wider one.} Choosing the variant with earlier data only gives Sharpe 1.38 (buy-and-hold 0.93) out of sample 2020--2026, but a 96-variant search falls to 1.02 (DSR 0.49) (Section~\ref{sec:wfo}).
 \item \textbf{Status: promising, unproven.} The rule with a volume filter (k=12, H=24) is \emph{frozen} as of 25 October 2026 with a
 pre-registered verdict (at least 100 forward trades). Nothing since the freeze can be scored yet. We recommend a \emph{watch-only} status,
 not capital.
@@ -295,6 +296,62 @@ In bear years the rule loses a small amount or gains (2022: $-1$\,\% against $-7
 the annualised mean return is $-11.7$\,\% for buy-and-hold and +14.8\,\% for the rule. The worst single coin-years still lose (ADA 2018 $-34$\,\%, DOT 2025 $-20$\,\%, SOL 2022 $-12$\,\%), only far less than buy-and-hold.
 
 %% =====================================================================
+\section{Walk-forward optimisation of the breakout}\label{sec:wfo}
+The 12-variant grid of Section~\ref{sec:bo} was fixed in advance, but the two variants carried forward ($k=12$, $H=24$) were picked after seeing the whole sample. To remove that selection effect, the variant is
+re-chosen at each refit date using \emph{only earlier bars}, then traded on the next block (expanding window, yearly refit, first test year 2020, test to 14 December 2026). The selection score is the Sharpe ratio of the
+8-coin portfolio on the training bars. Two grids are searched: the 12 variants of the report, and a wider grid of 96 ($k\in\{3,6,12,24\}$, $zb$ threshold $\in\{1.5,2,2.5\}$, $H\in\{6,12,24,48\}$, volume filter on or off).
+All rows use the same out-of-sample bars. Script: \code{run\_walkforward.py}.
+
+\begin{table}[H]\centering\small
+\caption{Walk-forward results, pooled 8 coins, 2020--2026 out of sample. ``Hindsight'' rows use a variant chosen with the full sample. DSR is the weekly-portfolio value with the grid size as trial count (12 or 96), and with 100.}
+\begin{tabular}{lrrrrrr}\toprule
+Strategy & CAGR & Sharpe & Max DD & Exposure & DSR (grid) & DSR (100)\\\midrule
+\rows{tables/wfo_summary.tex}\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Out-of-sample calendar-year returns.}
+\begin{tabular}{rrrrrr}\toprule
+Year & WFO 12 & WFO 96 & Frozen (fixed) & Green (fixed) & Buy \& hold\\\midrule
+\rows{tables/wfo_years.tex}\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Variant chosen at each refit, 12-variant grid (the same variant was chosen at every half-yearly refit too).}
+\begin{tabular}{rlrrr}\toprule
+Test year & Chosen variant & Train Sharpe & OOS Sharpe & OOS return\\\midrule
+\rows{tables/wfo_choices12.tex}\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering\scriptsize
+\caption{Variant chosen at each refit, 96-variant grid.}
+\begin{tabular}{rlrrr}\toprule
+Test year & Chosen variant & Train Sharpe & OOS Sharpe & OOS return\\\midrule
+\rows{tables/wfo_choices96.tex}\bottomrule\end{tabular}\end{table}
+
+\paragraph{Reading.}
+\begin{itemize}
+\item \textbf{The signal survives selection on the 12-variant grid.} Sharpe 1.38 against 0.93 for buy-and-hold, and 30.5\,\% CAGR against 10.1\,\% for buy-and-hold scaled to the same 15\,\% exposure. Weekly DSR is 0.99 with 12 trials and 0.88 with 100, still below the 0.95 bar at the honest trial count.
+\item \textbf{The selected variant is not the frozen one.} The procedure chose $k=6$, $H=24$ with volume at every refit, never $k=12$. It loses about 0.3 of Sharpe against the fixed $k=12$ rules, which were chosen with hindsight and so overstate what a live procedure obtains.
+\item \textbf{A wider search destroys the evidence.} With 96 variants the Sharpe falls to 1.02, the drawdown rises to $-49$\,\% and the DSR to 0.49. Selection picks unstable settings ($k=3$, threshold 1.5), losing $-41$\,\% in 2022. The result depends on the small, pre-specified grid.
+\item \textbf{The no-selection mix is the most robust:} the equal average of the 12 variants has Sharpe 1.51 and a drawdown of $-21$\,\%, with a lower CAGR (22.6\,\%).
+\item \textbf{2026 is negative} for the selected variants ($-8$\,\% and $-18$\,\%), while the frozen $k=12$ rule gained 10\,\%. Survivorship bias and the 1.7-year first training window are not addressed here.
+\end{itemize}
+\paragraph{A less greedy selector.} Trading only the single best variant is fragile. Instead of the top one, trade the equal-weight average of the top $N$ variants by training Sharpe (\code{run\_walkforward\_topn.py}). $N$ is itself a choice, so the DSR below counts grid size $\times 4$ trials ($N\in\{1,5,10,20\}$); all four values are shown, none was dropped.
+\begin{table}[H]\centering\small
+\caption{Walk-forward with top-$N$ averaging, 2020--2026 out of sample.}
+\begin{tabular}{llrrrrrr}\toprule
+Grid & $N$ & CAGR & Sharpe & Max DD & Worst year & 2026 & DSR\\\midrule
+12 & 1 & 30.5\,\% & 1.38 & $-$35\,\% & $-$12\,\% & $-$8\,\% & 0.93\\
+12 & 5 & 31.4\,\% & 1.58 & $-$29\,\% & $-$8\,\% & $-$3\,\% & 0.98\\
+12 & 10 & 24.9\,\% & 1.54 & $-$23\,\% & $-$7\,\% & $-$2\,\% & 0.98\\
+12 & 20 & 22.6\,\% & 1.51 & $-$21\,\% & $-$7\,\% & $-$3\,\% & 0.97\\
+96 & 1 & 27.6\,\% & 1.02 & $-$49\,\% & $-$41\,\% & $-$18\,\% & 0.31\\
+96 & 5 & 37.1\,\% & 1.42 & $-$38\,\% & $-$22\,\% & $-$12\,\% & 0.71\\
+96 & 10 & 34.9\,\% & 1.48 & $-$32\,\% & $-$21\,\% & $-$14\,\% & 0.75\\
+96 & 20 & 31.8\,\% & 1.43 & $-$32\,\% & $-$25\,\% & $-$9\,\% & 0.71\\\bottomrule\end{tabular}\end{table}
+Averaging helps everywhere: on the 96-variant grid the Sharpe goes from 1.02 to 1.4--1.5 and the worst year from $-41$\,\% to about $-22$\,\%, and on the 12-variant grid the drawdown shrinks from $-35$\,\% to $-21$ to $-29$\,\%. The DSR stays below 0.95 on the wide grid (0.71--0.75), so the evidence there is still not enough, and every variant is slightly negative in 2026.
+
+The MAD \code{dz} rule and the machine-learning filters were already walk-forward (threshold from earlier closed trades; purged folds), so this section applies only to the breakout.
+
+%% =====================================================================
 \section{Per-asset results}
 Tables~\ref{tab:bhasset}--\ref{tab:frzasset} give every metric per coin for buy-and-hold, the green rule and the frozen rule over each coin's full history. ``Trades'' and ``Mean net'' are per trade; ``Exposure'' is the share of bars in a position.
 
@@ -401,6 +458,7 @@ Script & Purpose\\\midrule
 \code{run\_ensemble.py} & Lookback ensemble and exposure-matched benchmarks\\
 \code{run\_breakout.py}, \code{run\_breakout\_checks.py} & Breakout grid and robustness\\
 \code{frozen\_breakout.py}, \code{frozen\_breakout.json} & Freeze and forward score\\
+\code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
 \code{plot\_breakout.py}, \code{plot\_cumulative.py} & Figures\\
 \code{report/build\_tables.py} & Builds the tables in this document\\\bottomrule\end{tabular}\end{center}
 The chronological log of every step, with the numbers, is \code{RESEARCH\_LOG.md}.

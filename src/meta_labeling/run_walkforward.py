@@ -76,6 +76,7 @@ def run(grid, name, step, first_test, last):
     print(f"\n===== {name}: {len(keys)} variants, refit {step}, OOS {oos.index.min().date()} -> {oos.index.max().date()} =====")
     print(res.round(3).to_string()); print("\ncalendar-year OOS return:"); print(yr.round(3).to_string())
     print("\nchosen variant per block:"); print(ch.to_string(index=False))
+    yr.to_csv(f"{ROOT}/src/meta_labeling/results/walkforward_{name}_years.csv")
     res.to_csv(f"{ROOT}/src/meta_labeling/results/walkforward_{name}.csv"); ch.to_csv(f"{ROOT}/src/meta_labeling/results/walkforward_{name}_choices.csv", index=False)
     return res
 

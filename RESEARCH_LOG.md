@@ -841,3 +841,13 @@ Sharpe only (expanding window, first test block 2020, 8 coins, 0.1 %/side), then
 - Widening the search to 96 variants removes the statistical evidence (DSR 0.49): selection chooses unstable variants (k=3, zb=1.5), 2022 -41 %, drawdown -49 %.
 - Equal mix of all variants (no selection) is the most robust: Sharpe 1.51, drawdown -21 %.
 - Not covered: the MAD dz rule and ML filters were already walk-forward (dz threshold from earlier closed trades, purged folds). Survivorship bias is unchanged.
+
+### 2026-12-23 (later) - Top-N averaging in the walk-forward, report section, external paper
+
+`run_walkforward_topn.py`: trade the equal-weight mean of the top-N variants by train Sharpe (N = 1, 5, 10, 20; DSR counts grid x 4 trials).
+Grid 12: Sharpe 1.38 / 1.58 / 1.54 / 1.51, max DD -35 / -29 / -23 / -21 %, 2026 -8 / -3 / -2 / -3 %. Grid 96: Sharpe 1.02 / 1.42 / 1.48 / 1.43, worst year -41 / -22 / -21 / -25 %, DSR 0.31 / 0.71 / 0.75 / 0.71.
+Averaging fixes most of the fragility of the greedy selector but the 96-grid DSR stays under 0.95. Results: `results/walkforward_topn.csv`. Report: new section "Walk-forward optimisation of the breakout" (PDF rebuilt, 17+ pages).
+
+Paper "MAD-Velocity" (L. Arrington, July 2026, self-hosted PDF, not peer reviewed): daily S&P 500 / SPY, 20-day MAD, long only. Its claims are gross of costs, use a per-deployed-day CAGR (flatters a partly invested rule),
+the only significant result is a McNemar p = 0.021 among ~7 variants (no multiple-testing correction), the index headline (13.4 % vs 10.9 %) is 4 weak sub-variants of one idea with no out-of-sample split, and the thresholds are "fixed before" but not walk-forward.
+It does not test crypto and does not contradict this project: its own forecast adds nothing beyond the state, consistent with MAD having no standalone edge here.
