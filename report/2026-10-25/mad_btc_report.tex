@@ -40,6 +40,7 @@ It is invested about 13\,\% of the time.
 \item \textbf{On 50 other coins the breakout and the 50-day gate are confirmed in aggregate.} Sharpe 1.30 without a gate and 1.45 with it, from the same return per year; the effect is concentrated in 2021 and 2024--2026 and the yearly gate selection again fails; charging the real funding of the perpetuals does not remove the effect (Section~\ref{sec:newdata}).
 \item \textbf{MAD on ETFs and futures: same verdict as in crypto.} On 35 ETFs and 40 futures (daily) no asset class shows a timing edge ($p_{\text{mean}}<0.05$ in 0 of 70 rows; $p_{\text{Sharpe}}<0.05$ in 4, as expected by chance); the lower drawdown comes from lower exposure, and long/short is worse (Section~\ref{sec:otherassets}).
 \item \textbf{Long horizon and volatility targeting give a risk gain, not a clear return gain.} On the same 75 assets a 12-month signal sized to 10\,\% volatility has Sharpe 0.97 against 0.89 for constant-volatility buy-and-hold (timing $p\approx0.05$), with a drawdown of $-6$\,\% against $-15$\,\%; MAD is the weakest signal (Section~\ref{sec:tsmom}). On crypto the same signal lowers the drawdown (BTC $-13$\,\% against $-24$\,\%, 8 coins $-9$\,\% against $-17$\,\%) without a timing effect that can be told from chance (Section~\ref{sec:tsmomcrypto}).
+\item \textbf{Synthesis and what to retain.} Section~\ref{sec:synth} gives CAGR, Sharpe, volatility and drawdown of every strategy with the equity curves. Retain: the breakout (watch-only), the 12-month volatility-targeted trend as a risk tool, and the controls; drop: MAD alone, the model veto, long/short and yearly gate selection.
 \item \textbf{Status: promising, unproven.} The rule with a volume filter (k=12, H=24) is \emph{frozen} as of 25 October 2026 with a
 pre-registered verdict (at least 100 forward trades). Nothing since the freeze can be scored yet. We recommend a \emph{watch-only} status,
 not capital.
@@ -547,6 +548,47 @@ Group & Signal & Return/yr & Sharpe & Sharpe 0.05 & DD & $p_{\text{mean}}$ & $p_
 
 \textbf{Reading.} The long-horizon signal of the literature behaves on crypto as on ETFs and futures: a lower drawdown at the same return, and no timing evidence that can be told from chance. It does not come near the breakout (Sharpe 1.3 to 1.4), whose edge and gate were tested on trade level; the two are not comparable by exposure, since the breakout is in the market 10\,\% of the time. As with MAD, a long-horizon filter would be a risk tool, not a source of return.
 
+\section{Synthesis: everything tested, and what to retain}\label{sec:synth}
+Table~\ref{tab:synth} puts every strategy of this report on one scale: CAGR, annualised volatility, Sharpe ratio and maximum drawdown, all computed on \emph{daily} net returns after costs (crypto 0.1\,\% per side, ETFs and futures 0.05\,\%). Figure~\ref{fig:synth} shows the equity curves.
+Three cautions apply to the comparison. (1) The universes and periods differ, so only rows of the same block can be compared. (2) Exposure differs a lot: the breakout is invested about 10--13\,\% of the time, MAD about 40\,\%, buy-and-hold 100\,\%, so a CAGR is not a measure of skill. (3) Sharpe ratios here are daily and can differ by up to 0.1 from the 4-hour values quoted in earlier sections; the 8-coin data also run to 14 December 2026, later than the first tables.
+
+\begin{table}[H]\centering\small
+\caption{All strategies tested, same metrics. Leading days without a position are removed from each series. ``Same sizing, always long'' is the volatility-targeted buy-and-hold used as benchmark in Section~\ref{sec:tsmom}.}\label{tab:synth}
+\begin{tabular}{lcrrrr}\toprule
+Strategy & Period & CAGR & Vol. & Sharpe & Max DD\\
+\rows{tables/synthesis.tex}\bottomrule\end{tabular}\end{table}
+
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{synthesis_curves.png}
+\caption{Growth of 1 (log scale) from the common start of each panel; final multiple in brackets. Grey: buy-and-hold. Pink: MAD. Green: breakout. Blue: breakout with the BTC$>$SMA50 gate. Orange: 12-month trend with volatility targeting.
+Bottom right is scaled to 10\,\% volatility, so its scale is not comparable with the other panels.}\label{fig:synth}\end{figure}
+
+\subsection{Reading the table}
+\textbf{Breakout.} It is the only family with a Sharpe above 1.3 in every block where it was tested: 1.5 on the 8 coins (CAGR 34\,\%, drawdown $-24$\,\% against $-82$\,\% for the pooled coins), 1.4 on 50 other coins (24\,\%/year, drawdown $-14$\,\% against $-81$\,\%). Buy-and-hold has the higher CAGR on the pooled coins (36\,\% and 46\,\%) but at 77--86\,\% volatility; the breakout earns 24--34\,\% at 17--21\,\% volatility.
+\textbf{The gate} lowers volatility and drawdown at about the same return: since 2021 on the 8 coins the Sharpe goes from 1.58 to 1.76 (green) and from 1.63 to 1.71 (frozen), with CAGR 34\,\% to 30\,\% and 25\,\% to 23\,\%; on the 50 coins from 1.37 to 1.55 and from 1.50 to 1.70. Its status is unchanged: chosen after the fact, scored forward only (Section~\ref{sec:freezegate}).
+
+\textbf{MAD without a filter} looks good over the full sample (Sharpe 1.19 against 0.79 for 8-coin buy-and-hold) but the gain comes from the bear years and not from a timing edge that the tests detect: in 2018 it lost 21\,\% against 49\,\% and in 2022 38\,\% against 73\,\%, and it gave up return in the bull years (2020: $+276$\,\% against $+367$\,\%; 2021: $+453$\,\% against $+730$\,\%). Since June 2022 (the walk-forward period) it trails buy-and-hold on CAGR (13\,\% against 19\,\%) and on Sharpe (0.53 against 0.59). The \code{dz}+volume rule has a better Sharpe (1.17) with $-27$\,\% drawdown, but Section~\ref{sec:mad} and the exposure-matched comparison show that most of this is holding less (18\,\% volatility against 61\,\%), and its frozen forward test did not beat buy-and-hold on return. On ETFs and futures MAD gives a lower drawdown for a lower CAGR (ETFs: 4.3\,\% against 6.3\,\%), never a higher Sharpe than buy-and-hold on futures, and long/short loses money on futures.
+
+\textbf{The 12-month trend with volatility targeting} is a risk tool: on the 75 ETFs and futures it has the lowest drawdown of all rows ($-6$\,\% against $-15$\,\% for the same sizing always long) at Sharpe 0.99 against 0.91 and a lower CAGR (2.7\,\% against 3.4\,\%). On 8 coins it halves the drawdown ($-9$\,\% against $-17$\,\%) with Sharpe 0.92 against 0.70. It does not work on the 50 other coins (Sharpe 0.36 against 0.39). The realised volatility (3--6\,\%) stays far below the 10\,\% target, so the CAGR is small; leverage would scale it, with its own risks, and was not tested.
+
+\subsection{Tested, with no curve in the table}
+Some results are about selection and not about a return series, so they have no row. A learned veto on the breakout trades (logistic regression, gradient boosting, neural network; 4-hour and 1-hour events) gave no reliable gain (Section~\ref{sec:aiveto}); the walk-forward choice of the breakout variant keeps Sharpe 1.38 on the 12-variant grid (DSR 0.985) but 1.02 on a 96-variant grid (DSR 0.49) (Section~\ref{sec:wfo}); choosing the market-state gate each year does worse than no gate (Sections~\ref{sec:mstate} and \ref{sec:newdata}); charging real perpetual funding leaves the 50-coin result positive (Sharpe 1.32, with the gate 1.40; Section~\ref{sec:newdata}); the MAD-Velocity signal showed no edge on crypto.
+
+\subsection{Techniques to retain, and to drop}\label{sec:retain}
+\begin{center}\small\begin{tabular}{p{0.27\linewidth}p{0.10\linewidth}p{0.55\linewidth}}\toprule
+Technique & Verdict & Reason\\\midrule
+Breakout $k=12$, $H=24$ (volume spike optional) & Retain, watch-only & Sharpe 1.4--1.6 net on two coin sets (8 and 50 coins), 10--13\,\% exposure, drawdown $-14$ to $-24$\,\%; 12 variants fixed in advance; frozen rule awaits 100 forward trades.\\
+BTC$>$SMA50 gate on the breakout & Hypothesis & Better Sharpe and drawdown on both coin sets at the same return, but chosen after seeing the data; frozen 14 December 2026, decide forward only.\\
+12-month trend, 10\,\% volatility target & Retain as risk tool & Drawdown cut in half on ETFs, futures and 8 coins with the same or better Sharpe; no timing proof ($p\approx 0.05$ to $0.2$); fails on 50 coins.\\
+Volatility targeting and exposure-matched benchmarks & Retain & They explain most of what looked like skill (MAD, \code{dz} rule); every future result should be compared with scaled buy-and-hold.\\
+Controls: shift permutation, week-block bootstrap, weekly DSR with trial count, purged walk-forward & Retain & They rejected MAD, the model veto and the yearly gate choice.\\
+Freeze, then score forward & Retain & The only protection against the many variants tried here.\\
+MAD alone, in any form & Drop & No edge after exposure matching, in crypto, ETFs and futures.\\
+Model veto on MAD or breakout trades & Drop & No reliable gain; one significant result changed with the seed.\\
+\code{dz} rule as a stand-alone strategy & Drop & Lower drawdown from lower exposure; forward test did not beat buy-and-hold.\\
+Long/short versions & Drop & Worse than long-only in every block (futures: negative Sharpe).\\
+Yearly gate selection, wide variant searches & Drop & Walk-forward result worse than no gate; DSR 0.49 on 96 variants.\\\bottomrule\end{tabular}\end{center}
+\paragraph{Practical combination.} If a portfolio were built from this report, the evidence supports a small, watch-only sleeve of the breakout (with the gate only after a forward verdict) next to a volatility-targeted 12-month trend sleeve on ETFs and futures as a drawdown reducer. The two do not compete for the same risk: the breakout is a crypto, short-holding, low-exposure strategy, the trend a slow multi-asset one. No result here shows that the combination beats buy-and-hold on return; the case is a lower drawdown and a higher Sharpe at lower volatility.
+
 \section{Per-asset results}
 Tables~\ref{tab:bhasset}--\ref{tab:frzasset} give every metric per coin for buy-and-hold, the green rule and the frozen rule over each coin's full history. ``Trades'' and ``Mean net'' are per trade; ``Exposure'' is the share of bars in a position.
 
@@ -666,6 +708,7 @@ Script & Purpose\\\midrule
 \code{export\_perp\_funding.py}, \code{run\_newdata\_funding.py} & The same with the real funding rates (and a pay-only variant)\\
 \code{export\_other\_assets.py}, \code{run\_otherassets.py} & MAD on 35 ETFs and 40 futures (daily): shift permutation, long/short, costs\\
 \code{run\_tsmom.py}, \code{run\_tsmom\_crypto.py} & 12-month trend with volatility targeting on 75 ETFs and futures, then on crypto; common-shift control\\
+\code{synthesis\_series.py}, \code{report/build\_synthesis.py} & Daily series of every strategy, synthesis table and curves (Section~\ref{sec:synth})\\
 \code{frozen\_gate.py}, \code{frozen\_gate.json} & Freeze and forward score of the BTC 50-day gate\\
 \code{run\_walkforward.py} & Walk-forward selection of the breakout variant (12 and 96 variants)\\
 \code{run\_breakout\_meta.py}, \code{run\_breakout\_meta\_checks.py} & Model veto on the breakout trades and seed check\\
