@@ -1,0 +1,45 @@
+{
+ "rule": "frozen breakout k=12 H=24 zb>2 volume>1.5 on the 50 perpetuals; size w = clip(p/b,0,2) * clip(m/sigma,0,2) / c; p, b from frozen_size.json (not refitted)",
+ "volatility": {
+  "sigma_median": 0.019011068766642197,
+  "n_train": 1657,
+  "scale_c": 1.1842205460758486
+ },
+ "freeze_ts": "2026-12-23 16:00:00",
+ "frozen_at": "2026-12-23T18:54:17",
+ "first_rule": "results/frozen_size.json (model only), unchanged",
+ "git_commit": "79e7f97",
+ "code_sha": {
+  "run_newdata.py": "fc3a9090297885c6",
+  "run_newdata_meta.py": "70074f8a4aa9c5c6",
+  "run_newdata_meta_checks.py": "af29885b6b82cbfb",
+  "run_breakout_meta.py": "bcea248dcb740512",
+  "run_breakout.py": "1bbded4e364e295d",
+  "run_meta.py": "e5c8f24dbe7730eb",
+  "core.py": "8ffa633aee0fe1d3",
+  "run_volsize.py": "9c6171d706652ecc",
+  "frozen_size.py": "e333cc531f9e4539",
+  "frozen_size.json": "6d310268d8d005e3"
+ },
+ "baselines": {
+  "walk_forward_2022_2026": {
+   "n": 1426,
+   "sharpe_equal": 0.9698679554318115,
+   "sharpe_both": 1.2314146157152557,
+   "sharpe_model": 1.1135315280158444,
+   "gain_both": 0.007023173202204311,
+   "gain_model": 0.003716857904024511,
+   "max_w": 2.3142415678877817,
+   "boot5_both": 0.002011773579706395,
+   "p_week_both": 0.013333333333333334
+  }
+ },
+ "preregistered_verdict": {
+  "min_forward_trades": 200,
+  "accept_if": "gain_both > 0 AND week-block bootstrap 5th pct of gain_both > 0 AND p_shuffle_both < 0.05",
+  "reject_if": "n >= 200 AND gain_both <= 0",
+  "otherwise": "inconclusive, keep collecting",
+  "volatility factor retained": "at the verdict, only if gain_both > gain_model on the same forward trades; otherwise the model-only rule of frozen_size.json stays the rule",
+  "gain": "sum((w - mean w) * ret) / n over forward trades"
+ }
+}
