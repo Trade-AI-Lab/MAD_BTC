@@ -851,3 +851,10 @@ Averaging fixes most of the fragility of the greedy selector but the 96-grid DSR
 Paper "MAD-Velocity" (L. Arrington, July 2026, self-hosted PDF, not peer reviewed): daily S&P 500 / SPY, 20-day MAD, long only. Its claims are gross of costs, use a per-deployed-day CAGR (flatters a partly invested rule),
 the only significant result is a McNemar p = 0.021 among ~7 variants (no multiple-testing correction), the index headline (13.4 % vs 10.9 %) is 4 weak sub-variants of one idea with no out-of-sample split, and the thresholds are "fixed before" but not walk-forward.
 It does not test crypto and does not contradict this project: its own forecast adds nothing beyond the state, consistent with MAD having no standalone edge here.
+
+### 2026-12-23 (later) - MAD-Velocity signal applied to crypto (`run_velocity.py`)
+
+Paper parameters untouched (w=20d, W=255d, k=5d, s>=0.5, exit when z falls from >1 to <=1), long only, 0.1 %/side, 8 coins equal weight, 2019-06 to 2026-12. True daily bars and 4h bars with windows x6. 6 trials for DSR.
+Daily: confirmed re-cross Sharpe 0.74, CAGR 28.5 %, max DD -68 %, exposure 66 % (DSR 0.78); velocity gate 0.59, 17.7 %, -61 %, 55 % (0.62); anticipatory 0.64, 22.3 %, -78 %, 81 % (0.68).
+Buy and hold 0.73 / 29.3 %; exposure-matched B&H 24-29 % CAGR with -58 to -74 % DD. 4h scaled: Sharpe 0.43-0.53, worse. 5 of 8 calendar years positive for every variant.
+Verdict: no edge over exposure-matched buy and hold; the velocity gate is the worst variant (same ordering as the paper's index result), drawdowns stay -58 % to -80 %. Closed; the breakout (short hold after a volatility-scaled move) remains the only signal here.
