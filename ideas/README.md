@@ -23,6 +23,7 @@ Nothing here has been run. Every number quoted is from a result file or `RESEARC
 | [05](05_coin_age_filter.md) | Coin age since listing (freeze + forward only) | medium | low | **high** if tested in sample | **closed 2026-12-25**: young coins do better (trigger failed) |
 | [04](04_short_breakdown.md) | Symmetric short rule (breakdown) | low-medium | medium | medium | **closed 2026-12-25**: not confirmed (-0.84 %/trade, p random 0.915) |
 | 08 | Power of the forward tests (MDE at n = 100-800) | medium | low | none | **done 2026-12-25**: MDE80 > 5 pt at n=200; P(accept)=0.14 at the historical +1.94 |
+| 09 | Power of other forward measures (scaled trades, portfolio) | medium | low | low | **pre-registered 2026-12-25** (`run_forward_power2.py`) |
 | [07](07_other_assets.md) | Breakout on a new non-crypto universe | low-medium | high | low | Donchian on the book's ETF legs failed |
 | [02](02_quant_crypto_sleeve.md) | Breakout as a sleeve of the quant_crypto book | low | low | low | Donchian sleeve/overlay/allocator closed 0/12 |
 
