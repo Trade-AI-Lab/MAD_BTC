@@ -19,7 +19,7 @@ Nothing here has been run. Every number quoted is from a result file or `RESEARC
 |---|---|---|---|---|---|
 | [01](01_forward_monitoring.md) | Automatic forward scoring + freeze of the point-in-time top-50 | high | low | none | the only real test |
 | [06](06_limit_order_entry.md) | Entry by limit order (maker) | medium-high | medium | low | costs cut Sharpe 1.06 -> 0.79-0.87 at $100k |
-| [03](03_old_data_other_venues.md) | 2017-2019 on other exchanges (reach N >= 200) | medium | medium | low | spot test failed by 3 trades; **pre-registered 2026-12-25** |
+| [03](03_old_data_other_venues.md) | 2017-2019 on other exchanges (reach N >= 200) | medium | medium | low | **done 2026-12-25**: confirmed, carried by 2017 |
 | [05](05_coin_age_filter.md) | Coin age since listing (freeze + forward only) | medium | low | **high** if tested in sample | **closed 2026-12-25**: young coins do better (trigger failed) |
 | [04](04_short_breakdown.md) | Symmetric short rule (breakdown) | low-medium | medium | medium | long/short worse than long-only in every test |
 | [07](07_other_assets.md) | Breakout on a new non-crypto universe | low-medium | high | low | Donchian on the book's ETF legs failed |

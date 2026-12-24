@@ -1,6 +1,6 @@
 # 03 - Frozen breakout on 2017-2019 data from other exchanges
 
-**Status:** pre-registered 2026-12-25 in the header of `src/meta_labeling/run_old_venues.py` (before any download); not run. **Value:** medium. **Cost:** medium. **Overfitting risk:** low (frozen rule, unchanged).
+**Status:** done 2026-12-25 (run_old_venues.py; pre-registered in commit acf1ba7, code 25a8b28): verdict *confirmed* (373 trades, +4.66 %), but carried by 2017; 2018-2019 alone +1.66 %, not significant; gate not confirmed. See RESEARCH_LOG. **Value:** medium. **Cost:** medium. **Overfitting risk:** low (frozen rule, unchanged).
 
 ## Question
 
