@@ -73,7 +73,7 @@ The windows are fitted to BTC and not tested on other coins. A fold needs at lea
 \subsection{Trend gate (ADX), Sharpe bug and Merton stress test}\label{st:A03-regime-merton}
 \verdictcard{Does a trend-strength gate (ADX above 25) improve MAD, and does the best configuration of the walk-forward survive synthetic price paths?}
 {Negative as a stand-alone strategy. The gate improves the median Sharpe of the search in \daThreeMedWins{} of 6 studies and the top decile in \daThreePNWins{} of 6, but the best configurations beat buy-and-hold on a fraction of synthetic paths between \daMertEth{} and \daMertBnb{}, and a first table of Sharpe values was retracted.}
-{Gate kept as an improvement component. Merton test demoted from a selection gate to an optional tail-risk tool. Consistency-penalised objective adopted.}
+{At this date the gate was kept as a component of the plain strategy; it was dropped later with MAD as a whole (A05 and the verdict of Part I). Merton test demoted from a selection gate to an optional tail-risk tool. Consistency-penalised objective adopted.}
 
 \paragraph{Question and why now.}
 Plain MAD crosses one all the time in a sideways market and loses fees. A gate that acts on a crossing only when ADX is above 25 removes some of these trades. At the same time the walk-forward score could pick lucky configurations, and a stress test on synthetic paths was available.
@@ -338,7 +338,7 @@ A numeric criterion written now for the next score. The rule is not tested on ot
 \subsection{MAD-Velocity of Arrington on crypto}\label{st:A11-mad-velocity}
 \verdictcard{Does a MAD signal from the literature (MAD-Velocity, with its published parameters) add anything to exposure-matched buy-and-hold on crypto?}
 {No information. The best of 6 variants has a Sharpe of \daElevenBestSharpe{} and a DSR of \daElevenBestDSR{}, against \daElevenBhSharpe{} for buy-and-hold; only \daElevenBeatBh{} of 6 variants has a Sharpe above buy-and-hold. Drawdowns stay between \daElevenBestDD{} and \daElevenWorstDD{}.}
-{Closed. The breakout (a short hold after a volatility-scaled rise) remains the only signal of the project with a result above the noise.}
+{Closed. The breakout (a short hold after a volatility-scaled rise) is the signal found afterwards (study B01), the only one of the project with a result above the noise; none of this study's numbers shows it.}
 
 \paragraph{Question and why now.}
 A paper of July 2026 (L.\ Arrington, self-published, not peer reviewed) reports a gain from a MAD with a velocity gate on the S\&P 500. Its MAD is $100(P-\mathrm{SMA})/P$, not our EMA ratio. Crypto was a natural test.

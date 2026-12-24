@@ -54,7 +54,7 @@
   ],
   "verdict": "negative",
   "verdict_line": "The gate gives no reliable gain; the Sharpe function had a wrong annualisation, now fixed.",
-  "decision": "Gate dropped; Sharpe annualised with the mean trade spacing.",
+  "decision": "Gate kept at this date as a component, dropped later with MAD as a whole; Sharpe annualised with the mean trade spacing.",
   "open": "Optuna and Merton files in study/ are a later run than the log."
  },
  {

@@ -6,7 +6,7 @@ Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values 
 
 - `A01-baseline-bugs` First optimised runs and bugs of the baseline — **no information**: Bugs made the first results unreadable; the values called sane used a wrong annualisation. (decision: Results discarded; optimisation restarted on the full period (A02).)
 - `A02-fullspan-wfo` Walk-forward on the full period, windows per timeframe — **kept**: Method kept (12/3 months for 1 hour, 18/6 for 4 hours); daily MAD dropped. (decision: Use these windows in all later studies.)
-- `A03-regime-merton` Trend gate (ADX), Sharpe bug and Merton stress test — **negative**: The gate gives no reliable gain; the Sharpe function had a wrong annualisation, now fixed. (decision: Gate dropped; Sharpe annualised with the mean trade spacing.)
+- `A03-regime-merton` Trend gate (ADX), Sharpe bug and Merton stress test — **negative**: The gate gives no reliable gain; the Sharpe function had a wrong annualisation, now fixed. (decision: Gate kept at this date as a component, dropped later with MAD as a whole; Sharpe annualised with the mean trade spacing.)
 - `A04-neutral-band` Neutral band: three-way comparison — **negative**: The band does not improve the out-of-sample Sharpe. (decision: Band dropped.)
 - `A05-volnorm-dsr` Volatility-normalised MAD and the Deflated Sharpe Ratio — **negative**: No configuration passes the DSR once the number of trials is counted. (decision: Keep the normalised signal as the base of later studies; no claim of edge.)
 - `A06-meta-volnorm-mad` Meta-labeling of MAD trades: first model — **negative**: The veto model gives no stable gain over all trades. (decision: Pool the data across assets (A07).)
@@ -122,7 +122,7 @@ The windows are fitted to BTC and not tested on other coins. A fold needs at lea
 
 ## Trend gate (ADX), Sharpe bug and Merton stress test
 
-**Verdict card.** Question: Does a trend-strength gate (ADX above 25) improve MAD, and does the best configuration of the walk-forward survive synthetic price paths? Verdict: Negative as a stand-alone strategy. The gate improves the median Sharpe of the search in 5 of 6 studies and the top decile in 6 of 6, but the best configurations beat buy-and-hold on a fraction of synthetic paths between 0.17 and 0.49, and a first table of Sharpe values was retracted. Decision: Gate kept as an improvement component. Merton test demoted from a selection gate to an optional tail-risk tool. Consistency-penalised objective adopted.
+**Verdict card.** Question: Does a trend-strength gate (ADX above 25) improve MAD, and does the best configuration of the walk-forward survive synthetic price paths? Verdict: Negative as a stand-alone strategy. The gate improves the median Sharpe of the search in 5 of 6 studies and the top decile in 6 of 6, but the best configurations beat buy-and-hold on a fraction of synthetic paths between 0.17 and 0.49, and a first table of Sharpe values was retracted. Decision: At this date the gate was kept as a component of the plain strategy; it was dropped later with MAD as a whole (A05 and the verdict of Part I). Merton test demoted from a selection gate to an optional tail-risk tool. Consistency-penalised objective adopted.
 
 #### Question and why now.
 
@@ -499,7 +499,7 @@ A numeric criterion written now for the next score. The rule is not tested on ot
 
 ## MAD-Velocity of Arrington on crypto
 
-**Verdict card.** Question: Does a MAD signal from the literature (MAD-Velocity, with its published parameters) add anything to exposure-matched buy-and-hold on crypto? Verdict: No information. The best of 6 variants has a Sharpe of 0.74 and a DSR of 0.77, against 0.73 for buy-and-hold; only 1 of 6 variants has a Sharpe above buy-and-hold. Drawdowns stay between \(-\)58 % and \(-\)80 %. Decision: Closed. The breakout (a short hold after a volatility-scaled rise) remains the only signal of the project with a result above the noise.
+**Verdict card.** Question: Does a MAD signal from the literature (MAD-Velocity, with its published parameters) add anything to exposure-matched buy-and-hold on crypto? Verdict: No information. The best of 6 variants has a Sharpe of 0.74 and a DSR of 0.77, against 0.73 for buy-and-hold; only 1 of 6 variants has a Sharpe above buy-and-hold. Drawdowns stay between \(-\)58 % and \(-\)80 %. Decision: Closed. The breakout (a short hold after a volatility-scaled rise) is the signal found afterwards (study B01), the only one of the project with a result above the noise; none of this study’s numbers shows it.
 
 #### Question and why now.
 
