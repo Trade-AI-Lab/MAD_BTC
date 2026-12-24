@@ -342,6 +342,17 @@ for key, k in (("Ew", "EW"), ("Vw", "VW"), ("Sq", "SQRT")):
 setm("pitVwDiff", num(VWW["VW"]["diff"])); setm("pitVwDiffLow", num(VWW["VW"]["diff_boot"][0])); setm("pitVwDiffHigh", num(VWW["VW"]["diff_boot"][2]))
 setm("pitVwTop", pct(VWW["VW"]["top2_share"], 0)); setm("pitEwTop", pct(VWW["EW"]["top2_share"], 0))
 setm("pitRho", num(VWJ["spearman"]["rho"], 2)); setm("pitRhoP", num(VWJ["spearman"]["p"], 2))
+FJ = J("pit_funding"); FG = {g["group"]: g for g in FJ["groups"]}
+setm("pitFundMean", ("$+$" if FJ["fund"]["mean"] >= 0 else "$-$") + f"{abs(FJ['fund']['mean']):.2f}")
+setm("pitFundMedian", ("$+$" if FJ["fund"]["median"] >= 0 else "$-$") + f"{abs(FJ['fund']['median']):.2f}")
+setm("pitFundPos", pct(FJ["fund"]["pos"], 0)); setm("pitFundMissing", str(FJ["missing"]))
+setm("pitFundNet", p1(FG["ALL"]["mean_pct"])); setm("pitFundLow", p1(FG["ALL"]["boot5"]))
+setm("pitFundNewNet", p1(FG["NEW coins"]["mean_pct"])); setm("pitFundTwoNet", p1(FG["ALL 2022+"]["mean_pct"]))
+setm("pitFundSharpe", num(FJ["portfolio"]["sharpe_after"])); setm("pitFundSharpeTwo", num(FJ["portfolio"]["sharpe22_after"]))
+SJ = J("spot_old"); SG = SJ["groups"][0]
+setm("spotN", str(SG["n"])); setm("spotCoins", str(SG["coins"])); setm("spotMean", p1(SG["mean_pct"])); setm("spotLow", p1(SG["boot5"])); setm("spotHigh", p1(SG["boot95"]))
+setm("spotRandP", num(SJ["random"]["p"], 2)); setm("spotRandMean", p1(SJ["random"]["mean"]))
+setm("spotSharpe", num(SJ["portfolio"]["sharpe"])); setm("spotHoldSharpe", num(SJ["portfolio"]["hold_sharpe"]))
 fig, ax = plt.subplots(1, 2, figsize=(6.5, 2.9), gridspec_kw=dict(width_ratios=[1.35, 1]))
 rows = [("All coins", "ALL", BLUE), ("Still trading", "ALIVE", BLUE), ("Delisted", "DEAD", ORANGE), ("Earlier coin list", "OLD coins", GRAY), ("New coins", "NEW coins", ORANGE), ("All, 2022 on", "ALL 2022+", BLUE), ("New coins, 2022 on", "NEW 2022+", ORANGE)][::-1]
 for i, (lab, g, c) in enumerate(rows):

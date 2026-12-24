@@ -46,6 +46,8 @@ Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values 
 - `D01-pit-universe` Point-in-time universe with delisted coins — **negative**: Weakened (pre-registered rule): C1 true, C2 false; survivorship bias alive minus dead not material; gate confirmed; nothing frozen, no rule changed. (decision: Nothing frozen and no rule changed; earlier per-trade gains are read as inflated by the choice of coins; the BTC gate is kept.)
 - `D02-selection-effect` Post hoc: coins of the earlier studies against new coins — **hypothesis**: Post hoc hypothesis: OLD coins beat NEW coins per trade with a bootstrap interval above zero, also from 2022 on (weak margin); delisting does not explain it; the mechanism is not tested. (decision: Kept as a hypothesis only; no freeze, no rule change.)
 - `D03-volume-weighted` Volume-weighted portfolio on the point-in-time universe — **negative**: No gain (pre-registered V1): the Sharpe of volume weights is higher but its 5th percentile of the difference is below zero; volume carries no information on the trade return (V2); the gain is concentration on the two largest coins. (decision: Nothing frozen; no weighting adopted.)
+- `D04-funding` Funding charged on the survivorship-free trades — **kept**: Holds (pre-registered F1 true, F2 not material): the mean net return stays positive with a 5th percentile above zero. The mean funding is dominated by a few extreme trades; the median and the trimmed mean are the figures to use, and both are small. The weakening of D01 (new coins about zero since 2022) is unchanged. (decision: Nothing frozen. Funding does not limit the rule on this universe.)
+- `D05-spot2018` Frozen breakout on Binance spot, 2018-01 to 2019-08 — **no information**: Inconclusive (pre-registered): fewer trades than the 200 required; the mean is positive but its interval contains zero and the perpetual result; the random-entry p-value is above the 5 percent threshold; the sign changes between 2018 and 2019; the threshold was not changed after the result. (decision: Nothing frozen. Not evidence for or against an edge.)
 
 # MAD and learning on MAD
 
@@ -2218,7 +2220,7 @@ Five verdicts, each waiting for its count. If the sizing rules are rejected, the
 
 # Survivorship-free universe
 
-All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)), and finally tests a volume-weighted portfolio on the same universe (study [4.3](#st:D03-volume-weighted)). Nothing in this chapter is frozen and no rule was changed.
+All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)), then tests a volume-weighted portfolio on the same universe (study [4.3](#st:D03-volume-weighted)), charges the funding rate on the trades of D01 (study [4.4](#st:D04-funding)), and finally applies the same rule to a period that was never used, Binance spot in 2018 and 2019 (study [4.5](#st:D05-spot2018)). Nothing in this chapter is frozen and no rule was changed.
 
 ## Point-in-time universe with delisted coins
 
@@ -2234,7 +2236,7 @@ Scripts `fetch_universe.py` (three stages: list, download, build) and `run_pit_u
 
 Status today comes from the exchange list of 24 December: of the 685 coins, 515 are alive (status trading). 170 are counted as dead: 29 are no longer in the exchange list (delisted) and 141 have status “settling”, which means a delisting is announced. Counting settling coins as dead uses information that was not known at the time of the trade (see doubts).
 
-The rule is the frozen breakout, unchanged (function `breakout_events` of `run_breakout.py`: \(k=12\), \(H=24\), volume spike filter, long only, one position per coin, fee 0.1 % per side). The universe is point in time: on the first bar of each month, a coin is eligible if it has at least 180 complete 4-hour bars before that bar (at most 6 missing) and ranks in the top 50 by mean quote volume over those bars. A trade is kept if its entry falls in a month where its coin is eligible; there are 82 such months from 2020-02. 312 coins were eligible at least once and traded. Groups: ALIVE and DEAD as above; NEW = coins never used in an earlier study (not in `data/perp4h`), OLD = the 58 traded coins of the earlier studies. Not used: funding rates, the daily 900-perpetual universe, any refit.
+The rule is the frozen breakout, unchanged (function `breakout_events` of `run_breakout.py`: \(k=12\), \(H=24\), volume spike filter, long only, one position per coin, fee 0.1 % per side). The universe is point in time: on the first bar of each month, a coin is eligible if it has at least 180 complete 4-hour bars before that bar (at most 6 missing) and ranks in the top 50 by mean quote volume over those bars. A trade is kept if its entry falls in a month where its coin is eligible; there are 82 such months from 2020-02. 312 coins were eligible at least once and traded. Groups: ALIVE and DEAD as above; NEW = coins never used in an earlier study (not in `data/perp4h`), OLD = the 58 traded coins of the earlier studies. Not used here: funding rates (charged afterwards on the same trades, study [4.4](#st:D04-funding)), the daily 900-perpetual universe, any refit.
 
 #### Pre-registered criteria.
 
@@ -2321,7 +2323,7 @@ Verdict weakened; nothing is frozen, no rule changes, the five forward freezes (
 
 #### Open.
 
-Funding is not modelled. A coin that is in a trade at delisting is not closed at a separate price (the last bar is used). Eligibility is decided monthly. The portfolio figures of the log have no result file. Why OLD and NEW differ is not answered by this study; see D02.
+Funding is not modelled in this study; study [4.4](#st:D04-funding) charges it on the same trades and the verdict holds. A coin that is in a trade at delisting is not closed at a separate price (the last bar is used). Eligibility is decided monthly. The portfolio figures of the log have no result file. Why OLD and NEW differ is not answered by this study; see D02.
 
 ## Post hoc: coins of the earlier studies against new coins
 
@@ -2388,7 +2390,7 @@ The owner asked why not weight the coins as a capitalisation index fund does, wh
 
 #### Data and protocol.
 
-Script `run_pit_volweight.py`, same trades and same point-in-time top 50 as D01, nothing refitted, fee 0.1 % per side. Market capitalisation by date is not in the data, so the weight proxy is the mean quote volume of the 180 bars before the month, the number that already ranks the coins. Three weightings: EW (equal weight; the part not invested is cash with return zero), VW (weight proportional to the volume among the eligible coins of the month, weights sum to one) and SQRT (proportional to the square root of the volume). The portfolio return of each 4-hour bar is the weighted sum of the coin returns in a trade; bars where the total weight is at most one half are dropped, which leaves 14 970 bars. Results are in `pit_volweight.json`; the portfolio returns are in `pit_volweight_series.csv` (Sharpe, 2022+ Sharpe and annual return were recomputed from it and agree with the json). Not modelled: market impact (it would favour VW, whose weight sits on the most liquid coins), funding.
+Script `run_pit_volweight.py`, same trades and same point-in-time top 50 as D01, nothing refitted, fee 0.1 % per side. Market capitalisation by date is not in the data, so the weight proxy is the mean quote volume of the 180 bars before the month, the number that already ranks the coins. Three weightings: EW (equal weight; the part not invested is cash with return zero), VW (weight proportional to the volume among the eligible coins of the month, weights sum to one) and SQRT (proportional to the square root of the volume). The portfolio return of each 4-hour bar is the weighted sum of the coin returns in a trade; bars where the total weight is at most one half are dropped, which leaves 14 970 bars. Results are in `pit_volweight.json`; the portfolio returns are in `pit_volweight_series.csv` (Sharpe, 2022+ Sharpe and annual return were recomputed from it and agree with the json). Not modelled: market impact (it would favour VW, whose weight sits on the most liquid coins) and funding (study [4.4](#st:D04-funding) charges it on the trades and on the equal-weight portfolio only, not on VW).
 
 The EW Sharpe is 0.92 here and 0.90 in D01 for the same equal-weight idea: the 0.02 difference comes from the dropped bars with total weight at most one half. The number of trades is 2 502 in D01 and 2 504 in test V2 because V2 keeps the two trades before the BTC gate warm-up.
 
@@ -2430,7 +2432,7 @@ Sharpe ratio by calendar year of entry bar (4-hour returns, annualised).
 
 #### Doubts and controls.
 
-*Is the gain an information effect?* No: V2 is null and the volume-weighted trade mean is not higher than the plain mean. VW wins because it concentrates: on average 62 % of the weight is on the two largest coins against 5 % for EW (the log reads this as mostly BTC and ETH; not verified here). It is a different, less diversified portfolio, not a better selection. *Is it stable?* VW has the higher Sharpe in 6 of 7 years (Table [58](#tab:d03years)); the exception is 2021, the best year of EW. EW is negative in 2 years, VW in 0. From 2022 the Sharpe is 1.17 for VW, 0.74 for SQRT and 0.38 for EW. The reason is *not tested*; a hypothesis only: a lower weight on noisy small-coin trades. No extra variant was run. *Survivors.* VW puts 3.7 % of its weight on coins that are dead today, EW 11.3 %: weighting by volume reduces the exposure to delisted coins. *Volume is not capitalisation* and impact and funding are not modelled; the proxy and the missing impact both favour VW.
+*Is the gain an information effect?* No: V2 is null and the volume-weighted trade mean is not higher than the plain mean. VW wins because it concentrates: on average 62 % of the weight is on the two largest coins against 5 % for EW (the log reads this as mostly BTC and ETH; not verified here). It is a different, less diversified portfolio, not a better selection. *Is it stable?* VW has the higher Sharpe in 6 of 7 years (Table [58](#tab:d03years)); the exception is 2021, the best year of EW. EW is negative in 2 years, VW in 0. From 2022 the Sharpe is 1.17 for VW, 0.74 for SQRT and 0.38 for EW. The reason is *not tested*; a hypothesis only: a lower weight on noisy small-coin trades. No extra variant was run. *Survivors.* VW puts 3.7 % of its weight on coins that are dead today, EW 11.3 %: weighting by volume reduces the exposure to delisted coins. *Volume is not capitalisation* and impact is not modelled; funding is not charged on VW (D04 does it for the trades and for EW only). The proxy and the missing impact both favour VW.
 
 #### What we got wrong.
 
@@ -2442,4 +2444,139 @@ Verdict “no gain”; nothing frozen, the five forward freezes are unchanged, n
 
 #### Open.
 
-Why the 2022+ Sharpe of VW is high; a real capitalisation weight (needs market value by date); the effect of market impact on VW; the same test with funding.
+Why the 2022+ Sharpe of VW is high; a real capitalisation weight (needs market value by date); the effect of market impact on VW; the volume-weighted test with funding (D04 charges funding on the trades and on the equal-weight portfolio only).
+
+## Funding charged on the survivorship-free trades
+
+**Verdict card.** Question: Does the perpetual funding rate, charged on every trade of the point-in-time universe of D01, remove the gain of the frozen breakout? Verdict: Holds (pre-registered verdict). Mean net return per trade after funding \(+\)1.95 % (before: \(+\)1.94 %); the 5th percentile of the week-block bootstrap is \(+\)0.69, above zero (F1 true). Mean funding paid \(-\)0.007 point, far below the 0.5 point of F2. This mean is dominated by 7 extreme trades: the median (\(+\)0.119 point) and the trimmed mean (\(+\)0.127 point) are the figures to use. Decision: Nothing frozen. Funding does not limit the rule on this universe. The weakening found in D01 (new coins about zero since 2022) is unchanged by funding.
+
+#### Question and why now.
+
+D01 and D03 left funding out. A long position in a perpetual contract pays the funding rate to the shorts at each settlement when the rate is positive, and receives it when the rate is negative. The owner asked for the funding study after D03. The question is only whether the gain of D01 survives this cost; no rule is changed.
+
+#### Data and protocol.
+
+Scripts `fetch_funding_pit.py` (download) and `run_pit_funding.py` (analysis), on the 2 502 trades of D01. Funding comes from the monthly archives of data.binance.vision, downloaded only for the (coin, month) pairs spanned by trades and not already in `data/perp4h`: 895 files asked, 886 downloaded, 7 absent (HTTP 404), 0 rate-limit errors (3 threads, pause 0.25 s; the script stops on HTTP 403, 418 or 429); these three counts are figures from the research log, no result file kept. 310 coins have funding data. 11 trades (0.4 %) have none; their funding is counted as zero. Convention, fixed in the script header: a long trade, from the open of its entry bar \(t_{in}\) to the open of its exit bar \(t_{out}\), pays rate \(\times\) notional at every settlement \(s\) with \(t_{in}<s\le t_{out}\) (positive rate: longs pay); the notional is constant (the entry price); net return = return \(-\) sum of the rates. The statistics of Table [59](#tab:d04dist) were recomputed here from `pit_funding_trades.csv` (trades with funding data, as in the script) and agree with `pit_funding.json`; so do the group means, the by-year means and the trimmed mean.
+
+#### Pre-registered criteria.
+
+Written in the header of `run_pit_funding.py` before the run; as in D01 the script and its results were committed together (commit 86689ab), so the claim rests on the header and the log, not on a commit date. F1: the mean net return of all trades after funding is above zero and its week-block bootstrap 5th percentile is above zero. F2: drag = mean funding paid per trade; material if above 0.5 point. Verdict: “holds” if F1 and F2 is not material, “weakened” if F1 and F2 is material, “fails” if F1 is false. Reported and not criteria: groups after funding, funding per trade (mean, median, 5th and 95th percentile), the same 24-bar funding on all eligible bars, by year, portfolio Sharpe with and without funding. *Added after seeing the heavy tail, not criteria:* the median and the trimmed mean (limits 1 % and 99 %), and the sensitivity with a notional that follows the price (funding of each bar scaled by the open of that bar over the entry open). The pre-registered verdict uses the constant-notional mean.
+
+#### Results.
+
+F1: the mean net return is \(+\)1.95 % per trade (\(+\)1.94 % before funding) with 5th percentile \(+\)0.69; it is true. A recomputation here with the same design but other random draws (20 000 draws, seed 20261226) gives \(+\)0.73: the same conclusion. F2: the mean funding is \(-\)0.007 point, so not material. The mean is negative, that is, longs received funding on average, but this is not what the typical trade does: 82 % of the trades pay funding and the median trade pays \(+\)0.119 point, about one 16th of the mean gain. The trimmed mean is \(+\)0.127 point; the same 24 bars of funding on all eligible bars (not only on trade bars) give \(+\)0.049 point. Verdict: “holds”.
+
+<div id="tab:d04dist">
+
+| Statistic                                                                                              |    Constant notional | Price-following notional |
+| :----------------------------------------------------------------------------------------------------- | -------------------: | -----------------------: |
+| <span id="tab:d04dist" label="tab:d04dist">\[tab:d04dist\]</span> Mean funding paid per trade (points) |           \(-\)0.007 |               \(-\)0.133 |
+| Median                                                                                                 |           \(+\)0.119 |               \(+\)0.117 |
+| 5th and 95th percentile                                                                                | \(-\)0.67, \(+\)1.17 |     \(-\)0.66, \(+\)1.23 |
+| 1st and 99th percentile                                                                                | \(-\)7.49, \(+\)2.28 |     \(-\)7.78, \(+\)2.49 |
+| Share of trades that pay funding                                                                       |                 82 % |                     82 % |
+| Mean net return after funding (%)                                                                      |            \(+\)1.95 |                \(+\)2.08 |
+| Week-block 5th percentile of the net mean (%)                                                          |            \(+\)0.69 |                \(+\)0.74 |
+
+Funding paid per trade, in points (a positive number is a cost). Left: constant notional (pre-registered). Right: notional following the price (added after seeing the tail).
+
+</div>
+
+Table [60](#tab:d04groups) shows the groups. Funding changes the means little in the first five rows. The largest changes are for the entries from 2022 (last two rows), where funding was negative on average: \(+\)1.16 % after funding for all coins, \(-\)0.40 % for new coins. New coins stay at \(+\)0.17 % (5th percentile \(-\)1.67) and old coins at \(+\)3.17 %; dead coins at \(+\)0.81 % with 5th percentile \(-\)1.37, still below zero. Portfolio: the equal-weight Sharpe ratio is 0.90 before and 0.90 after funding (from 2022: 0.38 before, 0.49 after), annual return 13 % and maximum drawdown \(-\)18 % after funding (json values, not recomputed here).
+
+<div id="tab:d04groups">
+
+| Group                                                                       | Trades |    Before |     After | Funding paid | 5th pct after |
+| :-------------------------------------------------------------------------- | -----: | --------: | --------: | -----------: | ------------: |
+| <span id="tab:d04groups" label="tab:d04groups">\[tab:d04groups\]</span> ALL |  2 502 | \(+\)1.94 | \(+\)1.95 |   \(-\)0.007 |     \(+\)0.69 |
+| ALIVE                                                                       |  2 227 | \(+\)2.07 | \(+\)2.09 |   \(-\)0.017 |     \(+\)0.74 |
+| DEAD                                                                        |    275 | \(+\)0.89 | \(+\)0.81 |   \(+\)0.074 |     \(-\)1.37 |
+| NEW coins                                                                   |  1 017 | \(+\)0.06 | \(+\)0.17 |   \(-\)0.108 |     \(-\)1.67 |
+| OLD coins                                                                   |  1 485 | \(+\)3.23 | \(+\)3.17 |   \(+\)0.063 |     \(+\)2.00 |
+| ALL 2022+                                                                   |  1 820 | \(+\)0.95 | \(+\)1.16 |   \(-\)0.208 |     \(-\)0.33 |
+| NEW 2022+                                                                   |    726 | \(-\)0.79 | \(-\)0.40 |   \(-\)0.398 |     \(-\)2.73 |
+
+Groups before and after funding (net return per trade, %; funding in points). The last column is the week-block 5th percentile of the mean after funding.
+
+</div>
+
+<div id="tab:d04years">
+
+| Year                                                                      | Trades |    Before |     After | Funding paid | Funding without extremes |
+| :------------------------------------------------------------------------ | -----: | --------: | --------: | -----------: | -----------------------: |
+| <span id="tab:d04years" label="tab:d04years">\[tab:d04years\]</span> 2020 |    277 | \(+\)2.72 | \(+\)2.40 |   \(+\)0.315 |               \(+\)0.315 |
+| 2021                                                                      |    405 | \(+\)5.88 | \(+\)5.20 |   \(+\)0.678 |               \(+\)0.678 |
+| 2022                                                                      |    296 | \(-\)1.55 | \(-\)1.48 |   \(-\)0.065 |               \(-\)0.065 |
+| 2023                                                                      |    521 | \(+\)1.94 | \(+\)2.06 |   \(-\)0.119 |               \(-\)0.078 |
+| 2024                                                                      |    389 | \(+\)1.96 | \(+\)1.75 |   \(+\)0.210 |               \(+\)0.210 |
+| 2025                                                                      |    302 | \(+\)2.87 | \(+\)3.40 |   \(-\)0.535 |               \(-\)0.258 |
+| 2026                                                                      |    312 | \(-\)1.45 | \(-\)0.75 |   \(-\)0.699 |               \(-\)0.421 |
+
+By calendar year of entry, before and after funding (%). The last column is the mean funding paid without the trades below \(-\)20 % (points).
+
+</div>
+
+#### Doubts and controls.
+
+*The heavy tail.* In 7 trades the funding is below \(-\)20 % (from \(-\)41 % to \(-\)21 %): LAB, MYX, ENSO, AIA, PIPPIN, TRB, ORCA, on coins that crashed or were squeezed. The log names the first five (LAB, MYX, ENSO, AIA, PIPPIN); the trade file shows two more (TRB, ORCA). Of the 7, 6 are from 2025 or later. Together they lower the mean funding by \(-\)0.078 point; without them the mean is \(+\)0.071 point. With a constant notional these figures are wrong for such trades (the position value moves much more than the entry value), hence the median and trimmed mean. *Is the price-following sensitivity better?* It is a sensitivity added after seeing the tail, and it is itself driven by one trade: the 2025-09-07 trade on MYX had a return of \(+\)963 %, so its funding on a price-following notional is \(-\)393 % (\(-\)39 % with constant notional). Without it, the mean funding of the sensitivity is \(+\)0.025 point instead of \(-\)0.13. The same trade is the largest gross return of the file; the constant-notional net mean without it is \(+\)1.55 %. We did not study the effect of this trade on D01 itself. *Is the 2022+ improvement a gain?* The 2022+ Sharpe rises from 0.38 to 0.49 because funding was negative on average in 2025 and 2026 (\(-\)0.53 and \(-\)0.70 point; \(-\)0.26 and \(-\)0.42 without the extreme trades), so longs received it. This depends on the market regime of these two years; it is not an edge, and in 4 of 7 years the net mean is higher after funding than before. We do not count it as a gain. *Other limits.* Constant notional; 11 trades without funding data, counted as zero; for delisted coins the funding is available only up to the last archive month; settling coins are counted as dead (as in D01); volume is used only to rank the coins.
+
+#### What we got wrong.
+
+The first reading in the log, “longs receive on average”, is true of the mean only because of a few trades; the typical trade pays. We also listed five extreme trades from the log where the file shows 7. Neither point changes the verdict, because the median and the trimmed mean are also far below the 0.5 point of F2.
+
+#### Decision.
+
+Verdict “holds”; nothing frozen, the five forward freezes are unchanged. Funding is not what limits the rule on this universe. Files: `results/pit_funding.json`, `results/pit_funding_trades.csv`.
+
+#### Open.
+
+A notional that follows the marked value of the position bar by bar (the sensitivity is only an approximation); funding of delisted coins after the last archive month; funding charged on the volume-weighted portfolio of D03; whether the negative funding of 2025 and 2026 persists.
+
+## Frozen breakout on Binance spot, 2018-01 to 2019-08
+
+**Verdict card.** Question: Does the frozen breakout rule, applied unchanged to a period that no earlier test used (Binance spot, January 2018 to August 2019), show the same gain? Verdict: No information (pre-registered verdict “inconclusive”): 197 trades, fewer than the 200 required (criterion N). Mean net return \(+\)0.50 % per trade, 90 % interval \[\(-\)3.14, \(+\)3.71\]; it contains zero and also the perpetual mean of D01 (\(+\)1.94 %). Random entries: mean \(-\)0.51 %, \(p=0.12\) against the threshold 5 %. S1, S2 and S3 are all false. Decision: Nothing frozen. The threshold of 200 trades was not changed after the result. The sample cannot separate the rule from zero, and this is not evidence for or against an edge.
+
+#### Question and why now.
+
+All earlier tests start in 2019-09 or later and use perpetual contracts, and waiting for forward trades is slow. A period that was never used gives a test that needs no waiting. The period, 2018 and the first eight months of 2019, is mostly a falling market, which is a hard case for a long-only rule.
+
+#### Data and protocol.
+
+Scripts `fetch_spot_old.py` (download) and `run_spot_old.py` (analysis). Data: 4-hour bars of the USDT spot pairs of data.binance.vision. The manifest lists 502 monthly files up to 2019-08, on 66 symbols (4.5 MB; the file count agrees with the `zips` folder); 48 of them have more than 300 bars and are used. From the research log (no result file kept): 723 USDT pairs listed among 3 788 spot symbols, 0 rate-limit errors with 3 threads and a pause of 0.25 s, about 10 minutes for the listing and 3 for the download. The rule is the frozen breakout (`breakout_events`, unchanged), long only, fee 0.1 % per side, one position per coin. The universe is point in time as in D01 but smaller: on the first bar of each month, a coin is eligible if 180 bars before it contain at least 174 non-missing bars and it ranks in the top 20 by mean quote volume; months with fewer than 20 eligible coins use all of them. Measured: the number of eligible coins per month is 0 at the lowest, 18 in the median and 20 at the highest, and 5 in the first month (statistics recomputed here from the pickles; they agree with the json). Trades: 197 on 27 coins. Spot differs from the perpetuals: there is no funding, the volume is thinner, and the numbers are not strictly comparable.
+
+#### Pre-registered criteria.
+
+Written in the header of `run_spot_old.py` before any result; as in D01 the script and its results were committed together (commit 9603ea4), so the claim rests on the header and the log. N: at least 200 trades, otherwise the verdict is “inconclusive”. S1: mean net per trade above zero and week-block bootstrap 5th percentile above zero. S2: random-entry control (for each coin, the same number of trades drawn among its eligible bars, 24-bar hold, same fee, 2 000 draws pooled): observed mean above the 95th percentile, that is \(p\) below 5 %; it removes the drift of a falling market. S3: the frozen BTC gate, kept minus blocked, week-block 5th percentile above zero. Verdict: “confirmed” if S1 and S2, “weakened” if one of them, “not confirmed” otherwise, “inconclusive” if N fails. S3 is reported in all cases. Reported and not criteria: half-years, eligible coins per month, equal-weight portfolio against hold, share of the three busiest coins.
+
+#### Results.
+
+N fails: 197 trades, 3 short of 200. The mean is \(+\)0.50 % per trade (win rate 46 %), the interval \[\(-\)3.14, \(+\)3.71\] is wide; a recomputation here with 20 000 draws and seed 20261226 gives \[\(-\)3.05, \(+\)3.58\]. S1 is false because the 5th percentile is below zero. S2: random entries on the same coins and counts have mean \(-\)0.51 % and 95th percentile \(+\)0.92 %; the observed mean is \(+\)1.0 point above their mean but not above the 95th percentile (\(p=0.12\), threshold 5 %; own recomputation: mean \(-\)0.50 %, \(p=0.12\)). S3: trades kept by the BTC gate have mean \(+\)1.23 % (128 trades), blocked trades \(-\)0.86 % (69); the difference has 5th percentile \(-\)5.44 and 95th \(+\)10.30, \(p=0.32\) (recomputed: \(p=0.32\)). The direction is the same as in D01, but the sample does not separate it from zero. Portfolio (equal weight over the eligible coins, the part not invested earns zero): Sharpe 0.21, maximum drawdown \(-\)21 %, total \(+\)3.5 %, against \(-\)0.32, \(-\)91 % and \(-\)73 % for holding the eligible coins; recomputed here from the trades and bars, agreement with the json to \(10^{-9}\).
+
+<div id="tab:d05periods">
+
+| Period                                                                         | Trades | Coins |      Mean | Win rate |           5th percentile |
+| :----------------------------------------------------------------------------- | -----: | ----: | --------: | -------: | -----------------------: |
+| <span id="tab:d05periods" label="tab:d05periods">\[tab:d05periods\]</span> ALL |    197 |    27 | \(+\)0.50 |     46 % |                \(-\)3.14 |
+| 2018 H1                                                                        |     22 |     6 | \(-\)0.41 |     36 % | not computed (22 trades) |
+| 2018 H2                                                                        |     52 |    18 | \(-\)2.46 |     38 % |               \(-\)12.38 |
+| 2019 Jan-Aug                                                                   |    123 |    26 | \(+\)1.91 |     50 % |                \(-\)2.37 |
+
+Trades by period of entry (net return per trade in %; last column: week-block 5th percentile of the mean).
+
+</div>
+
+#### Doubts and controls.
+
+*Is the sign stable?* No. The mean is \(-\)0.41 % in the first half of 2018 (22 trades on 6 coins), \(-\)2.46 % in the second half (52 trades, 5th percentile \(-\)12.4) and \(+\)1.91 % from January to August 2019 (123 trades, 5th percentile \(-\)2.4). The positive total is carried by 2019, which holds 62 % of the trades. We have no test that explains the change; it may be a market regime, and it may be noise. *Is the portfolio result evidence of an edge?* No. The portfolio is mostly in cash, so it loses less than the hold of falling coins (\(-\)73 %); the rule did not lose money while holding did, which is expected of a rule that is mostly out of the market. The random-entry control, which is the fair comparison, does not give \(p\) below the threshold. *Compared with the perpetuals.* The perpetual mean of D01 (\(+\)1.94 %) is inside the interval, so the result does not contradict it; neither does it support it. *Concentration.* The three busiest coins carry 22 % of the trades (ETH 16, BNB 15, LTC 13). *Survivors.* Only pairs that the archive keeps are available. Of the 48 pairs used, 2 end before 2019-08: BCC (last bar 2018-11-20), BCHSV (last bar 2019-04-22); why they end is not examined here. Whether coins that disappeared in 2018 are all present is unknown, so some survivorship bias may remain. *Spot is not perpetual.* No funding, different volume and different data source; D04 does not apply.
+
+#### What we got wrong.
+
+The log caveat reads “universe of 6 to 20 coins”. The measured number of eligible coins is 5 in the first month and 0 in month 2018-07: in the 180 bars before that month no coin has more than 171 non-missing bars, below the 174 required, so the month is empty and has no trade. This follows from the pre-registered rule applied to gaps in the archive and we found it after the run; the rule was not changed. It reduces the sample slightly and does not change the verdict, because N already fails.
+
+#### Decision.
+
+Verdict “inconclusive” (no information); nothing frozen, the five forward freezes are unchanged. Files: `results/spot_old.json`, `results/spot_old_trades.csv`; `data/spot_old` is not committed.
+
+#### Open.
+
+The bars of 2017-08 to 2017-12, which the archive holds but the criteria exclude (the test starts in 2018-01); a check of whether the coins missing from the archive were delisted in 2018; whether the change of sign between 2018 and 2019 has a cause.

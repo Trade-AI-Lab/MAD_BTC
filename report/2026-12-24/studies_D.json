@@ -18,7 +18,7 @@
   "verdict": "negative",
   "verdict_line": "Weakened (pre-registered rule): C1 true, C2 false; survivorship bias alive minus dead not material; gate confirmed; nothing frozen, no rule changed.",
   "decision": "Nothing frozen and no rule changed; earlier per-trade gains are read as inflated by the choice of coins; the BTC gate is kept.",
-  "open": "Funding not modelled; settling coins counted as dead with hindsight; wash volume in the ranking not modelled; a coin in a trade at delisting uses the last bar; the reason for the OLD against NEW gap is not answered (see D02)."
+  "open": "Funding is charged afterwards in D04; settling coins counted as dead with hindsight; wash volume in the ranking not modelled; a coin in a trade at delisting uses the last bar; the reason for the OLD against NEW gap is not answered (see D02)."
  },
  {
   "id": "D02-selection-effect",
@@ -59,6 +59,48 @@
   "verdict": "negative",
   "verdict_line": "No gain (pre-registered V1): the Sharpe of volume weights is higher but its 5th percentile of the difference is below zero; volume carries no information on the trade return (V2); the gain is concentration on the two largest coins.",
   "decision": "Nothing frozen; no weighting adopted.",
-  "open": "Why the Sharpe of volume weights is high from 2022 is not tested; real capitalisation weights, market impact and funding are not modelled."
+  "open": "Why the Sharpe of volume weights is high from 2022 is not tested; real capitalisation weights and market impact are not modelled; funding is charged in D04 on the trades and on the equal-weight portfolio, not on the volume weights."
+ },
+ {
+  "id": "D04-funding",
+  "title": "Funding charged on the survivorship-free trades",
+  "date": "2026-12-24",
+  "question": "Does the perpetual funding rate, charged on every trade of the point-in-time universe of D01, remove the gain of the frozen breakout?",
+  "data": "The trades of D01; monthly funding archives of data.binance.vision for the coin-month pairs spanned by the trades and not already stored; trades without funding data counted as zero; constant notional; a long pays rate times notional at each settlement between entry and exit.",
+  "criteria": "F1: mean net return after funding above zero and week-block bootstrap 5th percentile above zero. F2: mean funding paid per trade, material above half a point. Verdict holds if F1 and F2 not material, weakened if F1 and F2 material, fails if F1 false. The median, the trimmed mean and the sensitivity with a notional that follows the price were added after seeing the heavy tail and are not criteria; the verdict uses the constant-notional mean.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "fetch_funding_pit.py",
+   "run_pit_funding.py"
+  ],
+  "result_files": [
+   "pit_funding.json",
+   "pit_funding_trades.csv"
+  ],
+  "verdict": "kept",
+  "verdict_line": "Holds (pre-registered F1 true, F2 not material): the mean net return stays positive with a 5th percentile above zero. The mean funding is dominated by a few extreme trades; the median and the trimmed mean are the figures to use, and both are small. The weakening of D01 (new coins about zero since 2022) is unchanged.",
+  "decision": "Nothing frozen. Funding does not limit the rule on this universe.",
+  "open": "Notional that follows the marked value of the position; funding of delisted coins after the last archive month; funding on the volume-weighted portfolio; whether the negative funding of 2025 and 2026 persists."
+ },
+ {
+  "id": "D05-spot2018",
+  "title": "Frozen breakout on Binance spot, 2018-01 to 2019-08",
+  "date": "2026-12-24",
+  "question": "Does the frozen breakout rule, applied unchanged to a period that no earlier test used (Binance spot, January 2018 to August 2019), show the same gain?",
+  "data": "Binance spot USDT pairs, 4-hour bars from data.binance.vision, monthly files up to 2019-08 (the pairs listed before September 2019); point-in-time top 20 by quote volume, smaller universe than D01; fee of one tenth of a percent per side; frozen rule unchanged, nothing refitted; spot has no funding and thinner volume.",
+  "criteria": "N: at least 200 trades, otherwise inconclusive. S1: mean net per trade above zero with week-block 5th percentile above zero. S2: random-entry control on the same coins and counts, observed mean above the 95th percentile (p below 5 percent). S3: frozen BTC gate, kept minus blocked, 5th percentile above zero. Verdict confirmed if S1 and S2, weakened if one of them, not confirmed otherwise, inconclusive if N fails; S3 reported in all cases.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "fetch_spot_old.py",
+   "run_spot_old.py"
+  ],
+  "result_files": [
+   "spot_old.json",
+   "spot_old_trades.csv"
+  ],
+  "verdict": "no information",
+  "verdict_line": "Inconclusive (pre-registered): fewer trades than the 200 required; the mean is positive but its interval contains zero and the perpetual result; the random-entry p-value is above the 5 percent threshold; the sign changes between 2018 and 2019; the threshold was not changed after the result.",
+  "decision": "Nothing frozen. Not evidence for or against an edge.",
+  "open": "The bars of 2017 (excluded by the criteria); whether coins missing from the archive were delisted in 2018; whether the change of sign between 2018 and 2019 has a cause; one month (2018-07) has no eligible coin because of gaps in the archive."
  }
 ]

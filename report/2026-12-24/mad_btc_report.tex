@@ -185,9 +185,11 @@ Until now the coins were those that still trade today, and 8 of them were picked
   \item \textbf{The new coins do not confirm it.} \pitNewN{} trades on \pitNewCoins{} coins never used before: \pitNewMean{}, 5th percentile \pitNewLow{} (C2 not met); \pitNewTwoMean{} from 2022.
   \item \textbf{The gain sits on the earlier list.} \pitOldMean{} on those coins, \pitOldNew{} points above the new ones. This comparison was made after the result and is a hypothesis: choosing the coin list weighed more than delistings.
   \item \textbf{Weighting by volume does not help reliably.} Weights proportional to volume, as a capitalisation-weighted fund (market capitalisation is not in the data), give Sharpe \pitVwSharpe{} against \pitEwSharpe{} for equal weights; the difference \pitVwDiff{} has a 90\,\% interval \pitVwDiffLow{} to \pitVwDiffHigh{}, so the pre-registered test fails. Volume does not predict the return of a trade (rank correlation \pitRho{}, $p=\pitRhoP$). The weights put \pitVwTop{} on the two largest coins, against \pitEwTop{} with equal weights: the portfolio becomes mostly the Bitcoin and Ethereum rule.
+  \item \textbf{Funding does not change it.} Charging the real funding of each perpetual at each settlement while a trade is open costs \pitFundMean{} point per trade on average (the median is \pitFundMedian{}; positive for \pitFundPos{} of the trades). Net gain per trade \pitFundNet{} (5th percentile \pitFundLow{}), portfolio Sharpe \pitFundSharpe{} (\pitFundSharpeTwo{} from 2022), new coins \pitFundNewNet{}: pre-registered verdict \emph{holds}. The mean is pulled down by a few crashing coins where funding was charged on a fixed amount; \pitFundMissing{} trades have no funding data and count as zero.
+  \item \textbf{A period never used is inconclusive.} Spot data from January 2018 to August 2019, before the perpetuals studied here: \spotN{} trades on \spotCoins{} coins, \spotMean{} per trade, 90\,\% interval \spotLow{} to \spotHigh{}; random entries on the same bars give \spotRandMean{} ($p=\spotRandP$). Portfolio Sharpe \spotSharpe{} against \spotHoldSharpe{} for holding. The pre-registered minimum was 200 trades and only 197 occurred (few spot files exist before September 2019), so the verdict is \emph{inconclusive}; the threshold was not changed.
   \item \textbf{The BTC gate holds.} Kept trades \pitGateKept{}, vetoed \pitGateBlocked{} ($p=\pitGateP$).
 \end{itemize}
-\textbf{Conclusion:} verdict \emph{weakened} as written in advance. Nothing was frozen, no rule changed. The rule has a positive mean in a liquid universe free of survivorship bias, but the gain per trade is \pitOldMean{} on the earlier coin list and \pitNewMean{} on coins never used before. Funding is not modelled here and a coin being delisted counts as dead.
+\textbf{Conclusion:} verdict \emph{weakened} as written in advance. Nothing was frozen, no rule changed. The rule has a positive mean in a liquid universe free of survivorship bias, but the gain per trade is \pitOldMean{} on the earlier coin list and \pitNewMean{} on coins never used before. A coin being delisted counts as dead.
 \end{analyse}
 
 %==========================================================================
@@ -275,16 +277,16 @@ The breakout rule survives the controls that can be run on past data: a control 
   \item \textbf{Walk-forward choice keeps the edge on 12 variants,} Sharpe \wfoTwelveSharpe{}, but on 96 it falls to \wfoNinetySixSharpe{} (the number counts the settings tried each year).
   \item \textbf{50 unseen coins confirm it.} Sharpe \ndFrozenSharpe{}; the funding of perpetuals does not remove it.
   \item \textbf{The BTC 50-day gate is a hypothesis.} Sharpe \ndFrozenSharpe{} to \ndFrozenGate{} on 50 coins when the gate is fixed in advance, but \ndFrozenChosen{} when it is chosen each year.
-  \item \textbf{Without survivorship bias the edge weakens.} Point-in-time top 50 by volume: \pitAllMean{} per trade, but \pitNewMean{} on coins never used before; delisted coins explain little (\pitBias{} points). Weighting by volume gives no reliable gain.
+  \item \textbf{Without survivorship bias the edge weakens.} Point-in-time top 50 by volume: \pitAllMean{} per trade, but \pitNewMean{} on coins never used before; delisted coins explain little (\pitBias{} points). Weighting by volume gives no reliable gain; funding changes nothing; a test on 2018 to 2019 spot data is inconclusive.
   \item \textbf{Sizing helps in sample only.} Sharpe \volSharpeEqual{} to \volSharpeBoth{}, new inputs and the open-interest tilt add nothing out of sample.
   \item \textbf{Costs limit the size.} Sharpe \exHundredKLow--\exHundredKHigh{} with orders of \$100\,000 per coin, \exTenMLow--\exTenMHigh{} with orders of \$10 million.
   \item \textbf{Nothing is proven forward.} \forwardNow{} forward trades are scored; the first verdict needs \forwardGateNeeded{} (gate) and \forwardNeeded{} (sizing).
 \end{enumerate}
 \end{retenir}
 
-\paragraph{Limits.} Results come from a period when crypto mostly rose, on coins that still trade today, except in Section~\ref{sec:pit}, where the coin list is rebuilt for each date but ranked by volume and without funding. Many variants and tests were tried in the whole project and their exact number is not tracked, so the best result is optimistic even after deflation. Funding is charged only in one test, and idle cash earns nothing. Sortino, Calmar and Omega ratios were not computed; the drawdowns above are the risk measure. Impact is modelled, not measured.
+\paragraph{Limits.} Results come from a period when crypto mostly rose, on coins that still trade today, except in Section~\ref{sec:pit}, where the coin list is rebuilt for each date but ranked by volume. Many variants and tests were tried in the whole project and their exact number is not tracked, so the best result is optimistic even after deflation. Funding is charged in two tests only, and idle cash earns nothing. Sortino, Calmar and Omega ratios were not computed; the drawdowns above are the risk measure. Impact is modelled, not measured.
 
-\paragraph{Next.} Wait for the forward scores; stop adding tests on the same trades. The list of coins as it stood on each date is now tested (Section~\ref{sec:pit}); a more reliable test needs a longer history of liquid coins.
+\paragraph{Next.} Wait for the forward scores; stop adding tests on the same trades. The list of coins as it stood on each date is now tested (Section~\ref{sec:pit}); the 2018 to 2019 test was too small to decide (Section~\ref{sec:pit}); a more reliable test needs a longer history of liquid coins.
 
 %==========================================================================
 \begin{thebibliography}{9}
@@ -448,18 +450,18 @@ Class & Signal & Return/yr & Sharpe & Sharpe 0.1 & DD & $p_{\text{mean}}$ & $p_{
   \item The reduction of drawdown by MAD comes from lower exposure, not from timing.
   \item A headline cell of the $dz$ rule was not replicated.
   \item 7 of the 8 original coins still trade today (survivorship); the sample is bull-heavy.
-  \item Costs are 0.1\,\% per side; funding is charged in one test only; idle cash earns nothing.
+  \item Costs are 0.1\,\% per side; funding is charged in two tests only; idle cash earns nothing.
   \item The number of trials of the whole project is not tracked exactly; deflated Sharpe ratios use the grid size.
   \item Data downloaded at different dates differ slightly (SOL, XRP and LINK before 2026 were rebuilt from 1-hour bars).
 \end{itemize}
 
 \subsection{Reproduce}\label{sec:repro}
-Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}; the survivorship-free universe: \code{fetch\_universe.py} (stages list, download, build) then \code{run\_pit\_universe.py} and \code{run\_pit\_volweight.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
+Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}; the survivorship-free universe: \code{fetch\_universe.py} (stages list, download, build) then \code{run\_pit\_universe.py}, \code{run\_pit\_volweight.py}, \code{fetch\_funding\_pit.py}, \code{run\_pit\_funding.py}, \code{fetch\_spot\_old.py} and \code{run\_spot\_old.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
 
 \section{State on 24 December 2026}
 \begin{itemize}
   \item Forward trades scored: breakout \forwardBreakoutNow{} of 100 (frozen \breakoutFreezeStamp{}); gate \forwardNow{} of \forwardGateNeeded{} (frozen \gateFreezeStamp{}); three sizing rules \forwardNow{} of \forwardNeeded{} each (frozen \freezeStamp{}).
-  \item The survivorship-free universe (Section~\ref{sec:pit}) was run once on data to \pitDataEnd{}; nothing was frozen from it.
+  \item The survivorship-free universe (Section~\ref{sec:pit}) was run once on data to \pitDataEnd{}, and the funding and 2018 to 2019 tests once each; nothing was frozen from them.
   \item No rule or test script was changed after its freeze.
   \item Next dates: update the forward scores with the four \code{frozen\_*} scripts when new 4-hour bars exist; a verdict is written only at the trade counts above.
 \end{itemize}
