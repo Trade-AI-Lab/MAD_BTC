@@ -19,7 +19,7 @@
   "rebalance": "first bar of each month",
   "excluded": "TRADIFI_PERPETUAL, stablecoin and metal underlyings",
   "data": "data/perp_pit_live (fetch_pit_live.py)",
-  "delisting": "coin ended if last bar < universe last bar - 2 days; its open trade is scored at the last close"
+  "delisting": "coin ended if not TRADING in the latest exchangeInfo and last bar < universe last bar - 2 days; its open trade is scored at the last close; SETTLING coins keep flat bars at the last traded price"
  },
  "scoring": {
   "window": "entries at or after freeze_ts",
@@ -27,14 +27,14 @@
   "p_random": "same count of random entries per coin, same window, eligible months, 1000 draws"
  },
  "freeze_ts": "2026-12-24 16:00:00",
- "frozen_at": "2026-12-24T17:08:19",
- "git_commit": "1475d36",
+ "frozen_at": "2026-12-24T17:57:12",
+ "git_commit": "69905f9",
  "code_sha": {
   "run_breakout.py": "1bbded4e364e295d",
   "core.py": "8ffa633aee0fe1d3",
   "run_meta.py": "e5c8f24dbe7730eb",
-  "fetch_pit_live.py": "29d1d97b5659d132",
-  "frozen_pit.py": "f854e9b20056a4c8"
+  "fetch_pit_live.py": "b4260cc9b14603f3",
+  "frozen_pit.py": "d1f1851c9d75b6b3"
  },
  "baselines": {
   "pit_study_2020-02_to_2026-11": {

@@ -9,8 +9,13 @@ RULE (unchanged): run_breakout.breakout_events(k=12, H=24, zb > 2.0 first cross,
 UNIVERSE (as run_pit_universe.py): at the first bar of each month a coin is eligible if it has >= 174 non-missing 4h bars among the 180 before that bar and ranks in the
 top 50 by mean quote volume of those bars. Excluded: TRADIFI_PERPETUAL contracts, stablecoin and metal underlyings. A trade counts if its entry bar is in a month
 where its coin is eligible. Data: data/perp_pit_live (fetch_pit_live.py: archive history + public klines), delisted coins included.
-DELISTING (written before the freeze): a coin whose last bar is more than 2 days before the last bar of the universe has ended. Its trade still open at the end is
-scored at the last close (close[-1] / open[entry] with the two fees), so a delisting cannot hide a loss. Open trades of coins still trading are pending, not scored.
+DELISTING (written before the freeze): Binance has two cases. (a) The coin stays in exchangeInfo as SETTLING: the archive and the endpoint go on with flat, zero-volume
+bars at the last traded price, so a trade open at the delisting exits at that price, as in the study. (b) The coin leaves exchangeInfo: its bars stop
+(fetch_pit_live.py takes its last days from the daily archive). A coin has ended if it is not TRADING in the latest exchangeInfo and its last bar is more than 2 days
+before the last bar of the universe; its trade still open at the end is scored at the last close (close[-1] / open[entry] with the two fees), so a delisting cannot
+hide a loss. A TRADING coin whose download failed is not ended: its open trade stays pending. Open trades of coins still trading are pending, not scored.
+Refrozen 2026-12-24 (same freeze_ts 16:00 UTC, 0 forward trades, no forward bar seen): first freeze marked a coin as ended from stale data only, and the fetch lost
+the last days of coins that leave exchangeInfo between two runs.
 SCORING: entries at or after freeze_ts only.
   mean_net, win rate, coins; week-block bootstrap (2 000 draws) 5th percentile of the mean;
   p_random: same number of random entries per coin, drawn among that coin's bars of the same window in eligible months whose exit exists (1 000 draws);
@@ -40,7 +45,8 @@ for f in sorted(glob.glob(f"{LIVE}/perp-*-4h.pkl")):
     if s in bad: continue
     d = pd.read_pickle(f).sort_values("open_date").drop_duplicates("timestamp_open").reset_index(drop=True); DATA[s] = d; core._dfs["P_" + s] = d
 END = max(d.open_date.max() for d in DATA.values())
-ENDED = {s for s, d in DATA.items() if d.open_date.max() < END - pd.Timedelta(days=ENDED_DAYS)}
+TRADING = set(pd.read_csv(f"{LIVE}/exchange_info.csv").query("status == 'TRADING'").symbol)
+ENDED = {s for s, d in DATA.items() if s not in TRADING and d.open_date.max() < END - pd.Timedelta(days=ENDED_DAYS)}
 MONTHS = pd.period_range("2020-02", END.to_period("M"), freq="M")
 
 
@@ -143,7 +149,7 @@ if __name__ == "__main__":
         spec = dict(rule=dict(k=K, H=H, zb=ZB, vol_spike=VOLSPIKE, vol_window=50, sigma_window=100, fee_per_side=FEE, side="long", overlap="none per coin", funding="not charged"),
                     universe=dict(topn=TOPN, window_bars=NB, max_missing=MISS, rank="mean quote volume", rebalance="first bar of each month",
                                   excluded="TRADIFI_PERPETUAL, stablecoin and metal underlyings", data="data/perp_pit_live (fetch_pit_live.py)",
-                                  delisting=f"coin ended if last bar < universe last bar - {ENDED_DAYS} days; its open trade is scored at the last close"),
+                                  delisting=f"coin ended if not TRADING in the latest exchangeInfo and last bar < universe last bar - {ENDED_DAYS} days; its open trade is scored at the last close; SETTLING coins keep flat bars at the last traded price"),
                     scoring=dict(window="entries at or after freeze_ts", bootstrap="week blocks, 2000 draws, 5th percentile",
                                  p_random="same count of random entries per coin, same window, eligible months, 1000 draws"),
                     freeze_ts=str(fz), frozen_at=datetime.datetime.now().isoformat(timespec="seconds"),
