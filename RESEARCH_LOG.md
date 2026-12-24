@@ -1141,3 +1141,14 @@ Written before any computation or download; the criteria are in the script heade
 - **Idea 04, short breakdown** (`run_short_breakdown.py`): exact mirror of the frozen rule (zb first below -2, volume spike 1.5, short 24 bars, 0.1 %/side), point-in-time top 50 perps 2020-02 to 2026-11, funding received by the short (missing months downloaded by a new `fetch_funding_short.py`, polite). Criteria: S1 mean net after funding > 0 with week-block 5th pct > 0 and >= 500 trades; S2 random short entries p < 0.05; S3 NEW coins mean > 0 with 5th pct > 0. Verdict confirmed (S1, S2, S3) / weakened (S1, S2) / not confirmed.
 
 Also committed at the user's request: `results/frozen_breakout_history.csv` (forward updates 2026-11-16 to 2026-12-24; first forward trade, -2.71 %).
+
+## 2026-12-25 - Result: power of the forward tests (idea 08)
+
+`run_forward_power.py`, `results/forward_power.json` (pre-registered header unchanged; one run, 2 s). Implementation note: adding D shifts the sample mean and every bootstrap mean by exactly D, so one set of 1 000 samples per n gives all D with common random numbers.
+
+- Dispersion: trade sd 26.9 points (heavy tails), 327 weeks; sd of the sample mean 3.77 pt at n=100, 2.69 at 200, 1.87 at 400, 1.34 at 800 (agrees with the history: interval [+0.71, +3.26] at n=2 502 gives about 0.78 pt, scaled to n=200 about 2.75).
+- P(accept) at n=200: D=0 0.036, D=1 0.076, D=1.94 (ALL point-in-time) 0.144, D=3.2 (OLD list) 0.31. At n=100 (8-coin test): D=1.94 0.091.
+- MDE80: none below 5 points at n=100 and n=200; 4.4 at n=400; 3.2 at n=800. Months needed at 31.4 trades/month (point-in-time): 6.4 for 200, 25 for 800.
+- P2 false (false accepts 3.6 % at D=0, the bootstrap rule is not lenient). P3 true: every report of the frozen_pit verdict at n=200 must say that a non-accept does not exclude an edge of 1 point, nor even the historical +1.94 (power 0.14). P4 triggered (MDE80(200) > 1) but **cannot be applied as written**: no n of the grid reaches P(accept | D=1) >= 0.8 (0.136 at n=800). *Estimate* by scaling the sd with sqrt(n): power 0.8 at D=1 needs about 9 000 trades, about 24 years. So no extension file is written; a second look that cannot reach its aim would only add a trial.
+
+Reading: the forward tests can only confirm an edge of about 4 points or more per trade, two times the historical mean. A non-accept at n=100 or n=200 will say almost nothing; an accept would be strong evidence. This changes how forward verdicts are reported, not the frozen rules.
