@@ -11,7 +11,7 @@
 
 \title{Does a breakout rule on crypto coins make money after costs,\\ and what is still unproven?\\[2pt]\large Research record of the MAD\_BTC project: what was tested, what held, what is frozen for a forward test}
 \author{Alexandre Bertin}
-\date{24 December 2026 (status: forward tests running, 0 forward trades scored)}
+\date{24 December 2026 (status: six forward tests running, \forwardBreakoutNow{} forward trade scored)}
 
 \begin{document}\sloppy
 \maketitle
@@ -253,9 +253,22 @@ Sharpe & -- & \exBase{} & \exFlatTwenty{} & \exFlatThirty{}\\\bottomrule
 \end{analyse}
 
 %==========================================================================
-\section{What is frozen, and when will we know?}\label{sec:freeze}
+\section{What is frozen, and what has the forward period shown?}\label{sec:freeze}
 
-A frozen rule is written to a file with its parameters before any later data exists, and its verdict criteria are fixed in advance. Table~\ref{tab:freezes} lists the five rules. The data is updated with \code{fetch\_perp\_klines.py} and the \code{frozen\_*.py} scripts (Section~\ref{sec:repro} of the appendix). As of \forwardAsof{}, \forwardNow{} forward trades are scored for every rule, so none has a verdict: the sizing tests wait for \forwardNeeded{} trades, about eight months at the current rate.
+A frozen rule is written to a file with its parameters before any later data exists, and its verdict criteria are fixed in advance. Table~\ref{tab:freezes} lists the six rules. The sixth, frozen on \pitFreezeStamp{} UTC, is the breakout on the point-in-time top 50 of Section~\ref{sec:pit}: same rule, same fees, coins taken from the top 50 by volume of each month, dead coins kept. Its baselines are \fpitN{} trades on \fpitCoins{} coins from February 2020 to November 2026, mean \fpitMean{} per trade (bootstrap 5th percentile \fpitBoot{}), but only \fpitTwoMean{} since 2022 with a 5th percentile of \fpitTwoBoot{}: if the forward period looks like the years since 2022, the pre-registered ACCEPT (mean, 5th percentile and random-entry test all positive at 200 trades) is unlikely, and the honest outcome is ``inconclusive''.
+
+\paragraph{How the forward scores are updated.} One command, \code{update\_forward.py}, downloads the new 4-hour bars (perpetuals of all listed coins, 8 spot coins), runs the six \code{frozen\_*} scripts and appends their scores to \code{results/forward\_summary.csv}. A timer runs it every Monday at 09:00 and runs it at the next start if the computer was off. Each script checks the hash of its own code against the frozen file and scores only trades that enter after its freeze. A download that receives HTTP 403, 418 or 429 from Binance stops at once and blocks later runs until a person looks at it; none has occurred.
+
+\paragraph{State on \forwardAsof{}.} Breakout on 8 coins: \forwardBreakoutNow{} trade of 100 (LINK, \forwardBreakoutMean{}). BTC gate: \forwardGateNow{} kept of 100, because that trade was vetoed. Sizing rules: \forwardNow{} of \forwardNeeded{} each. Top 50: \forwardPitNow{} of \forwardPitNeeded{}. The reason is the market: Bitcoin fell \fwdBtcFall{} after the first freeze and was above its 50-day mean on \fwdBtcAbove{} of the last 30 days, so few breakouts occur. At the historical rates, 100 trades on 8 coins take about 18 months, and 200 trades on the top 50 or on the 50 perpetuals about seven to eight months.
+
+\paragraph{Checks of the procedure.} A review of the forward code found and corrected four errors before any forward trade on the new universes; none changed a baseline. A delisted perpetual has two cases on Binance. In the first, it stays listed as ``settling'' and its bars go on, flat at the last price with zero volume, so a trade open at the delisting exits at that price, in the study and forward alike. In the second, the coin disappears from the list and its bars stop; its last days are then read from the daily archive, and an open trade is scored at the last close with both fees. In the sizing tests, such a coin receives flat bars at its last close, so its open trade is scored, not dropped.
+
+\paragraph{Cumulative return against Bitcoin.} Figure~\ref{fig:vsbtc} shows the frozen strategies against Bitcoin buy-and-hold on all data to \vsLastDay{}, the forward period included (shaded). Nothing is refitted: the trades come from the frozen code, equal weight per coin, cash when flat, fees included, funding not charged. On 8 coins since 2019, Bitcoin compounds faster (\vsBtcCagr{} a year against \vsBoCagr{}) but with a drawdown of \vsBtcDD{} against \vsBoDD{}; Sharpe ratios on daily returns are \vsBtcSharpe{} and \vsBoSharpe{} (\vsBoGSharpe{} with the gate, drawdown \vsBoGDD{}). On the top 50 since February 2020, the breakout makes \vsPitCagr{} a year (Sharpe \vsPitSharpe{}, drawdown \vsPitDD{}) and \vsPitGCagr{} with the BTC 300-bar gate (Sharpe \vsPitGSharpe{}, drawdown \vsPitGDD{}), against \vsBtcTwoCagr{} for Bitcoin (Sharpe \vsBtcTwoSharpe{}, drawdown \vsBtcTwoDD{}). Since 26 October, Bitcoin returned \vsBtcFwd{}, the 8-coin breakout \vsBoFwd{} (one trade) and the gated versions \vsBoGFwd{} and \vsPitGFwd{} (no trade); the ungated top 50 lost \vsPitFwdAbs{}, all on trades taken before its own freeze. The breakout lost little because it was mostly out of the market; that is the expected behaviour in a fall, not a proof of edge.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/fig_vsbtc.pdf}
+\caption{Growth of 1 for the frozen strategies and Bitcoin buy-and-hold (log scale; daily net returns, fees included, funding not charged). Top: 8 spot coins from January 2019. Middle: point-in-time top 50 from February 2020. Bottom: the forward period only, from 26 October 2026; the gated strategies stay at 0 because they had no trade, and trades still open on the last day are not counted. Numbers at the right are the final values. Built by \code{curves\_vs\_btc.py}.}\label{fig:vsbtc}
+\end{figure}
 
 \begin{table}[H]\centering\small
 \caption{Frozen rules and their pre-registered verdict criteria. ``0 / 100'' means 0 forward trades out of 100 needed.}\label{tab:freezes}
@@ -266,7 +279,7 @@ Rule & Freeze date & Trades & Criterion\\\midrule
 
 %==========================================================================
 \section{Conclusion}\label{sec:concl}
-The breakout rule survives the controls that can be run on past data: a control at the same risk, walk-forward choice, 50 unseen coins and moderate costs. It does not scale beyond about \$5 million of capital (orders of \$100\,000 per coin), models for sizing are not proven, and no forward result exists yet. We recommend watch-only status.
+The breakout rule survives the controls that can be run on past data: a control at the same risk, walk-forward choice, 50 unseen coins and moderate costs. It does not scale beyond about \$5 million of capital (orders of \$100\,000 per coin), models for sizing are not proven, and the forward period has one trade so far. We recommend watch-only status.
 
 \begin{retenir}{Eleven points to retain}
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
@@ -280,13 +293,13 @@ The breakout rule survives the controls that can be run on past data: a control 
   \item \textbf{Without survivorship bias the edge weakens.} Point-in-time top 50 by volume: \pitAllMean{} per trade, but \pitNewMean{} on coins never used before; delisted coins explain little (\pitBias{} points). Weighting by volume gives no reliable gain; funding changes nothing; a test on 2018 to 2019 spot data is inconclusive.
   \item \textbf{Sizing helps in sample only.} Sharpe \volSharpeEqual{} to \volSharpeBoth{}, new inputs and the open-interest tilt add nothing out of sample.
   \item \textbf{Costs limit the size.} Sharpe \exHundredKLow--\exHundredKHigh{} with orders of \$100\,000 per coin, \exTenMLow--\exTenMHigh{} with orders of \$10 million.
-  \item \textbf{Nothing is proven forward.} \forwardNow{} forward trades are scored; the first verdict needs \forwardGateNeeded{} (gate) and \forwardNeeded{} (sizing).
+  \item \textbf{Nothing is proven forward.} Six rules are frozen; \forwardBreakoutNow{} forward trade is scored (\forwardBreakoutMean{}), while Bitcoin fell \fwdBtcFall{}. Verdicts need 100 to 200 trades each, seven to 18 months at past rates.
 \end{enumerate}
 \end{retenir}
 
-\paragraph{Limits.} Results come from a period when crypto mostly rose, on coins that still trade today, except in Section~\ref{sec:pit}, where the coin list is rebuilt for each date but ranked by volume. Many variants and tests were tried in the whole project and their exact number is not tracked, so the best result is optimistic even after deflation. Funding is charged in two tests only, and idle cash earns nothing. Sortino, Calmar and Omega ratios were not computed; the drawdowns above are the risk measure. Impact is modelled, not measured.
+\paragraph{Limits.} Results come from a period when crypto mostly rose, on coins that still trade today, except in Section~\ref{sec:pit}, where the coin list is rebuilt for each date but ranked by volume. Many variants and tests were tried in the whole project and their exact number is not tracked, so the best result is optimistic even after deflation. Funding is charged in two tests only and in no forward score, and idle cash earns nothing. Sortino, Calmar and Omega ratios were not computed; the drawdowns above are the risk measure. Impact is modelled, not measured.
 
-\paragraph{Next.} Wait for the forward scores; stop adding tests on the same trades. The list of coins as it stood on each date is now tested (Section~\ref{sec:pit}); the 2018 to 2019 test was too small to decide (Section~\ref{sec:pit}); a more reliable test needs a longer history of liquid coins.
+\paragraph{Next.} Wait for the forward scores, updated each Monday; stop adding tests on the same trades. The list of coins as it stood on each date is now tested (Section~\ref{sec:pit}); the 2018 to 2019 test was too small to decide (Section~\ref{sec:pit}); a more reliable test needs a longer history of liquid coins.
 
 %==========================================================================
 \begin{thebibliography}{9}
@@ -456,14 +469,14 @@ Class & Signal & Return/yr & Sharpe & Sharpe 0.1 & DD & $p_{\text{mean}}$ & $p_{
 \end{itemize}
 
 \subsection{Reproduce}\label{sec:repro}
-Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}; the survivorship-free universe: \code{fetch\_universe.py} (stages list, download, build) then \code{run\_pit\_universe.py}, \code{run\_pit\_volweight.py}, \code{fetch\_funding\_pit.py}, \code{run\_pit\_funding.py}, \code{fetch\_spot\_old.py} and \code{run\_spot\_old.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
+Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}, \code{frozen\_pit.py} (data from \code{fetch\_pit\_live.py}); all forward scores at once: \code{update\_forward.py}, run each week by \code{run\_forward\_weekly.sh}; the curves against Bitcoin: \code{curves\_vs\_btc.py}; the survivorship-free universe: \code{fetch\_universe.py} (stages list, download, build) then \code{run\_pit\_universe.py}, \code{run\_pit\_volweight.py}, \code{fetch\_funding\_pit.py}, \code{run\_pit\_funding.py}, \code{fetch\_spot\_old.py} and \code{run\_spot\_old.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
 
 \section{State on 24 December 2026}
 \begin{itemize}
-  \item Forward trades scored: breakout \forwardBreakoutNow{} of 100 (frozen \breakoutFreezeStamp{}); gate \forwardNow{} of \forwardGateNeeded{} (frozen \gateFreezeStamp{}); three sizing rules \forwardNow{} of \forwardNeeded{} each (frozen \freezeStamp{}).
-  \item The survivorship-free universe (Section~\ref{sec:pit}) was run once on data to \pitDataEnd{}, and the funding and 2018 to 2019 tests once each; nothing was frozen from them.
-  \item No rule or test script was changed after its freeze.
-  \item Next dates: update the forward scores with the four \code{frozen\_*} scripts when new 4-hour bars exist; a verdict is written only at the trade counts above.
+  \item Forward trades scored (last run \fwdLastRun{}): breakout \forwardBreakoutNow{} of 100 (frozen \breakoutFreezeStamp{}); gate \forwardGateNow{} of \forwardGateNeeded{} (frozen \gateFreezeStamp{}); three sizing rules \forwardNow{} of \forwardNeeded{} each (frozen \freezeStamp{}); top 50 \forwardPitNow{} of \forwardPitNeeded{} (frozen \pitFreezeStamp{}).
+  \item The survivorship-free universe (Section~\ref{sec:pit}) was run once on data to \pitDataEnd{}, and the funding and 2018 to 2019 tests once each; the breakout on that universe was frozen on \pitFreezeStamp{} as the sixth rule.
+  \item No rule or test script was changed after its freeze. The top-50 file was written again on 24 December at 16:57 with the same freeze time, after the review of its download code, before its first forward bar closed.
+  \item Next dates: \code{update\_forward.py} runs each Monday at 09:00 (first on 28 December 2026); a verdict is written only at the trade counts above.
 \end{itemize}
 
 \end{document}

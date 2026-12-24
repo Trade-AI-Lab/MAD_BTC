@@ -8,6 +8,7 @@ import numpy as np, pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.dates, matplotlib.ticker
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 R = f"{ROOT}/src/meta_labeling/results"
@@ -86,6 +87,18 @@ setm("forwardNow", str(int(hist["frozen_size_history"].n.iloc[-1])))
 setm("forwardAsof", str(hist["frozen_size_history"]["asof"].iloc[-1]))
 fbh = pd.read_csv(f"{R}/frozen_breakout_history.csv")      # read only; this file is not committed
 setm("forwardBreakoutNow", str(int(fbh.n.iloc[-1])))
+fbl = fbh.iloc[-1]; setm("forwardBreakoutMean", pct(fbl.mean_net, 2) if fbl.n else "none")
+fgh = pd.read_csv(f"{R}/frozen_gate_history.csv").iloc[-1]; setm("forwardGateNow", str(int(fgh.n_kept))); setm("forwardGateVetoed", str(int(fgh.n_vetoed)))
+fp = J("frozen_pit"); fph = pd.read_csv(f"{R}/frozen_pit_history.csv").iloc[-1]
+setm("pitFreezeStamp", f"{pd.Timestamp(fp['freeze_ts']):%d %B %Y, %H:%M}".lstrip("0")); setm("forwardPitNow", str(int(fph.n))); setm("forwardPitNeeded", str(fp["preregistered_verdict"]["min_forward_trades"]) if "min_forward_trades" in fp["preregistered_verdict"] else "200")
+for key, w in (("", "pit_study_2020-02_to_2026-11"), ("Two", "since_2022"), ("Dec", "seen_2026-12-01_to_freeze")):
+    b = fp["baselines"][w]; setm(f"fpit{key}N", f"{b['n']:,}".replace(",", "\\,")); setm(f"fpit{key}Mean", pct(b["mean_net"], 2)); setm(f"fpit{key}Boot", pct(b["boot5"], 2))
+    setm(f"fpit{key}Coins", str(b["coins"])); setm(f"fpit{key}P", num(b["p_random"], 3))
+b = fp["baselines"]["pit_study_2020-02_to_2026-11"]; setm("fpitKept", f"{b['n_kept']:,}".replace(",", "\\,")); setm("fpitMeanKept", pct(b["mean_kept"], 2)); setm("fpitMeanVeto", pct(b["mean_vetoed"], 2))
+FS = pd.read_csv(f"{R}/forward_summary.csv", header=None, names=["run", "rule", "score", "verdict"])
+mk = FS[FS.rule == "market"].iloc[-1].score; import re as _re
+setm("fwdBtcFall", pct(-float(_re.search(r"BTC (-?[0-9.]+)%", mk).group(1)) / 100, 1)); setm("fwdBtcAbove", _re.search(r"on ([0-9]+)% of", mk).group(1) + "\\,\\%")
+setm("fwdLastRun", FS.run.iloc[-1].replace("T", ", "))
 
 # ======================================================================================================================
 # 3. walk-forward optimisation
@@ -319,10 +332,11 @@ def table(name, rows):
     open(f"{OUT}/tables/{name}.tex", "w").write("".join(" & ".join(map(str, r)) + "\\\\\n" for r in rows))
 table("tab_freezes", [
     ["1. Breakout rule (8 coins)", "25 Oct 2026", f"{mac['forwardBreakoutNow']} / 100", "mean net $>0$, bootstrap 5th pct $>0$, random-entry $p<0.05$"],
-    ["2. BTC 50-day gate", "14 Dec 2026", "0 / 100", "kept mean $>0$ and above vetoed mean"],
+    ["2. BTC 50-day gate", "14 Dec 2026", f"{mac['forwardGateNow']} / 100", "kept mean $>0$ and above vetoed mean"],
     ["3. Sizing: model", "23 Dec 2026", f"{mac['forwardNow']} / 200", "gain per trade $>0$, bootstrap 5th pct $>0$, shuffle $p<0.05$"],
     ["4. Sizing: model $\\times$ volatility", "23 Dec 2026", f"{int(hist['frozen_size_vol_history'].n.iloc[-1])} / 200", "as rule 3; volatility kept only if it adds to rule 3"],
-    ["5. Sizing: + open-interest tilt", "23 Dec 2026", f"{int(hist['frozen_size_oi_history'].n.iloc[-1])} / 200", "as rule 3; tilt kept only if it adds to rule 4"]])
+    ["5. Sizing: + open-interest tilt", "23 Dec 2026", f"{int(hist['frozen_size_oi_history'].n.iloc[-1])} / 200", "as rule 3; tilt kept only if it adds to rule 4"],
+    ["6. Breakout, top 50 point in time", "24 Dec 2026", f"{mac['forwardPitNow']} / 200", "as rule 1, on the coins of the month's top 50"]])
 
 # ---- survivorship-free universe (point-in-time top 50 by volume) -----------------------------------------------------------
 PIT = J("pit_universe"); G = {g["group"]: g for g in PIT["groups"]}
@@ -363,6 +377,37 @@ ax[0].set_title("Mean net gain per trade, 90 % interval", fontsize=8, loc="left"
 yr = PIT["by_year"]; ax[1].bar(["'" + str(r["y"])[2:] for r in yr], [r["mean_pct"] for r in yr], color=[BLUE if r["mean_pct"] >= 0 else ORANGE for r in yr], width=0.6)
 ax[1].axhline(0, color="black", lw=0.6); ax[1].set_title("All coins, by year", fontsize=8, loc="left"); ax[1].set_ylabel("percent per trade"); ax[1].tick_params(axis="x", labelsize=7)
 fig.tight_layout(); save(fig, "fig_pit")
+
+# ---- fig_vsbtc: cumulative return of the frozen strategies against BTC, forward period included (src/meta_labeling/curves_vs_btc.py)
+V = pd.read_csv(f"{R}/curves_vs_btc.csv", index_col=0, parse_dates=True); F0 = pd.Timestamp("2026-10-26"); VJ = J("curves_vs_btc")
+VN = {"btc": "BTC buy-and-hold", "bo8": "Breakout, 8 coins", "bo8_btc50": "Breakout, 8 coins, BTC 50-day gate", "pit50": "Breakout, top 50", "pit50_gate": "Breakout, top 50, BTC 300-bar gate"}
+VC = {"btc": GRAY, "bo8": BLUE, "bo8_btc50": GREEN, "pit50": ORANGE, "pit50_gate": PINK}
+win = {"btc": "2019-01-01", "bo8": "2019-01-01", "bo8_btc50": "2019-01-01", "pit50": "2020-02-01", "pit50_gate": "2020-02-01"}
+for k, tag in (("btc", "Btc"), ("bo8", "Bo"), ("bo8_btc50", "BoG"), ("pit50", "Pit"), ("pit50_gate", "PitG")):
+    st = VJ[k]["full"]; f = VJ[k]["forward"]["total"]   # same numbers as the detailed record D07 (all calendar days, 365-day year)
+    setm(f"vs{tag}Cagr", pct(st["cagr"])); setm(f"vs{tag}Sharpe", num(st["sharpe"])); setm(f"vs{tag}DD", pct(st["maxdd"], 0)); setm(f"vs{tag}Fwd", pct(f, 1)); setm(f"vs{tag}FwdAbs", pct(abs(f), 1))
+st = VJ["btc_2020"]["full"]; setm("vsBtcTwoCagr", pct(st["cagr"])); setm("vsBtcTwoSharpe", num(st["sharpe"])); setm("vsBtcTwoDD", pct(st["maxdd"], 0))
+setm("vsLastDay", f"{V.index[-1]:%d %B %Y}".lstrip("0"))
+fig = plt.figure(figsize=(6.5, 7.4)); gs = fig.add_gridspec(3, 1, height_ratios=[1.25, 1.25, 1.0], hspace=0.42)
+def vpanel(ax, keys, start, title):
+    for k in keys:
+        r = V[k][V.index >= start].fillna(0); eq = (1 + r).cumprod()
+        ax.plot(eq.index, eq, color=VC[k], lw=1.1 if k == "btc" else 1.5, ls="--" if k == "btc" else "-", label=VN[k])
+        ax.text(eq.index[-1] + pd.Timedelta(days=25), eq.iloc[-1], f"{eq.iloc[-1]:.1f}", color="#333", fontsize=7, va="center")
+    ax.axvspan(F0, V.index[-1], color="#f0efe9", zorder=0); ax.set_yscale("log"); ax.set_ylabel("growth of 1 (log)")
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}")); ax.set_yticks([0.5, 1, 2, 5, 10, 20])
+    ax.set_title(title, fontsize=8, loc="left"); ax.legend(loc="upper left", fontsize=7)
+ax1, ax2, ax3 = (fig.add_subplot(gs[i]) for i in range(3))
+vpanel(ax1, ("btc", "bo8", "bo8_btc50"), "2019-01-01", "8 coins (spot), from January 2019")
+vpanel(ax2, ("btc", "pit50", "pit50_gate"), "2020-02-01", "Top 50 by volume, point in time, from February 2020 (dead coins included)")
+for a in (ax1, ax2): a.text(F0 - pd.Timedelta(days=20), a.get_ylim()[0] * 1.08, "forward period", fontsize=7, color="#555", ha="right", va="bottom")
+for k in ("btc", "bo8", "bo8_btc50", "pit50", "pit50_gate"):
+    r = V[k][V.index >= F0].fillna(0); eq = (1 + r).cumprod() - 1; eq = pd.concat([pd.Series([0.0], index=[F0 - pd.Timedelta(days=1)]), eq])
+    ax3.plot(eq.index, eq, color=VC[k], lw=1.1 if k == "btc" else 1.5, ls="--" if k == "btc" else "-", label=VN[k])
+ax3.axhline(0, color="#555", lw=0.6); ax3.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0)); ax3.set_ylabel("return since 26 Oct")
+ax3.set_title("Forward period only (after the first freeze, 25 October 2026)", fontsize=8, loc="left"); ax3.legend(loc="lower left", fontsize=7, ncol=2)
+ax3.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%d %b"))
+save(fig, "fig_vsbtc")
 
 with open(f"{OUT}/mad_btc_macros.tex", "w") as f:
     f.write("% written by build_report.py: do not edit\n")

@@ -2,7 +2,8 @@
 Reads (read-only): src/meta_labeling/results/pit_universe.json, results/pit_universe_trades.csv, data/perp_pit/manifest.csv, data/perp_pit/exchange_info.csv.
 Computes: counts of the universe (manifest, exchangeInfo), group / year summaries from the trade file (checked against pit_universe.json), and the
 post-hoc OLD-minus-NEW difference with a week-block bootstrap (fixed seed). Nothing is downloaded or refitted.
-Writes report/2026-12-24/detail_D_macros.tex (prefix dd, letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
+Also (D06, D07): forward_summary.csv, frozen_*.json, frozen_*_history.csv, curves_vs_btc.csv/json, perp_pit_live/exchange_info.csv, ended_done.csv, perp4h/flat_extended.csv; writes figures/fig_d07.pdf.
+Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
 Only macros used in part_D.tex are written; names used but not defined are listed.
 Run from the repository root:  .venv/bin/python report/2026-12-24/build_detail_D.py
 """
@@ -425,6 +426,155 @@ assert SG["ALL"]["boot5"] < G["ALL"]["mean_pct"] < SG["ALL"]["boot95"]
 S("deListedPairs", "723"); S("deListedSymbols", "3\\,788"); S("deListMinutes", "10"); S("deDownMinutes", "3")
 
 # =====================================================================================================================
+# D06: forward tests and forward procedure (read-only: frozen_*.json, forward_summary.csv, *_history.csv, exchange_info.csv, ended_done.csv)
+import datetime, math
+FSUM = pd.read_csv(f"{R}/forward_summary.csv"); LAST_RUN = FSUM.run.max()
+LR = FSUM[FSUM.run == LAST_RUN].drop_duplicates("rule", keep="last").set_index("rule")
+JF = {k: json.load(open(f"{R}/frozen_{k}.json")) for k in ("breakout", "gate", "size", "size_vol", "size_oi", "pit")}
+FILE = {"breakout": "frozen_breakout.py", "gate": "frozen_gate.py", "size": "frozen_size.py", "size_vol": "frozen_size_vol.py", "size_oi": "frozen_size_oi.py", "pit": "frozen_pit.py"}
+NAME = {"breakout": "Breakout, 8 spot coins", "gate": "Breakout with BTC 50-day gate", "size": "Size by logistic model", "size_vol": "Size by model and volatility",
+        "size_oi": "Size by model, volatility and open interest", "pit": "Breakout, point-in-time top 50"}
+UNIV = {"breakout": "8 spot coins", "gate": "8 spot coins", "size": "50 perpetuals", "size_vol": "50 perpetuals", "size_oi": "50 perpetuals", "pit": "top 50 by volume, delisted coins included"}
+
+
+def fwd_n(rule):
+    m = re.search(r"\((\d+)/(\d+) forward", LR.loc[FILE[rule], "verdict"]); assert m, rule; return int(m.group(1)), int(m.group(2))
+
+
+def tex_rule(s):
+    s = s.replace("&", "\\&").replace("%", "\\%").replace("_", "\\_").replace(">=", "$\\ge$").replace("<=", "$\\le$").replace(">", "$>$").replace("<", "$<$")
+    return s
+
+
+S("dgRunStamp", LAST_RUN.replace("T", " at ")); S("dgRunDate", LAST_RUN[:10])
+need, nowf = {}, {}
+for k in JF:
+    nowf[k], need[k] = fwd_n(k)
+    pv = JF[k]["preregistered_verdict"]; nd = pv.get("min_forward_trades", pv.get("min_forward_gated_trades")); assert nd == need[k], (k, nd, need[k])
+HIST = {k: pd.read_csv(f"{R}/frozen_{k}_history.csv") for k in JF}
+assert int(HIST["breakout"].iloc[-1, 0]) == nowf["breakout"] == 1 and all(int(HIST[k].iloc[-1, 0]) == 0 for k in ("size", "size_vol", "size_oi", "pit")), "history files disagree with forward_summary.csv"
+sc_b = LR.loc[FILE["breakout"], "score"]; sc_g = LR.loc[FILE["gate"], "score"]
+S("dgBoN", str(nowf["breakout"])); S("dgBoNeed", str(need["breakout"])); S("dgBoMean", spctv(100 * float(re.search(r"'mean_net': np\.float64\((-?[\d.]+)\)", sc_b).group(1))))
+S("dgGaNeed", str(need["gate"])); S_GA = re.search(r"'n_kept': (\d+)", sc_g).group(1); S("dgGaKept", S_GA); S("dgGaVetoed", re.search(r"'n_vetoed': (\d+)", sc_g).group(1)); S("dgGaAll", re.search(r"'n_all': (\d+)", sc_g).group(1))
+S("dgSizeNeed", str(need["size"])); assert need["size"] == need["size_vol"] == need["size_oi"] == need["pit"] == 200
+S("dgPitNeed", str(need["pit"])); assert nowf["gate"] == 0
+mk = LR.loc["market", "score"]; m_ = re.search(r"BTC ([+-][\d.]+)% since (\S+ \S+); above SMA50d on (\d+)% of the last 30 days; last bar (\S+) (\S+)", mk); assert m_
+S("dgBtcSince", pctv(float(m_.group(1)), 1)); S("dgBtcAbove", pctv(float(m_.group(3)), 0)); S("dgLastBar", m_.group(4) + " " + m_.group(5)[:5])
+FZ0 = pd.Timestamp(JF["breakout"]["freeze_ts"]); DAYS = (pd.Timestamp(m_.group(4)) - FZ0.normalize()).days; S("dgDays", str(DAYS)); S("dgFreezeFirst", str(FZ0)[:16])
+S("dgFreezeGate", JF["gate"]["freeze_ts"][:16]); S("dgFreezeSize", JF["size"]["freeze_ts"][:16]); S("dgFreezePit", JF["pit"]["freeze_ts"][:16])
+S("dgLinkEntry", "2026-12-18 16:00")      # entry bar of the one forward trade: from the research log (the history file keeps the count and the mean only)
+# table 1: the six rules
+NOW = {k: (nowf[k] if k != "gate" else int(S_GA)) for k in JF}
+table("frozen", [[NAME[k], UNIV[k], JF[k]["freeze_ts"][:16], f"{need[k]}" + (" kept" if k == "gate" else ""), f"{NOW[k]}" + (" kept" if k == "gate" else "")] for k in JF])
+table("accept", [[NAME[k], tex_rule(JF[k]["preregistered_verdict"]["accept_if"]), tex_rule(JF[k]["preregistered_verdict"]["reject_if"])] for k in JF])
+# baselines measured before each freeze
+BP = JF["pit"]["baselines"]; pb, pl, ps = BP["pit_study_2020-02_to_2026-11"], BP["since_2022"], BP["seen_2026-12-01_to_freeze"]
+bd, bs = JF["breakout"]["baselines"]["dev_before_2026-02-28"], JF["breakout"]["baselines"]["seen_2026-02-28_to_freeze"]
+gi, g21 = JF["gate"]["baselines"]["in_sample_2018-11-04_to_freeze"], JF["gate"]["baselines"]["since_2021"]
+zs = JF["size"]["baselines"]["walk_forward_2022_2026_logit_prop"]; zv = JF["size_vol"]["baselines"]["walk_forward_2022_2026"]; zo = JF["size_oi"]["baselines"]["walk_forward_2023_2026_events_with_open_interest"]
+p2 = lambda x: spctv(100 * x); pt = lambda x: sgn(100 * x)
+table("baselines", [
+    [NAME["breakout"], f"before 2026-02-28: {bd['n']} trades, mean {p2(bd['mean_net'])}, 5th pct {p2(bd['boot5'])}. Seen window 2026-02-28 to freeze: {bs['n']} trades, mean {p2(bs['mean_net'])}, 5th pct {p2(bs['boot5'])}"],
+    [NAME["gate"], f"since 2021: {g21['n_kept']} kept trades, mean {p2(g21['mean_kept'])}; {g21['n_vetoed']} vetoed, mean {p2(g21['mean_vetoed'])}"],
+    [NAME["size"], f"walk-forward 2022 to 2026, {zs['n']} trades: Sharpe {num(zs['sharpe_all'])} equal, {num(zs['sharpe_size'])} sized; gain per trade {pt(zs['gain_per_trade'])} point, week-block $p={num(zs['p_week'], 3)}$"],
+    [NAME["size_vol"], f"{zv['n']} trades: Sharpe {num(zv['sharpe_equal'])} equal, {num(zv['sharpe_both'])} with volatility; gain {pt(zv['gain_both'])} point (model alone {pt(zv['gain_model'])}), 5th pct {pt(zv['boot5_both'])}, $p={num(zv['p_week_both'], 3)}$"],
+    [NAME["size_oi"], f"walk-forward 2023 to 2026, {zo['n']} trades: Sharpe {num(zo['sharpe_equal'])} equal, {num(zo['sharpe_oi_walkforward_cuts'])} with the tilt; gain {pt(zo['gain_oi_walkforward_cuts'])} point (volatility rule {pt(zo['gain_vol'])}), 5th pct {pt(zo['boot5_oi'])}, $p={num(zo['p_week_oi'], 3)}$"],
+    [NAME["pit"], f"2020-02 to 2026-11: {pb['n']} trades on {pb['coins']} coins, mean {p2(pb['mean_net'])}, 5th pct {p2(pb['boot5'])}, random $p={num(pb['p_random'], 2)}$. Since 2022: {pl['n']} trades, mean {p2(pl['mean_net'])}, 5th pct {p2(pl['boot5'])}, $p={num(pl['p_random'], 3)}$"],
+])
+S("dgPitN", big(pb["n"])); S("dgPitCoins", str(pb["coins"])); S("dgPitMean", spctv(100 * pb["mean_net"])); S("dgPitBoot", spctv(100 * pb["boot5"])); S("dgPitP", num(pb["p_random"], 2))
+S("dgPitKeptN", big(pb["n_kept"])); S("dgPitKeptMean", spctv(100 * pb["mean_kept"])); S("dgPitVetoMean", spctv(100 * pb["mean_vetoed"]))
+S("dgPitLateN", big(pl["n"])); S("dgPitLateMean", spctv(100 * pl["mean_net"])); S("dgPitLateBoot", spctv(100 * pl["boot5"])); S("dgPitLateP", num(pl["p_random"], 3))
+S("dgPitSeenN", str(ps["n"])); S("dgPitSeenMean", spctv(100 * ps["mean_net"])); assert ps["n_kept"] == 0
+# power: what mean a forward sample of 200 trades would need for a 5th percentile above zero (normal approximation, trades independent)
+x22 = T[T.t_in >= "2022-01-01"].ret; sd22 = float(x22.std()); S("dgSdLate", num(100 * sd22, 1) + "\\,\\%"); S("dgNeedMean", num(100 * 1.645 * sd22 / math.sqrt(200), 2) + "\\,\\%")
+S("dgNeedMeanNum", num(100 * 1.645 * sd22 / math.sqrt(200), 2))
+# overlap of the universes
+sz_ = set(JF["size"]["universe"]); pit_ = set(JF["pit"]["eligible_at_freeze"]); sp_ = set(JF["breakout"]["assets"])
+S("dgOverSize", str(len(sz_ & pit_))); S("dgSizeN", str(len(sz_))); S("dgPitElig", str(len(pit_))); S("dgSpotInPit", str(len(sp_ & pit_))); S("dgSpotInSize", str(len(sp_ & sz_)))
+S("dgSpotMissing", ", ".join(sorted(s[:-4] for s in sp_ - pit_)))
+# time needed at the historical rate (rates from the baseline counts; window ends read from the freeze files, window starts from the names of the baseline keys)
+TIM = [("breakout", gi["n_all"], "2018-11-04", JF["gate"]["freeze_ts"], need["breakout"], "trades"), ("gate", gi["n_kept"], "2018-11-04", JF["gate"]["freeze_ts"], need["gate"], "kept trades"),
+       ("size", zs["n"], "2022-01-01", JF["size"]["freeze_ts"], need["size"], "trades"), ("size_vol", zv["n"], "2022-01-01", JF["size"]["freeze_ts"], need["size_vol"], "trades"),
+       ("size_oi", zo["n"], "2023-01-01", JF["size"]["freeze_ts"], need["size_oi"], "trades"), ("pit", pb["n"], "2020-02-01", "2026-11-30", need["pit"], "trades")]
+rows_t = []; TM = {}
+for k, n_, a_, b_, nd_, u_ in TIM:
+    yrs = (pd.Timestamp(b_) - pd.Timestamp(a_)).days / 365.25; rate = n_ / yrs; mo = nd_ / rate * 12; TM[k] = (rate, mo)
+    rows_t.append([NAME[k], f"{big(n_)} {u_}", f"{a_[:7]} to {b_[:7]}", f"{rate:.0f}", f"{nd_}", f"{mo:.1f}"])
+table("time", rows_t)
+S("dgRateEight", f"{TM['breakout'][0]:.0f}"); S("dgMonthsEight", f"{TM['breakout'][1]:.0f}"); S("dgMonthsPit", f"{TM['pit'][1]:.1f}"); S("dgMonthsSizeLo", f"{min(TM['size'][1], TM['size_vol'][1], TM['size_oi'][1]):.1f}")
+S("dgMonthsSizeHi", f"{max(TM['size'][1], TM['size_vol'][1], TM['size_oi'][1]):.1f}"); S("dgMonthsGate", f"{TM['gate'][1]:.0f}"); S("dgRateKept", f"{TM['gate'][0]:.0f}")
+S("dgExpectedEight", f"{TM['breakout'][0] * DAYS / 365.25:.1f}")
+# delisting facts (exchange_info.csv, ended_done.csv, flat_extended.csv)
+EI = pd.read_csv(f"{ROOT}/data/perp_pit_live/exchange_info.csv"); st_ = EI[(EI.status == "SETTLING") & (EI.contractType == "PERPETUAL")]
+S("dgSettling", str(len(st_))); assert len(st_) == 143
+S("dgEnded", str(len(pd.read_csv(f"{ROOT}/data/perp_pit_live/ended_done.csv")))); assert len(pd.read_csv(f"{ROOT}/data/perp_pit_live/ended_done.csv")) == 29
+S("dgFlatNow", str(len(pd.read_csv(f"{ROOT}/data/perp4h/flat_extended.csv"))))
+S("dgOldThreads", "12"); S("dgLinkTest", "$+$1.2508\\,\\%")                     # from RESEARCH_LOG.md (2026-12-24 evening): test result, no result file kept
+S("dgFourBars", "4\\,011"); S("dgRefreezeTime", "16:57")                          # OMG flat bars and refreeze time: RESEARCH_LOG.md; frozen_at in the json is local time 17:57
+S("dgFrozenAt", JF["pit"]["frozen_at"][11:16])
+
+# =====================================================================================================================
+# D07: cumulative return of the frozen strategies against Bitcoin (curves_vs_btc.csv / .json)
+import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+V = pd.read_csv(f"{R}/curves_vs_btc.csv", index_col=0, parse_dates=True); VJ = json.load(open(f"{R}/curves_vs_btc.json"))
+VF = pd.Timestamp(JF["breakout"]["freeze_ts"]).ceil("D"); assert str(VF.date()) == VJ["forward_from"][:10]
+SER = [("btc", "Btc", "BTC buy-and-hold", "2019-01-01"), ("bo8", "Bo", "Breakout, 8 coins", "2019-01-01"), ("bo8_btc50", "BoG", "Breakout, 8 coins, BTC 50-day gate", "2019-01-01"),
+       ("pit50", "Pit", "Breakout, top 50", "2020-02-01"), ("pit50_gate", "PitG", "Breakout, top 50, BTC 300-bar gate", "2020-02-01")]
+
+
+def vstats(r):
+    eq = (1 + r).cumprod(); yrs = len(r) / 365
+    return dict(total=float(eq.iloc[-1] - 1), cagr=float(eq.iloc[-1] ** (1 / yrs) - 1), sharpe=float(r.mean() / r.std() * np.sqrt(365)) if r.std() > 0 else float("nan"), maxdd=float((eq / eq.cummax() - 1).min()))
+
+
+def vwin(k, w, start):
+    r = V[k].dropna(); r = r[r.index >= start]
+    return r if w == "full" else (r[r.index >= "2022-01-01"] if w == "since2022" else r[r.index >= VF])
+
+
+def bigpct(x, d=0): return ("" if x == 0 else (PLUS if x > 0 else MIN)) + f"{100 * abs(x):,.{d}f}".replace(",", "\\,") + "\\,\\%"
+
+
+VS = {}
+for k, tag, lab, start in SER:
+    for w, wt in (("full", "Full"), ("since2022", "Late"), ("forward", "Fwd")):
+        r = vwin(k, "full" if w == "full" else ("since2022" if w == "since2022" else "fwd"), start); st = vstats(r); js = VJ[k][w]
+        for m in ("total", "cagr", "maxdd"): assert abs(st[m] - js[m]) < 1e-9, (k, w, m, st[m], js[m])
+        assert (np.isnan(st["sharpe"]) and np.isnan(js["sharpe"])) or abs(st["sharpe"] - js["sharpe"]) < 1e-9, (k, w)
+        VS[(k, w)] = dict(st, start=js["start"], end=js["end"], n=len(r), active=int((r != 0).sum()))
+        S(f"dh{tag}{wt}Cagr", spctv(100 * st["cagr"], 1)); S(f"dh{tag}{wt}Sharpe", "n/a" if np.isnan(st["sharpe"]) else num(st["sharpe"]))
+        S(f"dh{tag}{wt}DD", pctv(100 * st["maxdd"], 0)); S(f"dh{tag}{wt}Total", bigpct(st["total"], 1 if w == "forward" else 0))
+        S(f"dh{tag}{wt}Cagrx", pctv(100 * st["cagr"], 1))
+rb2 = V.btc[V.index >= "2020-02-01"]; sb2 = vstats(rb2); assert abs(sb2["cagr"] - VJ["btc_2020"]["full"]["cagr"]) < 1e-9 and abs(sb2["sharpe"] - VJ["btc_2020"]["full"]["sharpe"]) < 1e-9
+S("dhBtcTwoCagr", spctv(100 * sb2["cagr"], 1)); S("dhBtcTwoSharpe", num(sb2["sharpe"])); S("dhBtcTwoDD", pctv(100 * sb2["maxdd"], 0)); S("dhBtcTwoTotal", bigpct(sb2["total"]))
+S("dhLastDay", VJ["last_day"]); S("dhFwdFrom", VJ["forward_from"][:10]); S("dhFwdDays", str(VS[("btc", "forward")]["n"]))
+S("dhBoFwdActive", str(VS[("bo8", "forward")]["active"])); S("dhPitFwdActive", str(VS[("pit50", "forward")]["active"]))
+S("dhBoInMkt", pctv(100 * VS[("bo8", "full")]["active"] / VS[("bo8", "full")]["n"], 0)); S("dhPitInMkt", pctv(100 * VS[("pit50", "full")]["active"] / VS[("pit50", "full")]["n"], 0))
+S("dhBoFullDays", big(VS[("bo8", "full")]["n"]))
+SLAB = {"btc": "BTC buy-and-hold", "bo8": "Breakout, 8 coins", "bo8_btc50": "Breakout, 8 coins, 50-day gate", "pit50": "Breakout, top 50", "pit50_gate": "Breakout, top 50, 300-bar gate"}
+rows_a = []
+for k, tag, lab, start in SER:
+    for w, wl in (("full", "all data"), ("since2022", "since 2022")):
+        s_ = VS[(k, w)]; rows_a.append([SLAB[k], f"{wl} (from {s_['start'][:7]})", spctv(100 * s_["cagr"], 1), num(s_["sharpe"]), pctv(100 * s_["maxdd"], 0), bigpct(s_["total"])])
+    if k == "btc":
+        rows_a.append([SLAB[k], "from 2020-02 (window of the top 50)", spctv(100 * sb2["cagr"], 1), num(sb2["sharpe"]), pctv(100 * sb2["maxdd"], 0), bigpct(sb2["total"])])
+table("curves", rows_a)
+table("curvesfwd", [[SLAB[k], str(VS[(k, "forward")]["n"]), str(VS[(k, "forward")]["active"]), bigpct(VS[(k, "forward")]["total"], 1), pctv(100 * VS[(k, "forward")]["maxdd"], 1),
+                     "n/a" if np.isnan(VS[(k, "forward")]["sharpe"]) else num(VS[(k, "forward")]["sharpe"])] for k, *_ in SER])
+# figure: growth of 1 (log) and fall from the peak, each series from its own start
+COLV = {"btc": "#85857f", "bo8": "#2a6fdb", "bo8_btc50": "#1b9e77", "pit50": "#e8643a", "pit50_gate": "#d6609a"}
+with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e1", "grid.linewidth": 0.5, "axes.edgecolor": "#888", "figure.dpi": 150, "legend.frameon": False}):
+    fig, ax = plt.subplots(2, 1, figsize=(6.5, 4.9), sharex=True, gridspec_kw={"height_ratios": [1.6, 1], "hspace": 0.12})
+    for k, tag, lab, start in SER:
+        r = V[k].dropna(); r = r[r.index >= start]; eq = (1 + r).cumprod(); kw = dict(color=COLV[k], lw=1.1 if k == "btc" else 1.5, ls="--" if k == "btc" else "-")
+        ax[0].plot(eq.index, eq, label=lab, **kw); ax[1].plot(eq.index, eq / eq.cummax() - 1, **kw)
+    for a in ax: a.axvspan(VF, V.index[-1], color="#f0efe9", zorder=0)
+    ax[0].set_yscale("log"); ax[0].set_ylabel("growth of 1 (log)"); ax[0].yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}")); ax[0].set_yticks([0.5, 1, 2, 5, 10, 20])
+    ax[0].legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2, fontsize=7); ax[1].set_ylabel("fall from the peak"); ax[1].yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0))
+    ax[0].text(VF - pd.Timedelta(days=20), ax[0].get_ylim()[0] * 1.1, "forward period", fontsize=7, color="#555", ha="right", va="bottom")
+    fig.savefig(f"{OUT}/figures/fig_d07.pdf", bbox_inches="tight"); plt.close(fig)
+
+# =====================================================================================================================
 # constants written in the script header or in RESEARCH_LOG.md (parameters, not results)
 S("ddAlpha", "5\\,\\%")
 S("ddCI", "90\\,\\%")           # level of the two-sided bootstrap intervals (5th to 95th percentile)
@@ -436,8 +586,8 @@ S("ddFeeSide", "0.1\\,\\%")
 # =====================================================================================================================
 # write only the macros used in part_D.tex
 txt = open(f"{OUT}/part_D.tex").read() if os.path.exists(f"{OUT}/part_D.tex") else ""
-used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*)", txt))
-bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*", k)]
+used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*)", txt))
+bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*", k)]
 assert not bad, bad
 undefined = sorted(used - set(mac))
 unused = sorted(set(mac) - used)

@@ -48,6 +48,8 @@ Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values 
 - `D03-volume-weighted` Volume-weighted portfolio on the point-in-time universe — **negative**: No gain (pre-registered V1): the Sharpe of volume weights is higher but its 5th percentile of the difference is below zero; volume carries no information on the trade return (V2); the gain is concentration on the two largest coins. (decision: Nothing frozen; no weighting adopted.)
 - `D04-funding` Funding charged on the survivorship-free trades — **kept**: Holds (pre-registered F1 true, F2 not material): the mean net return stays positive with a 5th percentile above zero. The mean funding is dominated by a few extreme trades; the median and the trimmed mean are the figures to use, and both are small. The weakening of D01 (new coins about zero since 2022) is unchanged. (decision: Nothing frozen. Funding does not limit the rule on this universe.)
 - `D05-spot2018` Frozen breakout on Binance spot, 2018-01 to 2019-08 — **no information**: Inconclusive (pre-registered): fewer trades than the 200 required; the mean is positive but its interval contains zero and the perpetual result; the random-entry p-value is above the 5 percent threshold; the sign changes between 2018 and 2019; the threshold was not changed after the result. (decision: Nothing frozen. Not evidence for or against an edge.)
+- `D06-forward` Forward tests and the forward procedure — **frozen**: Six rules frozen; forward trades 1 of 100 (8 coins), 0 of 100 kept (gate), 0 of 200 each (three sizing rules, top 50): every pre-registered verdict is inconclusive. The review of the procedure found four errors, fixed before any forward trade on the new universes; no baseline changed. (decision: Nothing accepted or rejected; no threshold changed. Tests continue by one weekly command. Time needed about 18 months (8 coins), 23 (gate), 8 to 9 (sizing), 6 to 7 (top 50) at historical rates.)
+- `D07-vs-btc` Cumulative return of the frozen strategies against Bitcoin — **no information**: Descriptive: since 2019 the 8-coin breakout has a lower CAGR than Bitcoin (30.5 against 37.9 percent) but a drawdown of 21 against 77 percent; since 2022 Bitcoin gives 0.9 percent a year and the breakout 16.5. In the forward period the breakout lost 0.3 percent because it was mostly out of the market, which is not evidence of an edge. (decision: Nothing frozen, no rule changed; the curves are a summary, not a new test.)
 
 # MAD and learning on MAD
 
@@ -2164,11 +2166,12 @@ Forward count: 0 (breakout, last score 2026-12-14), 0, 0 and 0 (sizing rules, 20
 
 | Rule                                                                                                  | Freeze date |  Trades | Criterion                                                           |
 | :---------------------------------------------------------------------------------------------------- | :---------- | ------: | :------------------------------------------------------------------ |
-| <span id="tab:c14freezes" label="tab:c14freezes">\[tab:c14freezes\]</span> 1. Breakout rule (8 coins) | 25 Oct 2026 | 0 / 100 | mean net \(>0\), bootstrap 5th pct \(>0\), random-entry \(p<0.05\)  |
+| <span id="tab:c14freezes" label="tab:c14freezes">\[tab:c14freezes\]</span> 1. Breakout rule (8 coins) | 25 Oct 2026 | 1 / 100 | mean net \(>0\), bootstrap 5th pct \(>0\), random-entry \(p<0.05\)  |
 | 2\. BTC 50-day gate                                                                                   | 14 Dec 2026 | 0 / 100 | kept mean \(>0\) and above vetoed mean                              |
 | 3\. Sizing: model                                                                                     | 23 Dec 2026 | 0 / 200 | gain per trade \(>0\), bootstrap 5th pct \(>0\), shuffle \(p<0.05\) |
 | 4\. Sizing: model \(\times\) volatility                                                               | 23 Dec 2026 | 0 / 200 | as rule 3; volatility kept only if it adds to rule 3                |
 | 5\. Sizing: + open-interest tilt                                                                      | 23 Dec 2026 | 0 / 200 | as rule 3; tilt kept only if it adds to rule 4                      |
+| 6\. Breakout, top 50 point in time                                                                    | 24 Dec 2026 | 0 / 200 | as rule 1, on the coins of the month’s top 50                       |
 
 The five freezes (summary table of the short report).
 
@@ -2220,7 +2223,7 @@ Five verdicts, each waiting for its count. If the sizing rules are rejected, the
 
 # Survivorship-free universe
 
-All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)), then tests a volume-weighted portfolio on the same universe (study [4.3](#st:D03-volume-weighted)), charges the funding rate on the trades of D01 (study [4.4](#st:D04-funding)), and finally applies the same rule to a period that was never used, Binance spot in 2018 and 2019 (study [4.5](#st:D05-spot2018)). Nothing in this chapter is frozen and no rule was changed.
+All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)), then tests a volume-weighted portfolio on the same universe (study [4.3](#st:D03-volume-weighted)), charges the funding rate on the trades of D01 (study [4.4](#st:D04-funding)), and finally applies the same rule to a period that was never used, Binance spot in 2018 and 2019 (study [4.5](#st:D05-spot2018)). The two last records are different: study [4.6](#st:D06-forward) records the six frozen forward tests and the procedure that updates them (it includes the sixth freeze, made after D01 to D05 were written), and study [4.7](#st:D07-vs-btc) draws the cumulative return of the frozen strategies against Bitcoin. Nothing else in this chapter is frozen and no rule was changed.
 
 ## Point-in-time universe with delisted coins
 
@@ -2580,3 +2583,177 @@ Verdict “inconclusive” (no information); nothing frozen, the five forward fr
 #### Open.
 
 The bars of 2017-08 to 2017-12, which the archive holds but the criteria exclude (the test starts in 2018-01); a check of whether the coins missing from the archive were delisted in 2018; whether the change of sign between 2018 and 2019 has a cause.
+
+## Forward tests and the forward procedure
+
+**Verdict card.** Question: What do the six frozen forward tests show after the first 60 days, and is the procedure that downloads the data and scores them correct? Verdict: Frozen, no information yet (the pre-registered verdict of each rule is “inconclusive, keep collecting”). Forward trades on 2026-12-24: breakout on 8 coins 1 of 100, gate 0 kept of 100, the three sizing rules 0 of 200 each, top 50 0 of 200. A review of the procedure found four errors; all were fixed before any forward trade on the new universes and no baseline changed. Decision: Nothing accepted, nothing rejected, no threshold changed. The tests continue with one command, run every week by a timer. The time needed is long and is the main limit of this approach.
+
+#### Question and why now.
+
+Chapters A to D do not prove an edge on past data, so the only test that cannot be influenced by the choice of coins, parameters and period is the forward test: the rule is written down, fixed, and scored on trades that did not exist at the time of the freeze. Six rules are frozen. The owner asked for a review of the whole procedure before the first forward trades arrive, because an error in it would not be seen later. This record gives the state, the procedure, the review and the time that the tests need.
+
+#### Data and protocol.
+
+Table [63](#tab:d06rules) lists the six frozen rules (files `frozen_.json`, each written once by `frozen_.py –freeze` with the code hashes, the baselines and the verdict rule). The first two use the 8 spot coins of Part I; the three sizing rules use 50 perpetuals (study C02, C05, C10); the sixth is the frozen breakout on the point-in-time top 50 of study [4.1](#st:D01-pit-universe), with live perpetual data. In each case the rule is long only with fee 0.1 % per side and funding is not charged. A forward trade counts if its entry bar is at or after the freeze bar. The rules of acceptance and rejection are in Table [64](#tab:d06accept); for the sizing rules the gain is \(\sum (w-\bar w)\,r/n\), positive when the large weights fall on the better trades. The baselines of Table [65](#tab:d06base) were measured before each freeze and are the values the forward score is compared with.
+
+<div id="tab:d06rules">
+
+| Rule                                                                                        | Universe                                  | Freeze           |   Needed | Forward now |
+| :------------------------------------------------------------------------------------------ | :---------------------------------------- | :--------------- | -------: | ----------: |
+| <span id="tab:d06rules" label="tab:d06rules">\[tab:d06rules\]</span> Breakout, 8 spot coins | 8 spot coins                              | 2026-10-25 20:00 |      100 |           1 |
+| Breakout with BTC 50-day gate                                                               | 8 spot coins                              | 2026-12-14 16:00 | 100 kept |      0 kept |
+| Size by logistic model                                                                      | 50 perpetuals                             | 2026-12-23 16:00 |      200 |           0 |
+| Size by model and volatility                                                                | 50 perpetuals                             | 2026-12-23 16:00 |      200 |           0 |
+| Size by model, volatility and open interest                                                 | 50 perpetuals                             | 2026-12-23 16:00 |      200 |           0 |
+| Breakout, point-in-time top 50                                                              | top 50 by volume, delisted coins included | 2026-12-24 16:00 |      200 |           0 |
+
+The six frozen rules and their forward trades on 2026-12-24 (run of 2026-12-24 at 18:19). Times are UTC.
+
+</div>
+
+<div id="tab:d06accept">
+
+| Rule                                                                                           | Accept if                                                                                                                                                             | Reject if                                                                         |
+| :--------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| <span id="tab:d06accept" label="tab:d06accept">\[tab:d06accept\]</span> Breakout, 8 spot coins | mean\_net \(>\) 0 AND week-block bootstrap 5th pct \(>\) 0 AND p\_random \(<\) 0.05                                                                                   | n \(\ge\) 100 AND mean\_net \(\le\) 0                                             |
+| Breakout with BTC 50-day gate                                                                  | mean\_kept \(>\) 0 AND week-block bootstrap 5th pct of kept \(>\) 0 AND p\_random\_kept \(<\) 0.05 AND mean\_kept \(>\) mean\_vetoed                                  | n\_kept \(\ge\) 100 AND (mean\_kept \(\le\) 0 OR mean\_kept \(\le\) mean\_vetoed) |
+| Size by logistic model                                                                         | gain\_per\_trade \(>\) 0 AND week-block bootstrap 5th pct of gain\_per\_trade \(>\) 0 AND p\_shuffle \(<\) 0.05                                                       | n \(\ge\) 200 AND gain\_per\_trade \(\le\) 0                                      |
+| Size by model and volatility                                                                   | gain\_both \(>\) 0 AND week-block bootstrap 5th pct of gain\_both \(>\) 0 AND p\_shuffle\_both \(<\) 0.05                                                             | n \(\ge\) 200 AND gain\_both \(\le\) 0                                            |
+| Size by model, volatility and open interest                                                    | gain\_oi \(>\) 0 AND week-block bootstrap 5th pct of gain\_oi \(>\) 0 AND p\_shuffle\_oi \(<\) 0.05 AND gain\_oi \(>\) gain\_vol (the second rule) on the same trades | n \(\ge\) 200 AND (gain\_oi \(\le\) 0 OR gain\_oi \(\le\) gain\_vol)              |
+| Breakout, point-in-time top 50                                                                 | mean\_net \(>\) 0 AND week-block bootstrap 5th pct \(>\) 0 AND p\_random \(<\) 0.05                                                                                   | n \(\ge\) 200 AND mean\_net \(\le\) 0                                             |
+
+Pre-registered verdict rules, as written in the json files (sizes in trades). Between the two rules the verdict is “inconclusive, keep collecting”.
+
+</div>
+
+#### The procedure.
+
+One command, `update_forward.py`, does everything (script header): (1) `fetch_pit_live.py` downloads the 4-hour bars of every listed USDT perpetual, about one light request per coin; (2) the new bars are copied into `data/perp4h`, the 50 perpetuals of the sizing rules, without a new request; (3) `fetch_klines.py` updates the 8 spot coins; (4) the six `frozen_.py` scripts score the forward trades, each appends a line to its own history file; (5) one line per rule and one market line are appended to `results/forward_summary.csv`. The market line gives the Bitcoin return since the first freeze and the share of recent days with Bitcoin above its 50-day mean, so that a long period without trades is explained at once. Politeness of the downloads: one connection, pause 0.25 s, and the program stops with exit code 2 on any HTTP 403, 418 or 429, with exit code 1 on another download error. A timer of the user session (systemd, Monday 09:00, `Persistent=true`) starts `run_forward_weekly.sh`; if the computer was off, the run is made at the next start, and the missed weeks are caught up because scores use bar times and not the date of the run. After an exit code 2 the wrapper writes a file `STOPPED` that blocks every later run until it is deleted by hand, so a rate limit is never retried automatically.
+
+<div id="tab:d06base">
+
+| Rule                                                                                     | Baseline                                                                                                                                                                            |
+| :--------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <span id="tab:d06base" label="tab:d06base">\[tab:d06base\]</span> Breakout, 8 spot coins | before 2026-02-28: 529 trades, mean \(+\)2.75 %, 5th pct \(+\)1.63 %. Seen window 2026-02-28 to freeze: 41 trades, mean \(+\)3.17 %, 5th pct \(-\)1.62 %                            |
+| Breakout with BTC 50-day gate                                                            | since 2021: 321 kept trades, mean \(+\)3.23 %; 75 vetoed, mean \(-\)0.77 %                                                                                                          |
+| Size by logistic model                                                                   | walk-forward 2022 to 2026, 1404 trades: Sharpe 1.02 equal, 1.16 sized; gain per trade \(+\)0.37 point, week-block \(p=0.003\)                                                       |
+| Size by model and volatility                                                             | 1426 trades: Sharpe 0.97 equal, 1.23 with volatility; gain \(+\)0.70 point (model alone \(+\)0.37), 5th pct \(+\)0.20, \(p=0.013\)                                                  |
+| Size by model, volatility and open interest                                              | walk-forward 2023 to 2026, 1213 trades: Sharpe 0.96 equal, 1.23 with the tilt; gain \(+\)1.03 point (volatility rule \(+\)0.70), 5th pct \(+\)0.16, \(p=0.026\)                     |
+| Breakout, point-in-time top 50                                                           | 2020-02 to 2026-11: 2504 trades on 312 coins, mean \(+\)1.94 %, 5th pct \(+\)0.72 %, random \(p=0.00\). Since 2022: 1820 trades, mean \(+\)0.95 %, 5th pct \(-\)0.56 %, \(p=0.009\) |
+
+Baselines measured before the freezes (net return per trade; 5th pct is the week-block bootstrap 5th percentile of the mean).
+
+</div>
+
+#### Review of the procedure.
+
+The review verified that the copy of the trade logic for ended coins equals `breakout_events`, that all new USDT listings since November are tokenised stocks (excluded as intended, so the absence of new coins is expected), that the sizing rules read no funding, and that the live bars equal the archive bars for Bitcoin, Ethereum and Solana (relative difference zero). It found four errors, all in the new code and none in a frozen rule: (1) a coin that leaves the exchange list between two runs lost its last days, often the fall before the delisting; they are now read from the daily archive of data.binance.vision; (2) a coin was marked as ended from stale data alone, so one failed download could score an open trade early; “ended” now also needs a status other than TRADING; (3) the download of open interest used 12 threads and did not stop on HTTP 429; it now uses 3 threads, a pause of 0.25 s and stops on 403, 418 and 429 (the frozen script is run unchanged, two module attributes are replaced); (4) the lock after an error was written for any error; it is now written only for 403, 418 and 429. The same pass found that the monthly archive lacks the last partial month of four coins; none was in the top 50 in its last months and the baselines are unchanged to the fourth decimal.
+
+*Two cases of delisting.* (a) 143 delisted perpetuals stay in the exchange list as SETTLING and Binance goes on publishing flat bars with zero volume at the last price (one coin has 4 011 such bars); a trade open at the delisting exits at that price, in the studies and in the forward tests alike, so nothing is hidden. (b) 29 coins leave the list and their bars stop; their open trade is scored at the last close with both fees. For the sizing tests, whose scripts are frozen and drop such a trade, `update_forward.py` gives a coin that ends after the sizing freeze flat bars at its last close (function `flat_bars`); the list is `data/perp4h/flat_extended.csv` and holds 0 coins today. Test, from the research log (no result file kept): a LINK trade cut ten bars after its entry is dropped without this step and scored \(+\)1.2508 % (the expected value) with it. The file `frozen_pit.json` was written again at 16:57 UTC (the field `frozen_at` reads 17:57, local time) with the same freeze time 2026-12-24 16:00, before the 16:00 bar had closed: no forward bar was seen, there were 0 forward trades and the baselines are identical. The two history lines of the first freeze (0 trades) are kept.
+
+#### Results.
+
+State of 2026-12-24, last bar 2026-12-24 12:00 UTC, 60 days after the first freeze. Breakout, 8 coins: 1 trade of 100 (LINK, entry 2026-12-18 16:00, \(-\)2.71 % net). Gate: 1 trade, vetoed, so 0 kept of 100 needed. Sizing rules and top 50: no trade. Market: Bitcoin \(-\)38.4 % since the first freeze and above its 50-day mean on 0 % of the last 30 days. Trades are rare in a falling market: Bitcoin is below its 50-day mean on almost all recent days, which closes the gate, and breakouts with a volume spike are rare. The history files agree with the summary file.
+
+The top-50 rule on the baseline: 2 504 trades on 312 coins, mean \(+\)1.94 %, 5th percentile \(+\)0.72 %, random \(p=0.00\); the trades kept by the gate (Bitcoin above its 300-bar mean) are 1 867 with mean \(+\)3.00 %, the vetoed ones have \(-\)1.15 %. Since 2022 the same rule has 1 820 trades, mean \(+\)0.95 %, 5th percentile \(-\)0.56 % and \(p=0.009\). The criterion of the forward verdict needs a 5th percentile above zero, which fails on the recent period alone, so an ACCEPT at 200 trades is not likely even if the rule still works; this expectation was written in the log before any forward trade. December 2026 was seen before the freeze and is not scored: 12 trades, mean \(-\)2.77 %, all vetoed by the gate.
+
+<div id="tab:d06time">
+
+| Rule                                                                                     | Baseline trades | Window             | Per year | Needed | Months |
+| :--------------------------------------------------------------------------------------- | :-------------- | :----------------- | -------: | -----: | -----: |
+| <span id="tab:d06time" label="tab:d06time">\[tab:d06time\]</span> Breakout, 8 spot coins | 532 trades      | 2018-11 to 2026-12 |       66 |    100 |   18.3 |
+| Breakout with BTC 50-day gate                                                            | 422 kept trades | 2018-11 to 2026-12 |       52 |    100 |   23.1 |
+| Size by logistic model                                                                   | 1 404 trades    | 2022-01 to 2026-12 |      282 |    200 |    8.5 |
+| Size by model and volatility                                                             | 1 426 trades    | 2022-01 to 2026-12 |      287 |    200 |    8.4 |
+| Size by model, volatility and open interest                                              | 1 213 trades    | 2023-01 to 2026-12 |      305 |    200 |    7.9 |
+| Breakout, point-in-time top 50                                                           | 2 504 trades    | 2020-02 to 2026-11 |      367 |    200 |    6.5 |
+
+Time needed at the historical rate of trades (rate = trades of the baseline divided by the years of its window; the window starts are read from the names of the baseline keys, the ends from the freeze files).
+
+</div>
+
+#### Doubts and controls.
+
+*Time.* Table [66](#tab:d06time): the 8-coin breakout needs about 18 months for 100 trades (an earlier estimate of four months in the log was wrong), the gate about 23 months for 100 kept trades (52 kept trades a year), the three sizing rules 7.9 to 8.5 months and the top 50 about 6.5 months. These are rates of the past; in a falling market the rates are lower. After 60 days the 8-coin rule has 1 trade where the historical rate gives 10.8: trades come in groups in rising markets, so the count of a short period says little, but the first verdict is far away. *Overlap of the universes.* The 50 perpetuals of the sizing rules and the top 50 share 14 of 50 coins on the freeze month, so the three sizing tests and the top-50 test are not independent samples; the 8 spot coins share 7 of 8 with the top 50 (missing: DOT) and none with the 50 perpetuals. A trade on the same coin and bar can be counted in two tests, and the result of one does not confirm the other. *Funding.* No forward score charges funding. Study [4.4](#st:D04-funding) found a mean of \(-\)0.007 point and a median of \(+\)0.119 point per trade on the point-in-time universe, which is small; it does not cover the sizing perpetuals, and a trade on a crashing coin can pay much more. *Power.* The forward test of the top 50 needs the 5th percentile above zero with 200 trades. With the spread of the trade returns since 2022 (standard deviation 28.0 %, dominated by a few extreme trades) and a normal approximation with independent trades, the mean would have to exceed about 3.26 %. The week-block bootstrap is wider than this approximation when trades come in groups, so the true requirement is probably higher; this is an approximation, not the result of the script. *Delisting.* Trades on coins that end are scored at the last close, which is not always a price at which one could sell; a flat bar series for a SETTLING coin assumes the exit at the last traded price.
+
+#### What we got wrong.
+
+The four errors above, found by this review and not by the tests. An estimate of the log (about four months for 100 trades of the 8-coin test) was wrong, the right order is 18 months. Records D01 to D05 say that five forward freezes are unchanged; the sixth freeze was made after they were written.
+
+#### Decision.
+
+Frozen, no information yet. No threshold, rule or baseline changed; the refreeze of `frozen_pit.json` kept the freeze time and happened before any forward bar existed. Files: `results/frozen_.json`, `results/frozen__history.csv`, `results/forward_summary.csv`.
+
+#### Open.
+
+What to do if a verdict stays inconclusive after 18 months or more: the rules fix no end date and no maximum waiting time, and changing a threshold after seeing the data would remove the value of the test. A decision rule for stopping, written now, is not made here. The funding of the forward trades; a common analysis of the overlapping tests; whether the top-50 test and the sizing tests should be combined into one verdict (not planned).
+
+## Cumulative return of the frozen strategies against Bitcoin
+
+**Verdict card.** Question: How does the cumulative return of the frozen breakout strategies compare with Bitcoin buy-and-hold on all data to 2026-12-24, the forward period included? Verdict: No information (a description, no criterion). On the 8 coins since 2019 the breakout has a CAGR of 30.5 % against 37.9 % for Bitcoin, with a drawdown of \(-\)21 % against \(-\)77 % and a Sharpe ratio of 1.79 against 0.84. Since 2022 Bitcoin gives 0.9 % a year and the breakout 16.5 %. In the forward period (from 2026-10-26) Bitcoin is at \(-\)39.7 % and the breakout at \(-\)0.3 %, because it was mostly out of the market. Decision: Nothing frozen, no rule changed. The curves summarise trades already studied; they are not a new test, and the forward period is too short and too quiet to say anything about the rule.
+
+#### Question and why now.
+
+The owner asked to see the frozen strategies as a cumulative return against Bitcoin, with the forward period on the same graph, because the market has fallen since the first freeze and the trade counts (study [4.6](#st:D06-forward)) say little about that.
+
+#### Data and protocol.
+
+Script `curves_vs_btc.py`, run after `update_forward.py`; nothing is refitted and the trades come from the frozen code. Five daily net-return series, from `curves_vs_btc.csv`: Bitcoin buy-and-hold; the frozen breakout on the 8 spot coins (equal weight \(1/8\) on each coin, cash when flat); the same with the frozen Bitcoin 50-day gate; the frozen breakout on the point-in-time top 50 (perpetuals, delisted coins included, weight \(1/50\) per eligible coin of the month, cash when flat); and the same with the Bitcoin 300-bar gate. Fee 0.1 % per side, funding not charged. A trade still open at the last bar is not counted. The 4-hour returns are summed into daily returns. The eight-coin series start in 2019-01 and the top-50 series in 2020-02. Statistics (recomputed here from the csv and checked against `curves_vs_btc.json` to \(10^{-9}\)): total return; CAGR with a year of 365 days over all calendar days of the window; Sharpe ratio of the daily returns times \(\sqrt{365}\); maximum drawdown of the daily curve. The forward window starts on 2026-10-26, the first full day after the first freeze (2026-10-25 20:00); it has 60 days.
+
+#### Results.
+
+Table [67](#tab:d07all) gives the two long windows and Figure [6](#fig:d07) the curves. *8 coins since 2019:* Bitcoin 37.9 % a year, drawdown \(-\)77 %, Sharpe 0.84; breakout 30.5 %, \(-\)21 %, 1.79; gated breakout 24.7 %, \(-\)12 %, 1.71. The breakout has a lower CAGR and a much smaller drawdown. *Top 50 since 2020-02:* equal weight 12.6 %, \(-\)22 %, 1.05; gated 17.2 %, \(-\)13 %, 1.56; Bitcoin on the same window \(+\)26.9 %, \(-\)77 %, 0.70. *Since 2022:* Bitcoin 0.9 % a year, 8-coin breakout 16.5 %, top 50 4.1 %, top 50 gated 10.0 % (8-coin gated: 17.3 %). The gate lowers the drawdown in both pairs (\(-\)21 % to \(-\)12 % for the 8 coins, \(-\)22 % to \(-\)13 % for the top 50). It raises the Sharpe ratio for the top 50 (1.05 to 1.56) and since 2022 for the 8 coins (1.21 to 1.42), but not on all data for the 8 coins (1.79 to 1.71); the gate of the 8 coins was frozen on 2026-12-14 16:00.
+
+<div id="tab:d07all">
+
+| Series                                                                          | Window                              |        CAGR | Sharpe | Max drawdown |        Total |
+| :------------------------------------------------------------------------------ | :---------------------------------- | ----------: | -----: | -----------: | -----------: |
+| <span id="tab:d07all" label="tab:d07all">\[tab:d07all\]</span> BTC buy-and-hold | all data (from 2019-01)             | \(+\)37.9 % |   0.84 |    \(-\)77 % | \(+\)1 205 % |
+| BTC buy-and-hold                                                                | since 2022 (from 2022-01)           |  \(+\)0.9 % |   0.27 |    \(-\)67 % |     \(+\)5 % |
+| BTC buy-and-hold                                                                | from 2020-02 (window of the top 50) | \(+\)26.9 % |   0.70 |    \(-\)77 % |   \(+\)417 % |
+| Breakout, 8 coins                                                               | all data (from 2019-01)             | \(+\)30.5 % |   1.79 |    \(-\)21 % |   \(+\)740 % |
+| Breakout, 8 coins                                                               | since 2022 (from 2022-01)           | \(+\)16.5 % |   1.21 |    \(-\)21 % |   \(+\)114 % |
+| Breakout, 8 coins, 50-day gate                                                  | all data (from 2019-01)             | \(+\)24.7 % |   1.71 |    \(-\)12 % |   \(+\)483 % |
+| Breakout, 8 coins, 50-day gate                                                  | since 2022 (from 2022-01)           | \(+\)17.3 % |   1.42 |    \(-\)12 % |   \(+\)121 % |
+| Breakout, top 50                                                                | all data (from 2020-02)             | \(+\)12.6 % |   1.05 |    \(-\)22 % |   \(+\)126 % |
+| Breakout, top 50                                                                | since 2022 (from 2022-01)           |  \(+\)4.1 % |   0.41 |    \(-\)22 % |    \(+\)22 % |
+| Breakout, top 50, 300-bar gate                                                  | all data (from 2020-02)             | \(+\)17.2 % |   1.56 |    \(-\)13 % |   \(+\)199 % |
+| Breakout, top 50, 300-bar gate                                                  | since 2022 (from 2022-01)           | \(+\)10.0 % |   1.03 |    \(-\)13 % |    \(+\)61 % |
+
+Cumulative statistics of the five series (daily net returns, fees included, funding not charged). Max drawdown is the largest fall of the curve from its peak.
+
+</div>
+
+![Growth of 1 (log scale, top) and fall from the peak (bottom) for Bitcoin buy-and-hold (grey, dashed) and the four breakout series; the 8-coin series start in January 2019 and the top-50 series in February 2020, each at 1. Daily net returns, fees included, funding not charged. The shaded band is the forward period (from 2026-10-26).](fig_d07)
+
+Forward period (Table [68](#tab:d07fwd)): Bitcoin \(-\)39.7 % with a maximum drawdown of \(-\)47 %. The 8-coin breakout \(-\)0.3 %: it had a position on 5 of the 60 days. Its gated version and the gated top-50 version are at zero because the gate stayed closed: their Sharpe ratio is not defined. The top-50 breakout is at \(-\)6.0 %, with a position on 51 days.
+
+<div id="tab:d07fwd">
+
+| Series                                                                          | Days | With position |       Total | Max drawdown |    Sharpe |
+| :------------------------------------------------------------------------------ | ---: | ------------: | ----------: | -----------: | --------: |
+| <span id="tab:d07fwd" label="tab:d07fwd">\[tab:d07fwd\]</span> BTC buy-and-hold |   60 |            60 | \(-\)39.7 % |  \(-\)47.0 % | \(-\)4.12 |
+| Breakout, 8 coins                                                               |   60 |             5 |  \(-\)0.3 % |   \(-\)0.5 % | \(-\)2.25 |
+| Breakout, 8 coins, 50-day gate                                                  |   60 |             0 |       0.0 % |        0.0 % |       n/a |
+| Breakout, top 50                                                                |   60 |            51 |  \(-\)6.0 % |   \(-\)7.0 % | \(-\)4.23 |
+| Breakout, top 50, 300-bar gate                                                  |   60 |             0 |       0.0 % |        0.0 % |       n/a |
+
+Forward period, from 2026-10-26: days in the window, days with a position, total return, maximum drawdown and Sharpe ratio (daily). The annualised return is not shown, because it is not meaningful on 60 days.
+
+</div>
+
+#### Doubts and controls.
+
+*Is the small forward loss a result?* No. The breakout lost little because it was mostly out of the market, which is what a rule with a trend gate is built to do, and the trade count shows it (study [4.6](#st:D06-forward)). The same logic held in the spot study of 2018 (D05). It does not show that the rule has an edge; a flat curve in a falling market is also the curve of cash. *Which part is really forward?* Only the 8-coin breakout was frozen at the start of the window. The 8-coin gate was frozen on 2026-12-14 16:00 and the top-50 rule on 2026-12-24 16:00, so the top-50 loss of \(-\)6.0 % comes from trades made before its own freeze and is not a forward score of that rule; the forward score of the top 50 is still 0 trades. *Survivorship.* The 8-coin series uses coins that were chosen in 2026 and are still listed, so it may look better than a series chosen in 2019; the top-50 series does not have this bias (D01), and it is the one with the lower return, 12.6 % against 30.5 % for the 8 coins; the difference of the windows (2020-02 against 2019-01) also contributes. *Funding and cost.* Funding is not charged in any series; for the top 50, D04 found a small mean cost and a median of \(+\)0.119 point per trade. Market impact is not modelled. *Basis of the Sharpe ratios.* Here the Sharpe ratio is computed on daily returns with \(\sqrt{365}\); other records use 4-hour returns (D01: 0.90 for the top-50 equal weight, against 1.05 here), so the ratios of different records must not be mixed. The CAGR here uses a year of 365 days on all calendar days of the window. The short report reads the same file (), so its numbers are identical to these. *Time in the market.* The 8-coin breakout has a position on 41 % of the 2 915 days and the top 50 on 83 %; a smaller drawdown than Bitcoin is partly the result of this smaller exposure (A10 and the short report compare Bitcoin scaled to the same risk).
+
+#### What we got wrong.
+
+Nothing found. A first version of the short report computed these numbers with another convention (first non-zero day, year of 365.25 days) and printed 30.9 % instead of 30.5 % for the 8-coin breakout; it now reads the same file as this record.
+
+#### Decision.
+
+No information; nothing frozen. Files: `results/curves_vs_btc.csv`, `results/curves_vs_btc.json`, figure `fig_d07.pdf`.
+
+#### Open.
+
+The same curves with funding charged; the comparison with Bitcoin scaled to the same exposure for the top-50 series; a refresh of the curves and the table after each weekly run (the numbers of this record are those of 2026-12-24).

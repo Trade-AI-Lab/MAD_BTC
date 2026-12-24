@@ -1,0 +1,6 @@
+Breakout, 8 spot coins & mean\_net $>$ 0 AND week-block bootstrap 5th pct $>$ 0 AND p\_random $<$ 0.05 & n $\ge$ 100 AND mean\_net $\le$ 0\\
+Breakout with BTC 50-day gate & mean\_kept $>$ 0 AND week-block bootstrap 5th pct of kept $>$ 0 AND p\_random\_kept $<$ 0.05 AND mean\_kept $>$ mean\_vetoed & n\_kept $\ge$ 100 AND (mean\_kept $\le$ 0 OR mean\_kept $\le$ mean\_vetoed)\\
+Size by logistic model & gain\_per\_trade $>$ 0 AND week-block bootstrap 5th pct of gain\_per\_trade $>$ 0 AND p\_shuffle $<$ 0.05 & n $\ge$ 200 AND gain\_per\_trade $\le$ 0\\
+Size by model and volatility & gain\_both $>$ 0 AND week-block bootstrap 5th pct of gain\_both $>$ 0 AND p\_shuffle\_both $<$ 0.05 & n $\ge$ 200 AND gain\_both $\le$ 0\\
+Size by model, volatility and open interest & gain\_oi $>$ 0 AND week-block bootstrap 5th pct of gain\_oi $>$ 0 AND p\_shuffle\_oi $<$ 0.05 AND gain\_oi $>$ gain\_vol (the second rule) on the same trades & n $\ge$ 200 AND (gain\_oi $\le$ 0 OR gain\_oi $\le$ gain\_vol)\\
+Breakout, point-in-time top 50 & mean\_net $>$ 0 AND week-block bootstrap 5th pct $>$ 0 AND p\_random $<$ 0.05 & n $\ge$ 200 AND mean\_net $\le$ 0\\

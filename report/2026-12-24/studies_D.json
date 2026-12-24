@@ -102,5 +102,60 @@
   "verdict_line": "Inconclusive (pre-registered): fewer trades than the 200 required; the mean is positive but its interval contains zero and the perpetual result; the random-entry p-value is above the 5 percent threshold; the sign changes between 2018 and 2019; the threshold was not changed after the result.",
   "decision": "Nothing frozen. Not evidence for or against an edge.",
   "open": "The bars of 2017 (excluded by the criteria); whether coins missing from the archive were delisted in 2018; whether the change of sign between 2018 and 2019 has a cause; one month (2018-07) has no eligible coin because of gaps in the archive."
+ },
+ {
+  "id": "D06-forward",
+  "title": "Forward tests and the forward procedure",
+  "date": "2026-12-24",
+  "question": "What do the six frozen forward tests show after the first 60 days, and is the procedure that downloads the data and scores them correct?",
+  "data": "frozen_breakout/gate/size/size_vol/size_oi/pit json files and history files; forward_summary.csv (run of 2026-12-24 18:19); exchange_info.csv, ended_done.csv and flat_extended.csv for the delisting cases; the research log for the review of 2026-12-24.",
+  "criteria": "Each rule has its own pre-registered verdict, written in its json file before any forward trade: 100 trades (8 coins, gate: 100 kept) or 200 trades (sizing rules, top 50); accept if the mean (or gain) is positive, the week-block 5th percentile is positive and the random or shuffle p is below 5 percent; reject at the minimum count if the mean (or gain) is not positive; otherwise inconclusive, keep collecting.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "update_forward.py",
+   "fetch_pit_live.py",
+   "run_forward_weekly.sh",
+   "frozen_breakout.py",
+   "frozen_gate.py",
+   "frozen_size.py",
+   "frozen_size_vol.py",
+   "frozen_size_oi.py",
+   "frozen_pit.py"
+  ],
+  "result_files": [
+   "frozen_breakout.json",
+   "frozen_gate.json",
+   "frozen_size.json",
+   "frozen_size_vol.json",
+   "frozen_size_oi.json",
+   "frozen_pit.json",
+   "forward_summary.csv",
+   "frozen_pit_history.csv"
+  ],
+  "verdict": "frozen",
+  "verdict_line": "Six rules frozen; forward trades 1 of 100 (8 coins), 0 of 100 kept (gate), 0 of 200 each (three sizing rules, top 50): every pre-registered verdict is inconclusive. The review of the procedure found four errors, fixed before any forward trade on the new universes; no baseline changed.",
+  "decision": "Nothing accepted or rejected; no threshold changed. Tests continue by one weekly command. Time needed about 18 months (8 coins), 23 (gate), 8 to 9 (sizing), 6 to 7 (top 50) at historical rates.",
+  "open": "What to do if a verdict stays inconclusive (no end date is fixed); funding is not charged in any forward score; the 50 perpetuals and the top 50 overlap on 14 coins, so the tests are not independent; a falling market slows all rates."
+ },
+ {
+  "id": "D07-vs-btc",
+  "title": "Cumulative return of the frozen strategies against Bitcoin",
+  "date": "2026-12-24",
+  "question": "How does the cumulative return of the frozen breakout strategies compare with Bitcoin buy-and-hold on all data to 2026-12-24, the forward period included?",
+  "data": "curves_vs_btc.csv (daily net returns of Bitcoin, the 8-coin breakout with and without the 50-day gate, the point-in-time top 50 with and without the 300-bar gate) and curves_vs_btc.json; nothing refitted; fee 0.1 percent per side; funding not charged; trades open at the last bar not counted; 8-coin series from 2019-01, top-50 series from 2020-02.",
+  "criteria": "None: a description of trades already studied; no pass level.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "curves_vs_btc.py",
+   "report/2026-12-24/build_detail_D.py"
+  ],
+  "result_files": [
+   "curves_vs_btc.csv",
+   "curves_vs_btc.json"
+  ],
+  "verdict": "no information",
+  "verdict_line": "Descriptive: since 2019 the 8-coin breakout has a lower CAGR than Bitcoin (30.5 against 37.9 percent) but a drawdown of 21 against 77 percent; since 2022 Bitcoin gives 0.9 percent a year and the breakout 16.5. In the forward period the breakout lost 0.3 percent because it was mostly out of the market, which is not evidence of an edge.",
+  "decision": "Nothing frozen, no rule changed; the curves are a summary, not a new test.",
+  "open": "Funding not charged; 8-coin series uses coins chosen in 2026 (survivorship); daily Sharpe basis differs from the 4-hour basis of other records; comparison with Bitcoin at the same exposure for the top 50; the curves must be refreshed after each weekly run."
  }
 ]
