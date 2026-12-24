@@ -3,9 +3,11 @@
 **Status:** proposed. **Value:** high. **Cost:** low. **Overfitting risk:** none (no parameter is chosen).
 
 ## Question
+
 Do the frozen rules earn money on bars that did not exist when they were frozen?
 
 ## Facts at 2026-12-24 (measured)
+
 - Breakout rule frozen 2026-10-25 on 8 coins; needs 100 forward trades. History file: 0 trades at each update
   (last data bar 2026-12-14 12:00).
 - The 0 is explained by the market, not by a bug: from the freeze to 2026-12-14 the 8 coins fell 37 % to 46 %;
@@ -15,6 +17,7 @@ Do the frozen rules earn money on bars that did not exist when they were frozen?
 - Sizing rules (frozen 2026-12-23, 50 perps) need 200 trades each; the gate needs 100 kept trades.
 
 ## Proposal
+
 1. **One command** (`src/meta_labeling/update_forward.py`, new file) that appends new 4h bars for all needed coins
    (8 coins + 50 perps; polite download), then runs the five `frozen_*.py` scripts and writes one summary line per rule
    (n, mean, verdict) to `results/forward_summary.csv`. Run it weekly (cron or by hand).
@@ -29,8 +32,10 @@ Do the frozen rules earn money on bars that did not exist when they were frozen?
    period with 0 trades is explained at once.
 
 ## Files
+
 New: `update_forward.py`, `frozen_pit.py`, `results/frozen_pit.json`, `results/frozen_pit_history.csv`.
 Untouched: all existing `frozen_*` files.
 
 ## Decision it informs
+
 All of them: whether the breakout is kept, and which sizing rule (if any) is used.
