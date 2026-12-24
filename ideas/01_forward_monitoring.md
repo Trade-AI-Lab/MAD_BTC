@@ -1,6 +1,6 @@
 # 01 - Automatic forward scoring, and a forward test on the point-in-time top 50
 
-**Status:** proposed. **Value:** high. **Cost:** low. **Overfitting risk:** none (no parameter is chosen).
+**Status:** done 2026-12-24 (frozen_pit.json, freeze 2026-12-24 16:00 UTC; weekly command `python update_forward.py`; see RESEARCH_LOG). **Value:** high. **Cost:** low. **Overfitting risk:** none (no parameter is chosen).
 
 ## Question
 
