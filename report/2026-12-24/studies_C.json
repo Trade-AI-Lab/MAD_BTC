@@ -1,0 +1,306 @@
+[
+ {
+  "id": "C01-meta-sizing-50coins",
+  "title": "Model on breakout trades of 50 coins: veto and position sizing",
+  "date": "2026-12-23",
+  "question": "Can a model trained on entry features veto bad breakout trades, or set the size of each trade, better than chance on 50 coins?",
+  "data": "Breakout events of the 50 perpetual contracts, 4-hour bars, two versions of the rule (green without volume filter, frozen with it), test years 2022 to September 2026, yearly walk-forward.",
+  "criteria": "Two weighting formulas, the veto keep rule and the number of combinations for the deflated Sharpe ratio were written before the run; no separate pass level for sizing, usual level of 5 percent on the week-block bootstrap.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "run_newdata.py",
+   "run_newdata_meta.py",
+   "run_newdata_meta_checks.py",
+   "run_newdata_meta_gate.py"
+  ],
+  "result_files": [
+   "newdata_meta.csv",
+   "newdata_meta_checks.csv",
+   "newdata_meta_years.csv",
+   "newdata_meta_gate.csv"
+  ],
+  "verdict": "hypothesis",
+  "verdict_line": "Veto unreliable; sizing by logistic or MLP gives a small gain that survives the week-block control but not the deflated Sharpe ratio; hypothesis only.",
+  "decision": "Veto dropped as on the 8 coins; the proportional logistic sizing rule is frozen in C02.",
+  "open": "No test on the 8 original coins; the weight of the gate overlap is not separated."
+ },
+ {
+  "id": "C02-freeze-size",
+  "title": "Freeze of the model sizing rule",
+  "date": "2026-12-23",
+  "question": "Can the sizing rule of C01 be fixed now so that future data give an independent test?",
+  "data": "Logistic model trained on trades up to 2026-12-11 plus a two-day gap; baseline of the walk-forward on the older sample; forward trades counted from the freeze.",
+  "criteria": "Written in the JSON file before any forward trade: at least 200 forward trades; accept if gain positive, week-block 5th percentile positive and shuffle p below 5 percent.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "frozen_size.py",
+   "fetch_perp_klines.py"
+  ],
+  "result_files": [
+   "frozen_size.json",
+   "frozen_size_history.csv"
+  ],
+  "verdict": "frozen",
+  "verdict_line": "Rule 3 frozen on 2026-12-23; baseline gain in sample; no forward trade scored yet.",
+  "decision": "Frozen and unchanged; no retuning before the forward verdict.",
+  "open": "Forward verdict at 200 trades."
+ },
+ {
+  "id": "C03-exec-costs",
+  "title": "Execution costs",
+  "date": "2026-12-23",
+  "question": "Does the edge of the frozen rule survive the real cost of trading: spread, delay in filling and price impact of one's own order?",
+  "data": "1-minute perpetual klines around each entry and exit of the frozen-rule trades since 2022; Corwin-Schultz spread, latency at the 1-minute close or the 5-minute volume-weighted price, modelled square-root impact with two coefficients.",
+  "criteria": "None written before the run: this is a stress test.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "fetch_exec_1m.py",
+   "run_exec_cost.py",
+   "report/build_exec.py"
+  ],
+  "result_files": [
+   "exec_cost.json",
+   "exec_cost_trades.csv",
+   "exec_cost_by_coin.csv"
+  ],
+  "verdict": "kept",
+  "verdict_line": "Edge survives at small and medium size; impact sets the capacity, not the rule; impact is modelled, spread and latency are measured.",
+  "decision": "Kept. Net is reported beside gross; the rule is usable up to a few million dollars of capital, not beyond tens of millions.",
+  "open": "Impact coefficient is the main uncertainty; no order book, no refill, no funding."
+ },
+ {
+  "id": "C04-vol-control",
+  "title": "Control: model sizing against plain volatility weighting",
+  "date": "2026-12-23",
+  "question": "Is the sizing gain of the model only a disguised volatility weighting?",
+  "data": "The same trades of the frozen rule; weights from volatility alone, from the model alone and from the product.",
+  "criteria": "None before the run: the product was designed after seeing the two parts.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "run_volsize.py",
+   "report/build_volsize.py"
+  ],
+  "result_files": [
+   "volsize.json",
+   "volsize_years.csv"
+  ],
+  "verdict": "hypothesis",
+  "verdict_line": "Volatility alone gives a Sharpe close to the model but is less significant; the two weights are almost independent; the product is best; hypothesis only.",
+  "decision": "Hypothesis; the product is frozen as rule 4 in C05.",
+  "open": "Whether volatility weighting would survive its own forward test."
+ },
+ {
+  "id": "C05-freeze-vol",
+  "title": "Second frozen rule: model times volatility",
+  "date": "2026-12-23",
+  "question": "Can the product of the model weight and the volatility weight be frozen as a second rule, scored in parallel with the first?",
+  "data": "Same freeze time and stored model as C02; volatility factor clipped from the standard deviation of 100 returns; baseline on the data to 2026-12-23.",
+  "criteria": "Written in the JSON file before any forward trade: 200 trades, same accept rule as C02; the volatility factor is kept only if the product beats the model alone on the same trades.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "frozen_size_vol.py"
+  ],
+  "result_files": [
+   "frozen_size_vol.json",
+   "frozen_size_vol_history.csv"
+  ],
+  "verdict": "frozen",
+  "verdict_line": "Rule 4 frozen on 2026-12-23; baseline in sample; no forward trade scored yet.",
+  "decision": "Frozen and unchanged.",
+  "open": "Forward verdict at 200 trades."
+ },
+ {
+  "id": "C06-vol-forecast",
+  "title": "Does a better volatility forecast improve the volatility factor?",
+  "date": "2026-12-23",
+  "question": "Would a better forecast of volatility improve the volatility factor of rule 4?",
+  "data": "480 thousand pooled 4-hour observations of the 50 perpetuals, yearly walk-forward, HAR and Ridge forecasts against the best EWMA null; then the sizing recomputed on the 1426 trades.",
+  "criteria": "None for the sizing; the forecast comparison was set in the script header with a week-block bootstrap, no pass level.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "run_volforecast.py",
+   
+   "report/build_volforecast.py"
+  ],
+  "result_files": [
+   "volforecast.json",
+   "volforecast_years.csv"
+  ],
+  "verdict": "no information",
+  "verdict_line": "Forecast is better in error but gives no sizing gain; every difference against the frozen sigma is small and not significant.",
+  "decision": "Nothing changed; rule 4 keeps its frozen sigma.",
+  "open": "Other uses of the forecast, such as choosing the holding time, were not tried."
+ },
+ {
+  "id": "C07-rl-not-run",
+  "title": "Reinforcement learning considered, not run",
+  "date": "2026-12-23",
+  "question": "Would a reinforcement-learning agent size trades better than the logistic model?",
+  "data": "None: no script and no result file.",
+  "criteria": "None.",
+  "criteria_written_before_run": false,
+  "scripts": [],
+  "result_files": [],
+  "verdict": "dropped",
+  "verdict_line": "Not run: same small-sample problem as the logistic model; an earlier ablation in the quant_crypto project was negative.",
+  "decision": "Dropped before any run; next, a new information source, then wait for the forward verdicts.",
+  "open": "Whether more data would change this judgement."
+ },
+ {
+  "id": "C08-taker-volume",
+  "title": "Aggressive taker buy volume as input",
+  "date": "2026-12-23",
+  "question": "Does the share of aggressive buyers at the breakout bar add information to the sizing model?",
+  "data": "Binance 4-hour klines of the 50 perpetuals; same 1426 trades as C04; logistic with 11 features plus 3 taker features.",
+  "criteria": "Features, model and three controls written in the script header before the run; no numeric pass level.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "fetch_taker.py",
+   "run_taker.py",
+   "report/build_taker.py"
+  ],
+  "result_files": [
+   "taker.json",
+   "taker_years.csv"
+  ],
+  "verdict": "no information",
+  "verdict_line": "No gain; none of the taker features differs from random features; signs of yearly correlations change.",
+  "decision": "Dropped; no rule changed.",
+  "open": "A faster time scale, which these data cannot reach."
+ },
+ {
+  "id": "C09-funding-oi",
+  "title": "Funding and open interest as inputs",
+  "date": "2026-12-23",
+  "question": "Do funding rates and open interest add information to the sizing model?",
+  "data": "Daily metrics archives of data.binance.vision for the 50 coins; walk-forward trades from 2023 to 2026; z-scores against the 100 previous values.",
+  "criteria": "Features, model and controls written before the run; the tilt was designed after seeing the correlation (post hoc).",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "fetch_oi_funding.py",
+   "run_oi_funding.py",
+   "report/build_oi_funding.py"
+  ],
+  "result_files": [
+   "oi_funding.json",
+   "oi_funding_years.csv"
+  ],
+  "verdict": "hypothesis",
+  "verdict_line": "Funding: no information. Open interest has a negative rank correlation with the trade return in every year, but not through the model; a post hoc tilt on it is a hypothesis.",
+  "decision": "Funding dropped; the OI tilt is frozen as rule 5 (C10).",
+  "open": "Whether the effect is on the size of the return rather than its sign."
+ },
+ {
+  "id": "C10-freeze-oi",
+  "title": "Third frozen rule: model times volatility times open-interest tilt",
+  "date": "2026-12-23",
+  "question": "Can the open-interest effect of C09 be frozen as a third rule, so that a forward test can tell chance from effect?",
+  "data": "1213 walk-forward trades with open interest; a high, middle or low weight by tercile of the 6-bar change of open interest.",
+  "criteria": "Written in the JSON file: 200 forward trades; accept if gain positive, week-block 5th percentile positive, shuffle p below 5 percent, and the gain exceeds that of rule 4.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "frozen_size_oi.py"
+  ],
+  "result_files": [
+   "frozen_size_oi.json",
+   "frozen_size_oi_history.csv"
+  ],
+  "verdict": "frozen",
+  "verdict_line": "Rule 5 frozen on 2026-12-23; baseline gain in sample, chosen after the data; no forward trade scored yet.",
+  "decision": "Frozen and unchanged; confidence lowered by C11.",
+  "open": "Forward verdict; missing open interest is counted as a tilt of one."
+ },
+ {
+  "id": "C11-oi-oos",
+  "title": "Out-of-sample test of the OI tilt on 8 other coins",
+  "date": "2026-12-23",
+  "question": "Does the open-interest effect appear on coins that were not in the 50-coin sample?",
+  "data": "The 8 original coins, frozen breakout, open interest from the public daily archives; trades from 2021 to February 2026.",
+  "criteria": "Written in the script before the run: negative one-sided Spearman correlation with p below 5 percent and a positive tilt gain with a positive week-block 5th percentile.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "fetch_oi_oos.py",
+   "run_oi_oos.py"
+  ],
+  "result_files": [
+   "oi_oos.json",
+   "oi_oos_trades.csv"
+  ],
+  "verdict": "negative",
+  "verdict_line": "Not confirmed: the correlation is much smaller than on the 50 coins and not significant; the tilt gain is not significant.",
+  "decision": "Rule 5 stays frozen and is scored forward, with lower confidence.",
+  "open": "A test on other perpetuals with later data."
+ },
+ {
+  "id": "C12-top-trader",
+  "title": "Top-trader long/short ratio on the 8 original coins",
+  "date": "2026-12-24",
+  "question": "Does the long/short ratio of the top traders on Binance predict the return of the breakout trade?",
+  "data": "Public daily metrics archives; 8 original coins; trades closing before 2026-02-28; four features (level and 24-hour change of accounts and positions).",
+  "criteria": "Written before the run: Spearman correlation, two-sided, threshold 5 percent divided by four, same sign every year and lag-one confirmation for a signal.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "fetch_toptrader.py",
+   "run_toptrader.py"
+  ],
+  "result_files": [
+   "toptrader.json"
+  ],
+  "verdict": "no information",
+  "verdict_line": "No feature passes the corrected threshold; the largest correlation is small and not significant; no signal and no hint.",
+  "decision": "Dropped; nothing frozen, no rule changed, not extended to the 50 coins.",
+  "open": "A bigger sample could find a small effect."
+ },
+ {
+  "id": "C13-ls-others",
+  "title": "All-accounts and taker long/short ratios on the 8 original coins",
+  "date": "2026-12-24",
+  "question": "Do the all-accounts ratio and the taker volume ratio, left untested in C12, predict the breakout trade return?",
+  "data": "Data already downloaded for C12; no new download; same trades and protocol.",
+  "criteria": "Written in the script header before the run; same rule as C12.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "run_ls_others.py"
+  ],
+  "result_files": [
+   "ls_others.json"
+  ],
+  "verdict": "no information",
+  "verdict_line": "No feature passes the corrected threshold; no signal and no hint among four features.",
+  "decision": "Dropped; not extended to the 50 coins.",
+  "open": "Same as C12."
+ },
+ {
+  "id": "C14-state-freezes",
+  "title": "State of the five freezes",
+  "date": "2026-12-24",
+  "question": "What is frozen, since when, how many forward trades are scored, and what rule gives the verdict?",
+  "data": "The JSON and history files of the five freezes and the update scripts.",
+  "criteria": "Each rule has its own count and accept rule, written at the freeze; rules 4 and 5 must beat their predecessor on the same trades.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "frozen_breakout.py",
+   "fetch_klines.py",
+   "frozen_gate.py",
+   "fetch_perp_klines.py",
+   "frozen_size.py",
+   "frozen_size_vol.py",
+   "frozen_size_oi.py"
+  ],
+  "result_files": [
+   "frozen_breakout.json",
+   "frozen_gate.json",
+   "frozen_size.json",
+   "frozen_size_vol.json",
+   "frozen_size_oi.json",
+   "frozen_breakout_history.csv",
+   "frozen_size_history.csv",
+   "frozen_size_vol_history.csv",
+   "frozen_size_oi_history.csv"
+  ],
+  "verdict": "frozen",
+  "verdict_line": "Five rules frozen; no forward verdict can be given yet, so every verdict is pending.",
+  "decision": "Frozen; no rule, threshold or script is changed before the forward verdicts.",
+  "open": "Run the update scripts at each score; the gate has no history file."
+ }
+]

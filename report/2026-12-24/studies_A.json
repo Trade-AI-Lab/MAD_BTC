@@ -1,0 +1,276 @@
+[
+ {
+  "id": "A01-baseline-bugs",
+  "title": "First optimised runs and bugs of the baseline",
+  "date": "2026-06-06",
+  "question": "Do the first optimised runs of plain MAD say anything about its edge?",
+  "data": "Daily, 4-hour and 1-hour bars of 6 coins from 2018; Optuna with walk-forward score.",
+  "criteria": "None: repair of the tool, no hypothesis.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "RESEARCH_LOG.md"
+  ],
+  "verdict": "no information",
+  "verdict_line": "Bugs made the first results unreadable; the values called sane used a wrong annualisation.",
+  "decision": "Results discarded; optimisation restarted on the full period (A02).",
+  "open": "Result files of June are not kept; numbers come from the log."
+ },
+ {
+  "id": "A02-fullspan-wfo",
+  "title": "Walk-forward on the full period, windows per timeframe",
+  "date": "2026-06-06",
+  "question": "Which walk-forward windows give enough trades per fold on each timeframe?",
+  "data": "1-hour and 4-hour bars of 6 coins; daily dropped.",
+  "criteria": "Design choice made after seeing fold counts; not a test.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "RESEARCH_LOG.md"
+  ],
+  "verdict": "kept",
+  "verdict_line": "Method kept (12/3 months for 1 hour, 18/6 for 4 hours); daily MAD dropped.",
+  "decision": "Use these windows in all later studies.",
+  "open": "The windows were chosen on the data."
+ },
+ {
+  "id": "A03-regime-merton",
+  "title": "Trend gate (ADX), Sharpe bug and Merton stress test",
+  "date": "2026-06-06",
+  "question": "Does a trend gate improve MAD, and is the Sharpe computed correctly?",
+  "data": "BTC and other coins, 1 hour and 4 hours; Merton jump-diffusion simulations.",
+  "criteria": "Not written before the run.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "RESEARCH_LOG.md",
+   "study/ (not versioned)"
+  ],
+  "verdict": "negative",
+  "verdict_line": "The gate gives no reliable gain; the Sharpe function had a wrong annualisation, now fixed.",
+  "decision": "Gate dropped; Sharpe annualised with the mean trade spacing.",
+  "open": "Optuna and Merton files in study/ are a later run than the log."
+ },
+ {
+  "id": "A04-neutral-band",
+  "title": "Neutral band: three-way comparison",
+  "date": "2026-06-06",
+  "question": "Does a neutral band around the crossing improve MAD?",
+  "data": "Same grid as A03.",
+  "criteria": "Not written before the run.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "RESEARCH_LOG.md"
+  ],
+  "verdict": "negative",
+  "verdict_line": "The band does not improve the out-of-sample Sharpe.",
+  "decision": "Band dropped.",
+  "open": "None."
+ },
+ {
+  "id": "A05-volnorm-dsr",
+  "title": "Volatility-normalised MAD and the Deflated Sharpe Ratio",
+  "date": "2026-06-06",
+  "question": "Does volatility normalisation give a configuration that passes the DSR?",
+  "data": "Normalised signal z, thresholds, 4 hours and 1 hour.",
+  "criteria": "Not written before the run; the DSR bar was applied afterwards.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "RESEARCH_LOG.md"
+  ],
+  "verdict": "negative",
+  "verdict_line": "No configuration passes the DSR once the number of trials is counted.",
+  "decision": "Keep the normalised signal as the base of later studies; no claim of edge.",
+  "open": "Trade-level DSR is inflated by overlapping trades."
+ },
+ {
+  "id": "A06-meta-volnorm-mad",
+  "title": "Meta-labeling of MAD trades: first model",
+  "date": "2026-10-25",
+  "question": "Does a veto model improve the trades of normalised MAD?",
+  "data": "Logistic and boosting vetoes, purged and embargoed walk-forward.",
+  "criteria": "Not pre-registered.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "src/meta_labeling/results/results.csv"
+  ],
+  "verdict": "negative",
+  "verdict_line": "The veto model gives no stable gain over all trades.",
+  "decision": "Pool the data across assets (A07).",
+  "open": "Headline cell differs by rounding between log and file."
+ },
+ {
+  "id": "A07-meta-pooled",
+  "title": "Pooled model with a permutation control",
+  "date": "2026-10-25",
+  "question": "Does a pooled model survive a permutation control?",
+  "data": "Pooled cells, 1 hour and 4 hours.",
+  "criteria": "Next-step criterion written in A06; cells chosen after.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "src/meta_labeling/results/results_pooled.csv"
+  ],
+  "verdict": "negative",
+  "verdict_line": "A few 4-hour boosting cells are significant, a fragile lead; overall negative.",
+  "decision": "Test a simple rule against the model (A08, A09).",
+  "open": "Count of significant cells is near chance given the number of cells."
+ },
+ {
+  "id": "A08-regime-vs-ml",
+  "title": "Simple regime rules against the model",
+  "date": "2026-10-25",
+  "question": "Do simple regime rules do as well as the model?",
+  "data": "Equal-weight portfolio of 5 assets, 4 hours.",
+  "criteria": "Drop-the-model criterion written in A07; the cells were chosen afterwards.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "src/meta_labeling/results/per_asset.csv"
+  ],
+  "verdict": "negative",
+  "verdict_line": "Simple regime rules do not beat all trades; the model is not needed.",
+  "decision": "Look for a one-parameter rule (A09).",
+  "open": "Permutation and AUC values are only in the log."
+ },
+ {
+  "id": "A09-dz-rule",
+  "title": "One-parameter rule on the entry jump dz",
+  "date": "2026-10-25",
+  "question": "Does a one-parameter rule on the entry jump of z improve MAD?",
+  "data": "4 hours, 5 assets, then SOL, XRP, LINK.",
+  "criteria": "Drop-the-model criterion written in A07 and A08; trial count is an estimate.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "src/meta_labeling/results/per_asset.csv",
+   "src/meta_labeling/results/results_pooled.csv"
+  ],
+  "verdict": "hypothesis",
+  "verdict_line": "The rule improves the Sharpe at lookbacks 5, 10, 20 but the weekly DSR stays below the bar.",
+  "decision": "Freeze the rule and test forward (A10).",
+  "open": "Trial count 36 is the author's estimate; the log says more."
+ },
+ {
+  "id": "A10-ensemble-exposure-forward",
+  "title": "Lookback ensemble, exposure-matched drawdown and frozen forward test",
+  "date": "2026-10-25",
+  "question": "Is the gain a real edge, or only lower exposure? Does it hold forward?",
+  "data": "8 assets, 4 hours, ensemble 5/10/20; frozen thresholds on trades before 2026-02-28.",
+  "criteria": "Ensemble and exposure parts not pre-specified; freeze has no numeric pass criterion.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "src/meta_labeling/results/ensemble_per_asset.csv",
+   "src/meta_labeling/results/ensemble_pooled.csv",
+   "src/meta_labeling/results/ensemble_series.csv",
+   "src/meta_labeling/results/frozen_per_asset.csv",
+   "src/meta_labeling/results/frozen_rule.json"
+  ],
+  "verdict": "frozen",
+  "verdict_line": "The value is return per unit of exposure, not lower drawdown; the forward test is too short to conclude.",
+  "decision": "Keep the rule frozen; no change before enough forward data.",
+  "open": "Pooled forward values are only in the log."
+ },
+ {
+  "id": "A11-mad-velocity",
+  "title": "MAD-Velocity",
+  "date": "2026-12-23",
+  "question": "Does the MAD-Velocity indicator of Arrington (2026) add information on crypto?",
+  "data": "Parameters and trial count fixed before the run.",
+  "criteria": "Written before the run.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "src/meta_labeling/results/velocity_crypto.csv"
+  ],
+  "verdict": "no information",
+  "verdict_line": "No information: p-values above the threshold.",
+  "decision": "Not pursued.",
+  "open": "None."
+ },
+ {
+  "id": "A12-other-assets",
+  "title": "MAD on other asset classes",
+  "date": "2026-12-23",
+  "question": "Does MAD work on ETFs and futures?",
+  "data": "35 ETFs and 40 futures, daily bars.",
+  "criteria": "Grid and control written before the run.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "src/meta_labeling/results/otherassets_summary.csv",
+   "src/meta_labeling/results/otherassets_peras.csv",
+   "src/meta_labeling/results/otherassets_costs.csv"
+  ],
+  "verdict": "no information",
+  "verdict_line": "No class passes the control at the threshold; the count of small p-values is near chance.",
+  "decision": "Not pursued.",
+  "open": "Cost table is for the ensemble specification only."
+ },
+ {
+  "id": "A13-literature-tsmom",
+  "title": "Literature review and long-horizon trend",
+  "date": "2026-12-23",
+  "question": "Does the 12-month time-series momentum signal work on the same assets?",
+  "data": "All ETFs and futures, long-only and long/short.",
+  "criteria": "Test specified in the log before the run.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "src/meta_labeling/results/tsmom_summary.csv"
+  ],
+  "verdict": "hypothesis",
+  "verdict_line": "The 12-month signal beats MAD; futures alone are below alpha, overall near chance.",
+  "decision": "Test on crypto (A14).",
+  "open": "Rows overlap; the count of small p is not independent."
+ },
+ {
+  "id": "A14-tsmom-crypto",
+  "title": "12-month signal on crypto",
+  "date": "2026-12-23",
+  "question": "Does the 12-month signal work on crypto coins?",
+  "data": "Crypto coins, same specification as A13.",
+  "criteria": "Specification reused from A13.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "build_detail_A.py"
+  ],
+  "result_files": [
+   "src/meta_labeling/results/tsmom_crypto_summary.csv"
+  ],
+  "verdict": "no information",
+  "verdict_line": "No information on crypto at the threshold.",
+  "decision": "Close the line.",
+  "open": "None."
+ }
+]

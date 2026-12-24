@@ -1,9 +1,13 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[english]{cours}   % cours.sty sits next to this file
-\usepackage{placeins}
+\usepackage{placeins,longtable}
 \graphicspath{{figures/}}
 \input{mad_btc_macros}
 \makeatletter\newcommand\rows[1]{\@@input #1 }\makeatother
+% Two outputs from one source: mad_btc_report.pdf (short) and mad_btc_report_detailed.pdf (adds Part II)
+\newif\ifdetailed\ifdefined\detailedmode\detailedtrue\else\detailedfalse\fi
+% verdict card opening each study of Part II: question, verdict, decision
+\newcommand{\verdictcard}[3]{\par\smallskip\noindent\fcolorbox{black!40}{black!4}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{Question.} #1\\\textbf{Verdict.} #2\\\textbf{Decision.} #3}}\par\smallskip}
 
 \title{Does a breakout rule on crypto coins make money after costs,\\ and what is still unproven?\\[2pt]\large Research record of the MAD\_BTC project: what was tested, what held, what is frozen for a forward test}
 \author{Alexandre Bertin}
@@ -265,6 +269,8 @@ The breakout rule survives the controls that can be run on past data: a control 
 \bibitem[Pardo(2008)]{pardo2008} Pardo, R. (2008). \emph{The Evaluation and Optimization of Trading Strategies}. Wiley.
 \end{thebibliography}
 
+%==========================================================================
+\ifdetailed\input{part_detailed}\fi
 %==========================================================================
 \appendix
 \section{Glossary}

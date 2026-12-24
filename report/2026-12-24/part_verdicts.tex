@@ -1,0 +1,44 @@
+\subsection*{Verdict table of all studies}
+\small\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{@{}p{1.1cm}p{4.3cm}p{2.1cm}p{6.6cm}@{}}\toprule
+Id & Study & Verdict & In one line \\\midrule\endhead
+\hyperref[st:A01-baseline-bugs]{A01} & First optimised runs and bugs of the baseline & no information & Bugs made the first results unreadable; the values called sane used a wrong annualisation. \\
+\hyperref[st:A02-fullspan-wfo]{A02} & Walk-forward on the full period, windows per timeframe & kept & Method kept (12/3 months for 1 hour, 18/6 for 4 hours); daily MAD dropped. \\
+\hyperref[st:A03-regime-merton]{A03} & Trend gate (ADX), Sharpe bug and Merton stress test & negative & The gate gives no reliable gain; the Sharpe function had a wrong annualisation, now fixed. \\
+\hyperref[st:A04-neutral-band]{A04} & Neutral band: three-way comparison & negative & The band does not improve the out-of-sample Sharpe. \\
+\hyperref[st:A05-volnorm-dsr]{A05} & Volatility-normalised MAD and the Deflated Sharpe Ratio & negative & No configuration passes the DSR once the number of trials is counted. \\
+\hyperref[st:A06-meta-volnorm-mad]{A06} & Meta-labeling of MAD trades: first model & negative & The veto model gives no stable gain over all trades. \\
+\hyperref[st:A07-meta-pooled]{A07} & Pooled model with a permutation control & negative & A few 4-hour boosting cells are significant, a fragile lead; overall negative. \\
+\hyperref[st:A08-regime-vs-ml]{A08} & Simple regime rules against the model & negative & Simple regime rules do not beat all trades; the model is not needed. \\
+\hyperref[st:A09-dz-rule]{A09} & One-parameter rule on the entry jump dz & hypothesis & The rule improves the Sharpe at lookbacks 5, 10, 20 but the weekly DSR stays below the bar. \\
+\hyperref[st:A10-ensemble-exposure-forward]{A10} & Lookback ensemble, exposure-matched drawdown and frozen forward test & frozen & The value is return per unit of exposure, not lower drawdown; the forward test is too short to conclude. \\
+\hyperref[st:A11-mad-velocity]{A11} & MAD-Velocity & no information & No information: p-values above the threshold. \\
+\hyperref[st:A12-other-assets]{A12} & MAD on other asset classes & no information & No class passes the control at the threshold; the count of small p-values is near chance. \\
+\hyperref[st:A13-literature-tsmom]{A13} & Literature review and long-horizon trend & hypothesis & The 12-month signal beats MAD; futures alone are below alpha, overall near chance. \\
+\hyperref[st:A14-tsmom-crypto]{A14} & 12-month signal on crypto & no information & No information on crypto at the threshold. \\
+\hyperref[st:B01-breakout]{B01} & MAD-free breakout: grid, robustness and freeze & hypothesis & All 12 variants positive net with random-entry p below the threshold; frozen rule passes the deflated Sharpe at 100 trials narrowly and fails at 300; no forward trade yet. \\
+\hyperref[st:B02-dz-dsr]{B02} & Deflated Sharpe of the dz rule, corrected, and replication on SOL, XRP, LINK & negative & Weekly deflated Sharpe stays under the bar; the best lookback on the old coins is the worst on the new ones. \\
+\hyperref[st:B03-per-asset]{B03} & Coin by coin against buy-and-hold & hypothesis & Mixed: the rule beats buy-and-hold on return for few coins, on drawdown for all, with a low exposure. \\
+\hyperref[st:B04-bh-lost]{B04} & Breakout against buy-and-hold in the years buy-and-hold lost & kept & Rule positive and above buy-and-hold in the lost coin-years, below it in the gained ones; description, not proof. \\
+\hyperref[st:B05-wfo]{B05} & Walk-forward choice of the breakout variant, and top-N averaging & kept & Edge survives a yearly re-choice on 12 variants; with 96 variants the deflated Sharpe falls below the bar. \\
+\hyperref[st:B06-meta-veto]{B06} & Model veto on the breakout trades & dropped & The neural network veto looked good on one seed set and not on three others; no model passes on 1-hour events. \\
+\hyperref[st:B07-market-state]{B07} & Market-state gates & hypothesis & Trend gates keep better trades with random-veto p below the threshold, but the automatic yearly choice does worse than no gate. \\
+\hyperref[st:B08-freeze-gate]{B08} & Freeze of the BTC above 50-day average gate & frozen & Frozen with baselines; no forward gated trade yet, state inconclusive. \\
+\hyperref[st:B09-fifty-coins]{B09} & The same study on 50 other coins & hypothesis & Breakout positive on the new coins; only the 50-day gate passes the week-block test, but not in the early period. \\
+\hyperref[st:B10-funding]{B10} & Real funding of the perpetuals & kept & Sharpe and gate benefit stay positive with real and pay-only funding. \\
+\hyperref[st:B11-robustness]{B11} & Robustness: walk-forward curves, stability in time and synthesis & kept & Breakout kept as watch-only, gate a hypothesis; second half weaker for nearly every strategy. \\
+\hyperref[st:C01-meta-sizing-50coins]{C01} & Model on breakout trades of 50 coins: veto and position sizing & hypothesis & Veto unreliable; sizing by logistic or MLP gives a small gain that survives the week-block control but not the deflated Sharpe ratio; hypothesis only. \\
+\hyperref[st:C02-freeze-size]{C02} & Freeze of the model sizing rule & frozen & Rule 3 frozen on 2026-12-23; baseline gain in sample; no forward trade scored yet. \\
+\hyperref[st:C03-exec-costs]{C03} & Execution costs & kept & Edge survives at small and medium size; impact sets the capacity, not the rule; impact is modelled, spread and latency are measured. \\
+\hyperref[st:C04-vol-control]{C04} & Control: model sizing against plain volatility weighting & hypothesis & Volatility alone gives a Sharpe close to the model but is less significant; the two weights are almost independent; the product is best; hypothesis only. \\
+\hyperref[st:C05-freeze-vol]{C05} & Second frozen rule: model times volatility & frozen & Rule 4 frozen on 2026-12-23; baseline in sample; no forward trade scored yet. \\
+\hyperref[st:C06-vol-forecast]{C06} & Does a better volatility forecast improve the volatility factor? & no information & Forecast is better in error but gives no sizing gain; every difference against the frozen sigma is small and not significant. \\
+\hyperref[st:C07-rl-not-run]{C07} & Reinforcement learning considered, not run & dropped & Not run: same small-sample problem as the logistic model; an earlier ablation in the quant\_crypto project was negative. \\
+\hyperref[st:C08-taker-volume]{C08} & Aggressive taker buy volume as input & no information & No gain; none of the taker features differs from random features; signs of yearly correlations change. \\
+\hyperref[st:C09-funding-oi]{C09} & Funding and open interest as inputs & hypothesis & Funding: no information. Open interest has a negative rank correlation with the trade return in every year, but not through the model; a post hoc tilt on it is a hypothesis. \\
+\hyperref[st:C10-freeze-oi]{C10} & Third frozen rule: model times volatility times open-interest tilt & frozen & Rule 5 frozen on 2026-12-23; baseline gain in sample, chosen after the data; no forward trade scored yet. \\
+\hyperref[st:C11-oi-oos]{C11} & Out-of-sample test of the OI tilt on 8 other coins & negative & Not confirmed: the correlation is much smaller than on the 50 coins and not significant; the tilt gain is not significant. \\
+\hyperref[st:C12-top-trader]{C12} & Top-trader long/short ratio on the 8 original coins & no information & No feature passes the corrected threshold; the largest correlation is small and not significant; no signal and no hint. \\
+\hyperref[st:C13-ls-others]{C13} & All-accounts and taker long/short ratios on the 8 original coins & no information & No feature passes the corrected threshold; no signal and no hint among four features. \\
+\hyperref[st:C14-state-freezes]{C14} & State of the five freezes & frozen & Five rules frozen; no forward verdict can be given yet, so every verdict is pending. \\
+\bottomrule\end{longtable}\normalsize

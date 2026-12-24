@@ -1,0 +1,231 @@
+[
+ {
+  "id": "B01-breakout",
+  "title": "MAD-free breakout: grid, robustness and freeze",
+  "date": "2026-10-25",
+  "question": "Does a volatility-scaled fast rise, bought at the next open and held a fixed time, give a positive net return per trade that random entries do not give, on 8 coins?",
+  "data": "4-hour bars of 8 coins from 2018, long only, fee per side, 12 variants, random-entry control.",
+  "criteria": "No numeric pass level beforehand; usual levels afterwards: random-entry p below 0.05, weekly deflated Sharpe above the bar. The frozen variant was chosen after seeing the grid and a window of 2026.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "src/meta_labeling/run_breakout.py",
+   "src/meta_labeling/frozen_breakout.py",
+   "src/meta_labeling/run_breakout_checks.py"
+  ],
+  "result_files": [
+   "breakout.csv",
+   "frozen_breakout.json",
+   "frozen_breakout_history.csv"
+  ],
+  "verdict": "hypothesis",
+  "verdict_line": "All 12 variants positive net with random-entry p below the threshold; frozen rule passes the deflated Sharpe at 100 trials narrowly and fails at 300; no forward trade yet.",
+  "decision": "Keep the frozen rule for the forward test; no money committed.",
+  "open": "Forward trades since the freeze: none; short side, exits and the 1-hour version untested."
+ },
+ {
+  "id": "B02-dz-dsr",
+  "title": "Deflated Sharpe of the dz rule, corrected, and replication on SOL, XRP, LINK",
+  "date": "2026-10-25",
+  "question": "Does the headline deflated Sharpe of the dz filter survive a test that counts overlapping trades once, and replicate on other coins?",
+  "data": "Walk-forward from 2021 on 5 coins; replication on SOL, XRP, LINK with 4-hour bars rebuilt from 1-hour.",
+  "criteria": "None pre-registered; bar from Part I; weekly recomputation made after the trade-level result.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "src/meta_labeling/run_frozen.py"
+  ],
+  "result_files": [
+   "series_dev_4h_lb5.csv",
+   "series_frozen_4h_lb5.csv"
+  ],
+  "verdict": "negative",
+  "verdict_line": "Weekly deflated Sharpe stays under the bar; the best lookback on the old coins is the worst on the new ones.",
+  "decision": "dz filter dropped; MAD stays closed.",
+  "open": "No test in time for this filter."
+ },
+ {
+  "id": "B03-per-asset",
+  "title": "Coin by coin against buy-and-hold",
+  "date": "2026-10-25",
+  "question": "Does the rule beat buy-and-hold on each coin or only on the pool?",
+  "data": "dz rule from per_asset.csv; breakout recomputed on 8 coins.",
+  "criteria": "None; descriptive comparison.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "src/meta_labeling/run_per_asset.py"
+  ],
+  "result_files": [
+   "per_asset.csv",
+   "breakout.csv"
+  ],
+  "verdict": "hypothesis",
+  "verdict_line": "Mixed: the rule beats buy-and-hold on return for few coins, on drawdown for all, with a low exposure.",
+  "decision": "No per-coin claim; drawdown gain is mostly exposure.",
+  "open": "No per-coin deflated Sharpe; dz table not rebuilt after the data gap was filled."
+ },
+ {
+  "id": "B04-bh-lost",
+  "title": "Breakout against buy-and-hold in the years buy-and-hold lost",
+  "date": "2026-10-25",
+  "question": "In the calendar years when a coin lost value, did the frozen breakout earn, and how does it compare with Bitcoin at the same risk?",
+  "data": "Full coin-years of 8 coins; short-report risk-matched numbers.",
+  "criteria": "None; split defined by the outcome of buy-and-hold.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "src/meta_labeling/run_bh_lost.py"
+  ],
+  "result_files": [
+   "breakout.csv"
+  ],
+  "verdict": "kept",
+  "verdict_line": "Rule positive and above buy-and-hold in the lost coin-years, below it in the gained ones; description, not proof.",
+  "decision": "Use as a small overlay, not as proof of an edge.",
+  "open": "Coin-year control at the exposure of the rule not computed."
+ },
+ {
+  "id": "B05-wfo",
+  "title": "Walk-forward choice of the breakout variant, and top-N averaging",
+  "date": "2026-12-23",
+  "question": "If the variant is chosen each year from past data only, does the edge survive, and what does a wider search do?",
+  "data": "8 coins, expanding window, 12 and 96 variants, top-N averaging.",
+  "criteria": "Protocol fixed in the script before the run; top-N study added after the 96-variant result.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "src/meta_labeling/run_walkforward.py",
+   "src/meta_labeling/run_walkforward_topn.py"
+  ],
+  "result_files": [
+   "walkforward_grid12_yearly.csv",
+   "walkforward_grid96_yearly.csv",
+   "walkforward_topn.csv"
+  ],
+  "verdict": "kept",
+  "verdict_line": "Edge survives a yearly re-choice on 12 variants; with 96 variants the deflated Sharpe falls below the bar.",
+  "decision": "Do not widen the search; average the best few if refitting.",
+  "open": "Selector never picks the frozen variant; no walk-forward on exits."
+ },
+ {
+  "id": "B06-meta-veto",
+  "title": "Model veto on the breakout trades",
+  "date": "2026-12-23",
+  "question": "Can a model trained on entry features veto the bad breakout trades better than chance?",
+  "data": "8 coins, 4-hour and 1-hour events, yearly purged walk-forward from 2021, 5 seeds.",
+  "criteria": "Models, keep rule and trial count fixed before the run; extra seed sets added after the first MLP result.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "src/meta_labeling/run_breakout_meta.py",
+   "src/meta_labeling/run_breakout_meta_checks.py"
+  ],
+  "result_files": [
+   "breakout_meta.csv",
+   "breakout_meta_1h.csv",
+   "breakout_meta_decisions.csv"
+  ],
+  "verdict": "dropped",
+  "verdict_line": "The neural network veto looked good on one seed set and not on three others; no model passes on 1-hour events.",
+  "decision": "No model veto on the breakout.",
+  "open": "Sizing by score not tested on 8 coins."
+ },
+ {
+  "id": "B07-market-state",
+  "title": "Market-state gates",
+  "date": "2026-12-23",
+  "question": "Do breakout trades pay more in a given market state, and can the state be chosen automatically?",
+  "data": "6 gates in both directions, entries from 2018, yearly walk-forward from 2021.",
+  "criteria": "Gates fixed before the run; the single fixed gate chosen after the full-sample table.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "src/meta_labeling/run_market_state.py",
+   "src/meta_labeling/run_market_state_wf.py"
+  ],
+  "result_files": [
+   "market_state_gates.csv",
+   "market_state_wf.csv",
+   "market_state_wf_choices.csv"
+  ],
+  "verdict": "hypothesis",
+  "verdict_line": "Trend gates keep better trades with random-veto p below the threshold, but the automatic yearly choice does worse than no gate.",
+  "decision": "Freeze one gate for a forward test; no automatic selection.",
+  "open": "Other trend lengths; separation from the two bear markets."
+ },
+ {
+  "id": "B08-freeze-gate",
+  "title": "Freeze of the BTC above 50-day average gate",
+  "date": "2026-12-23",
+  "question": "Can the gate be fixed now so that future trades give an independent test?",
+  "data": "Frozen breakout trades filtered by BTC above its 300-bar average; baselines stored at the freeze.",
+  "criteria": "Accept or reject rule written in frozen_gate.json before any forward trade.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "src/meta_labeling/frozen_gate.py"
+  ],
+  "result_files": [
+   "frozen_gate.json"
+  ],
+  "verdict": "frozen",
+  "verdict_line": "Frozen with baselines; no forward gated trade yet, state inconclusive.",
+  "decision": "Wait for the pre-registered number of forward gated trades.",
+  "open": "Forward evidence is not independent of the breakout forward test."
+ },
+ {
+  "id": "B09-fifty-coins",
+  "title": "The same study on 50 other coins",
+  "date": "2026-12-23",
+  "question": "Do the breakout and the 50-day gate hold on 50 coins not used before?",
+  "data": "50 perpetual coins, 4-hour bars from 1-hour, January 2021 to September 2026.",
+  "criteria": "Rules and fixed gate set before the run; conclusion read after.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "src/meta_labeling/run_newdata.py"
+  ],
+  "result_files": [
+   "newdata_summary.csv",
+   "newdata_gates.csv",
+   "newdata_years.csv"
+  ],
+  "verdict": "hypothesis",
+  "verdict_line": "Breakout positive on the new coins; only the 50-day gate passes the week-block test, but not in the early period.",
+  "decision": "Second universe, not second period; gate stays a hypothesis.",
+  "open": "Forward test; other venues."
+ },
+ {
+  "id": "B10-funding",
+  "title": "Real funding of the perpetuals",
+  "date": "2026-12-23",
+  "question": "Does funding remove the breakout edge or the benefit of the gate?",
+  "data": "Binance funding of the 50 coins, real and pay-only versions.",
+  "criteria": "Pay-only variant added in advance as the prudent case.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "src/meta_labeling/run_newdata_funding.py"
+  ],
+  "result_files": [
+   "newdata_summary_funding.csv",
+   "newdata_gates_funding.csv"
+  ],
+  "verdict": "kept",
+  "verdict_line": "Sharpe and gate benefit stay positive with real and pay-only funding.",
+  "decision": "Funding is not a reason to drop the rule; pay-only is the reference.",
+  "open": "Funding on the 8 original coins; missing settlements."
+ },
+ {
+  "id": "B11-robustness",
+  "title": "Robustness: walk-forward curves, stability in time and synthesis",
+  "date": "2026-12-23",
+  "question": "Is the breakout stable over time and robust to a yearly re-choice, compared with the other strategies in daily returns?",
+  "data": "Daily net returns of 8 and 50 coins.",
+  "criteria": "None; descriptive.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "src/meta_labeling/wfo_curves.py",
+   "src/meta_labeling/synthesis_series.py"
+  ],
+  "result_files": [
+   "wfo_series.csv",
+   "synthesis_series_crypto.csv"
+  ],
+  "verdict": "kept",
+  "verdict_line": "Breakout kept as watch-only, gate a hypothesis; second half weaker for nearly every strategy.",
+  "decision": "Keep the breakout signal and the methods; drop MAD alone, model veto, dz and wide searches.",
+  "open": "Everything depends on the forward test; the second-half weakness is unexplained."
+ }
+]

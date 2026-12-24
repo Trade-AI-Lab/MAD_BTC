@@ -1,0 +1,439 @@
+\section{The breakout rule}\label{ch:B}
+% Chapter B of Part II. Every number is a macro of mad_btc_macros.tex (short report) or of detail_B_macros.tex (build_detail_B.py).
+% Tables of tables_detail/B_*.tex come from build_detail_B.py; tables of ../2026-10-25/tables/ come from the October report scripts.
+\newcommand{\Btab}[3]{\begin{table}[H]\centering\footnotesize\caption{#1}\begin{tabular}{#2}\toprule #3 \\ \midrule}
+\newsavebox{\Btabbox}
+\newcommand{\Btabw}[3]{\begin{table}[H]\centering\footnotesize\caption{#1}\begin{lrbox}{\Btabbox}\begin{tabular}{#2}\toprule #3 \\ \midrule}
+\newcommand{\Btabend}{\bottomrule\end{tabular}\end{table}}
+\newcommand{\Btabwend}{\bottomrule\end{tabular}\end{lrbox}\ifdim\wd\Btabbox>\textwidth\resizebox{\textwidth}{!}{\usebox{\Btabbox}}\else\usebox{\Btabbox}\fi\end{table}}
+
+This chapter follows the thread that gave the only signal of the project. A filter on MAD trades (the \texttt{dz} rule) looked good, failed a corrected test and did not replicate (B02, B03); the part of it that worked was a fast, volatility-scaled rise followed by a short hold, which pays without any MAD (B01). The other studies then ask what such a rule can and cannot support: does it beat buy-and-hold only because it is rarely invested (B03, B04), does it survive a yearly re-choice of its parameters (B05), can a model or a market-state gate improve it (B06, B07), and does the result hold on 50 other coins and with real funding (B09, B10). B08 records the freeze of the gate. B11 collects the stability checks.
+The ids follow this thread, not the run order: B02 and B03 were run on the evening of 25 October 2026, before the breakout of B01, and B04 the same night. Every study ends with its verdict; the freeze of the breakout rule itself is part of B01. Three warnings apply to all studies. The sample is long-only crypto from 2018, dominated by bull years, and the coins move together, so the effective number of independent observations is much smaller than the number of trades. Most results were found and checked on the same data. The only evidence that is not in sample is a forward test that has not yet started (B01, B08).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{MAD-free breakout: grid, robustness and freeze}\label{st:B01-breakout}
+\verdictcard{Does a volatility-scaled fast rise, bought at the next open and held for a fixed time, give a positive net return per trade that random entries do not give, on 8 coins?}
+{Hypothesis, frozen. All 12 variants have a positive mean net return (\dbBoMeanLo{} to \dbBoMeanHi{}) with random-entry $p\le\dbBoPMax$ (threshold \dbBarP). Frozen variant: \dbBoFroN{} trades, \dbBoFroMean{} per trade, weekly deflated Sharpe \dbBoFroWdsr{} at 12 trials, \dbCkFroDsrHundred{} at 100, \dbCkFroDsrThree{} at 300 (bar \dbBarDsr). Forward trades scored since the freeze: \dbFzHistN{} of \dbFzMin{}.}
+{Keep the frozen rule (k=12, H=24, volume spike) for the forward test; no money is committed. The verdict is pending until \dbFzMin{} forward trades exist.}
+
+\paragraph{Question and why now.}
+The \texttt{dz} filter of B02 kept MAD trades that were large, fast, high-volume moves. If the move is what pays, the MAD crossover is not needed. This study tests the move itself, with no MAD, no model and no fitted parameter. It was the first positive result after the MAD study had been declared negative, and it was run in the evening of 25 October 2026, immediately after B02 and B03.
+
+\paragraph{Data and protocol.}
+Script \texttt{run\_breakout.py}, 4-hour bars of 8 coins (BTC, ETH, BNB, ADA, DOT, SOL, XRP, LINK) from \froStart{} to 25 October 2026 for the grid, extended to \seriesEnd{} for the checks recomputed here. Signal: $zb=(\ln c_{t-1}-\ln c_{t-1-k})/(\sigma_1\sqrt{k})$, where $\sigma_1$ is the standard deviation of the one-bar log return over the last 100 bars (lagged). Event: first bar where $zb$ goes above 2. Optional filter: volume of the previous bar above \dbVolSpike{} times its 50-bar mean. Entry at the next open, long only, fixed hold of $H$ bars, fee \dbFeeSide{} per side, no overlapping trade per coin. Grid: $k\in\{6,12\}$, $H\in\{6,12,24\}$, volume yes or no, 12 variants. Control: random entries with the same number of trades and the same hold per coin, 1000 draws. The portfolio is the equal-weight mean of the 8 coin curves; Sharpe is from 4-hour returns (annualised with $\sqrt{2190}$), so it is lower than the daily-return Sharpe of the short report (see B11).
+
+\paragraph{Pre-registered criteria.}
+The grid (12 variants, no fitting) was fixed in the research log before the run. No numeric pass level was written beforehand; the levels used afterwards are the usual ones: random-entry $p<\dbBarP$ and weekly deflated Sharpe above \dbBarDsr. The choice of the two best variants, and of k=12, H=24 with volume for the freeze, was made after seeing the grid and a window of 2026 that had already been looked at. The result is therefore a hypothesis, as the verdict says.
+
+\paragraph{Results.}
+Table~\ref{tab:b01grid} gives the grid. The mean net return per trade is positive in all 12 variants (\dbBoMeanLo{} to \dbBoMeanHi{}); the volume spike adds a little (k=12, H=24: \dbBoGreMean{} without, \dbBoFroMean{} with). The frozen variant has \dbBoFroN{} trades, a win rate of \dbBoFroWin{}, a portfolio Sharpe of \dbBoFroSharpe{}, a maximum drawdown of \dbBoFroDD{} and an exposure of \dbBoFroExpo{}. Equal-weight buy-and-hold of the same coins has a Sharpe of \dbBoBhSharpe{} and a drawdown of \dbBoBhDD{}. The Sharpe of the two halves of the sample is \dbBoFroHalfA{} and \dbBoFroHalfB{}. Figure~\ref{fig:b01} shows the curves. The return per unit of exposure is high; the total return of buy-and-hold is higher, because the rule is invested about one tenth of the time (B04, B05).
+
+\Btabw{Breakout grid, 8 coins, entries to 25 October 2026. Mean net per trade; Sharpe from 4-hour returns; DSR is the weekly-portfolio value with 12 trials.}{rrcrrrrrrcr}{$k$ & $H$ & Volume & Trades & Mean net & Win & Sharpe & Max DD & Exposure & Sharpe halves & DSR}\label{tab:b01grid}
+\rows{../2026-10-25/tables/breakout_grid.tex}
+\Btabwend
+
+\begin{figure}[H]\centering\includegraphics[width=.6\linewidth]{../2026-10-25/figures/breakout_curves.png}
+\caption{Growth of \$1, log scale, to the freeze (25 October 2026). Top: pooled 8 coins for the frozen rule, the rule without volume, the faster k=6 rule and equal-weight buy-and-hold. Below: the frozen rule against buy-and-hold for each coin. Dotted lines: 28 February 2026 (start of the window that was looked at) and the freeze.}\label{fig:b01}\end{figure}
+
+Table~\ref{tab:b01checks} gives the robustness checks, recomputed on data to \seriesEnd{} for the two best variants. The fast variant (k=6, H=12, volume) has \dbCkSixN{} trades here against \dbBoSixN{} in the October grid: the \dbCkSixLate{} extra trades are entries after the freeze date. For the frozen variant the count is unchanged (\dbCkFroN{}) because it has no new entry. All 8 coins are positive for the frozen rule, and it is negative in one calendar year only (\dbCkFroWeakYears{}).
+
+\Btabw{Robustness of the two best variants (data to 14 December 2026). The bootstrap resamples weeks, so that trades of the same week stay together.}{lrr}{Check & k=12, H=24, volume (frozen) & k=6, H=12, volume}\label{tab:b01checks}
+\rows{tables_detail/B_bo_checks.tex}
+\Btabwend
+
+
+\paragraph{Doubts and controls.}
+\emph{Bull-market drift.} The random-entry control removes the drift of each coin but not the regime: long-only crypto after 2018 rose in most years. Control: $p\le\dbBoPMax$ in all variants, and the year table shows a mean of \dbCkFroYearsPos{} positive years out of \dbCkFroYearsAll{} for the frozen rule; but the sample holds few independent regimes (B07 shows that trades below the BTC trend earn about zero).
+\emph{Costs.} With double fees (\dbFeeDouble{} per side) the mean net return per trade stays at \dbCkFroFeeTwo{} (frozen) and \dbCkSixFeeTwo{} (k=6). Spread and market impact are not in the number; they are measured in chapter C.
+\emph{Clustering of trades.} Trades of the same week on several coins are not independent. Week-block bootstrap of the mean: 5th to 95th percentile \dbCkFroBootLo{} to \dbCkFroBootHi{} (frozen), \dbCkSixBootLo{} to \dbCkSixBootHi{} (k=6); the research log gave \dbLogFroBootLo{} to \dbLogFroBootHi{} and \dbLogSixBootLo{} to \dbLogSixBootHi{} in October (figures from the research log, no result file kept).
+\emph{Multiple testing.} The weekly deflated Sharpe is \dbCkFroDsrTwelve{}, \dbCkFroDsrHundred{} and \dbCkFroDsrThree{} for 12, 100 and 300 trials. Only 12 variants are in this grid, but about 100 configurations had been tried in the whole thread (B02 and Part~I), so 100 trials is the honest count: the frozen rule is just above the bar (\dbBarDsr), k=6 is below it (\dbCkSixDsrHundred), and at 300 trials both fail.
+\emph{Survivors.} MATIC (renamed, not among the 8) gives \dbMatFroMean{} per trade over \dbMatFroN{} trades for the frozen rule ($p=\dbMatFroP$) and \dbMatSixMean{} over \dbMatSixN{} trades for k=6 ($p=\dbMatSixP$): one more coin, positive, not a full test of survivorship.
+\emph{Window that was looked at.} Entries after 28 February 2026 were examined while the rule was chosen. In that window (per-variant means in \texttt{tables\_detail/B\_bo\_forward.tex} of the build) the three slowest k=12 variants are positive in every volume case and all k=6 variants are flat or negative. The frozen variant has \dbFzSeenN{} trades there and is positive on \dbFwFroPos{} of 8 coins. This window supports the choice of k=12 over k=6, but it was used to make that choice, so it is not out of sample.
+
+
+\paragraph{What we got wrong.}
+(1) The log called a weekly deflated Sharpe of \dbBoFroWdsr{} the first signal that ``clears the bar at its own grid size''. That count of 12 trials ignores the many configurations of B02 and Part~I; the fair reading is the value at 100 trials, \dbCkFroDsrHundred{}, which passes narrowly, and at 300 trials it fails. (2) The k=6 variant was first read as a second good rule. In the window that was looked at it is negative, and the yearly selector of B05 picks exactly this variant, which the forward window does not support. (3) The grid file has \dbBoSixN{} trades for k=6, the recomputation \dbCkSixN{}; the difference is the new entries after October, not an error. (4) The freeze baseline lists the seen window as not out of sample (Table~\ref{tab:b01freeze}); the first drafts of the report did not say this clearly.
+
+\Btabw{Freeze baselines stored in \texttt{frozen\_breakout.json} (commit \dbFzCommit, code hash \dbFzCodeBo, stamp \dbFzStamp). Bootstrap column: 5th percentile of the week-block bootstrap of the mean net return; $p$: random entries.}{lrrrrrr}{Window & Trades & Mean net & Win & Coins positive & Bootstrap 5th & $p$}\label{tab:b01freeze}
+\rows{tables_detail/B_freeze_bo.tex}
+\Btabwend
+
+\paragraph{Decision.}
+The frozen rule stays as the single hypothesis of the project: k=12, H=24, volume spike, fee \dbFeeSide{} per side. Pre-registered verdict, written in \texttt{frozen\_breakout.json} before any forward trade: wait for \dbFzMin{} forward trades; accept if the mean net return is positive, the week-block bootstrap 5th percentile is positive and the random-entry $p$ is below \dbBarP; reject if there are \dbFzMin{} trades and the mean is not positive; otherwise inconclusive. The history file has \dbFzHistRows{} re-scores, the last on \dbFzHistLast{}, each with no forward trade, so the state is ``inconclusive'', not ``confirmed''.
+
+\paragraph{Open.}
+The rule had no entry in \dbFzDaysSince{} days since the freeze. At its historic rate (about \dbFzPerYear{} trades per year, estimated from the sample) about \dbFzExpectedSince{} entries would be expected in that time; with independent entries the chance of none is \dbFzPZero{} (estimated; entries cluster in time, so the real chance is higher). The wait for \dbFzMin{} trades is about \dbFzWaitMonths{} months at that rate (estimated). Not tested: a short side, a volatility-based exit, other venues, and higher fees on the 1-hour version. The sample has no long bear market in which the rule was fixed in advance.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Deflated Sharpe of the \texttt{dz} rule, corrected, and replication on SOL, XRP, LINK}\label{st:B02-dz-dsr}
+\verdictcard{Does the headline result of the \texttt{dz} filter (a deflated Sharpe near the bar) survive a test that counts overlapping trades once, and does it replicate on coins it was not built on?}
+{Negative. The trade-level deflated Sharpe of \dbLogTradeDsr{} (figure from the research log, no result file kept) treated about \dbLogTradeCount{} overlapping trades as independent. On weekly portfolio returns the best rule (lookback 5) has \dbDzDevFiveDsrThirtySix{} at 36 trials and \dbDzDevFiveDsrHundred{} at 100 (bar \dbBarDsr). On SOL, XRP and LINK the same rule has Sharpe \dbDzNewFiveSharpe{}, below all MAD trades (\dbDzNewFiveSharpeAll{}).}
+{The \texttt{dz} filter is not retained. MAD stays closed; the useful part of the filter led to B01.}
+
+\paragraph{Question and why now.}
+The one-parameter rule \texttt{dz} (keep a MAD trade if the size of the crossover jump, $dz=z_t-z_{t-1}$, is above the upper-third quantile of earlier closed trades; optionally also if volume is above its 50-bar mean) had just replaced a machine-learning filter and gave a deflated Sharpe of \dbLogTradeDsr{} at lookback 5. A result near the bar, found at night on a single path, needed a second test before anything else was built on it.
+
+\paragraph{Data and protocol.}
+Walk-forward out of sample from 2021 on 5 coins (BTC, ETH, BNB, ADA, DOT), 4-hour bars, fee \dbFeeSide{} per side, equal weight; the quantile is computed on earlier closed trades only (purged). Correction: the deflated Sharpe is recomputed on the weekly returns of the equal-weight portfolio (\dbDzWeeksLo{} to \dbDzWeeksHi{} weeks), where trades no longer overlap, with 36, 100 and 300 trials. Replication: SOL, XRP and LINK, whose 4-hour bars were rebuilt from the 1-hour files (the rebuilt bars match BTC on the open and within a small error on the close; volume differs by up to a fifth in the worst bar), with models and thresholds refitted on these coins only. This is a new-coin test, not a new-time test.
+
+\paragraph{Pre-registered criteria.}
+None for this study: the rule and its pass level (deflated Sharpe above \dbBarDsr) come from Part~I. The weekly recomputation was made after the trade-level result, as a check, and the choice of 36, 100 and 300 trials is mine. Because the lookback of the headline (5) was chosen after seeing three lookbacks, the original result was already post hoc.
+
+\paragraph{Results.}
+Table~\ref{tab:b02dev} gives the development coins and Table~\ref{tab:b02new} the replication. On the development coins the filter lifts the Sharpe of lookback 5 from \dbDzDevFiveSharpeAll{} (all trades) to \dbDzDevFiveSharpe{}, but the weekly deflated Sharpe is \dbDzDevFiveDsrThirtySix{} at 36 trials, \dbDzDevFiveDsrHundred{} at 100 and \dbDzDevFiveDsrThreeHundred{} at 300; lookback 10 gives \dbDzDevTenDsrThirtySix{} at 36 trials. No rule reaches the bar. On the new coins the headline does not replicate: lookback 5 with volume has Sharpe \dbDzNewFiveSharpe{}, worse than all trades (\dbDzNewFiveSharpeAll{}) and than buy-and-hold (\dbDzNewFiveSharpeBh{}); lookbacks 10 and 20 improve on all trades (\dbDzNewTenSharpe{} and \dbDzNewTwentySharpe{} against \dbDzNewTenSharpeAll{} and \dbDzNewTwentySharpeAll{}), with lookback 20 the strongest, the opposite of the original order. No weekly deflated Sharpe on the new coins is above \dbDzNewTwentyDsrThirtySix{}.
+
+\Btabw{\texttt{dz} rule, development coins (BTC, ETH, BNB, ADA, DOT), walk-forward from 2021. Sharpe from 4-hour returns; growth of \$1. DSR is the weekly-portfolio value for 36 / 100 / 300 trials, for the top-third rule alone (\texttt{dz}$>q$) and with the volume filter (\texttt{dz}\&vol).}{rrrrrrrrrrr}{Lookback & \multicolumn{5}{c}{Sharpe} & \multicolumn{3}{c}{Growth of \$1} & DSR \texttt{dz}$>q$ & DSR \texttt{dz}\&vol\\ & B\&H & All & Boost & \texttt{dz}$>q$ & \texttt{dz}\&vol & B\&H & All & \texttt{dz}\&vol & &}\label{tab:b02dev}
+\rows{tables_detail/B_dz_dev.tex}
+\Btabwend
+
+\Btabw{The same on SOL, XRP and LINK (4-hour bars rebuilt from 1-hour bars).}{rrrrrrrrrrr}{Lookback & \multicolumn{5}{c}{Sharpe} & \multicolumn{3}{c}{Growth of \$1} & DSR \texttt{dz}$>q$ & DSR \texttt{dz}\&vol\\ & B\&H & All & Boost & \texttt{dz}$>q$ & \texttt{dz}\&vol & B\&H & All & \texttt{dz}\&vol & &}\label{tab:b02new}
+\rows{tables_detail/B_dz_frozen.tex}
+\Btabwend
+
+
+
+\paragraph{Doubts and controls.}
+\emph{Overlap of trades.} This is the correction itself: counting about \dbLogTradeCount{} correlated trades as independent inflated the deflated Sharpe from the weekly value \dbDzDevFiveDsrThirtySix{} (36 trials) to \dbLogTradeDsr{}. \emph{Number of trials.} About 100 configurations had been tried in the thread (estimated from the log), so the 100-trial column is the honest one: \dbDzDevFiveDsrHundred{} for the best rule. \emph{Same data.} The development coins are the same coins on which the lookbacks were compared. \emph{Instability of the lookback.} Lookback 5 is the best on the development coins and the worst on the new coins (growth \dbDzNewFiveGrowRule{} against \dbDzNewFiveGrowAll{} for all trades); lookback 20 is the reverse. A rule whose best parameter changes with the sample has no stable edge. \emph{Overlap of the two sets.} The new coins are correlated with the five old ones and the period overlaps, so even the good lookbacks are not independent confirmations.
+
+\paragraph{What we got wrong.}
+The deflated Sharpe of \dbLogTradeDsr{} was reported the same night as ``near the bar''. It was inflated by overlapping trades and was corrected within hours (see above). The first reading of the new coins as ``replication in direction'' was too generous for lookback 5: the rule is worse than the plain MAD rule there.
+
+\paragraph{Decision.}
+The \texttt{dz} filter is dropped as a strategy: no deflated Sharpe above the bar, no stable lookback. The conclusion of Part~I stands: MAD has no standalone edge. The part that survived, large fast moves with volume, was tested without MAD in B01.
+
+\paragraph{Open.}
+No test in time: the data after February 2026 were not used for this filter. The drawdown reduction of the filters is an exposure effect, not tested separately here (B05 does it for the breakout).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Coin by coin against buy-and-hold}\label{st:B03-per-asset}
+\verdictcard{Does the rule beat buy-and-hold on each coin, or only on the pool?}
+{Mixed. \texttt{dz} rule: final value above buy-and-hold on \dbPaDzFinalFive{} of \dbPaDzAssets{} coins (lookback 5) but Sharpe above it on only \dbPaDzSharpeFive{}. Frozen breakout: CAGR above buy-and-hold on \dbPaBoFroCagr{} of 8 coins, Sharpe on \dbPaBoFroSharpe{}, drawdown smaller on \dbPaBoFroDD{}.}
+{No per-coin claim. The smaller drawdown is mostly exposure (B05). Buy-and-hold on BNB and BTC is not beaten on return.}
+
+\paragraph{Question and why now.}
+A pooled equal-weight curve can hide that the gain comes from one or two coins. The check was run on 25 October 2026 for the \texttt{dz} rule, and again for the breakout when it was found.
+
+\paragraph{Data and protocol.}
+\texttt{dz} rule: \texttt{run\_per\_asset.py}, results in \texttt{per\_asset.csv}, lookbacks 5 and 10, 8 coins, walk-forward from September 2021. The 4-hour files of BNB, ADA and DOT then ended on \dbPaDataEnd{} (the other five in February 2026), so their windows are shorter and not comparable (figure from the research log, no result file kept; the gap was filled afterwards by appending the public klines, which also changed the earlier 5-coin results after that date). Breakout: green (no volume) and frozen (volume) variants of B01 on each coin, entries to \seriesEnd{}, recomputed here with the code of the October report.
+
+\paragraph{Pre-registered criteria.}
+None. The comparison is descriptive; the counts of coins are read against the plain statement ``beats buy-and-hold''.
+
+\paragraph{Results.}
+For the \texttt{dz} rule (\texttt{per\_asset.csv}): final value above buy-and-hold on \dbPaDzFinalFive{} of \dbPaDzAssets{} coins at lookback 5 and \dbPaDzFinalTen{} at lookback 10, Sharpe above it on \dbPaDzSharpeFive{} and \dbPaDzSharpeTen{}. Where the rule wins on final value but not on Sharpe (SOL and LINK at lookback 5) it mostly avoids a crash, it does not earn more. The two lookbacks disagree: lookback 5 is best on BTC, ETH and ADA, lookback 10 on BNB, DOT, SOL, XRP and LINK. Table~\ref{tab:b03bo} gives the breakout. The frozen rule has a higher CAGR than buy-and-hold on \dbPaBoFroCagr{} coins only (green: \dbPaBoGreCagr{}), a higher Sharpe on \dbPaBoFroSharpe{} (green: \dbPaBoGreSharpe{}) and a smaller drawdown on \dbPaBoFroDD{}: from \dbPaBoFroDDLo{} to \dbPaBoFroDDHi{} for the rule against \dbPaBoBhDDLo{} to \dbPaBoBhDDHi{} for buy-and-hold. The best Sharpe of the frozen rule is on \dbPaBoBestShF{}; the largest loss against buy-and-hold is on \dbPaBoWorstShF{} (Sharpe difference \dbPaBoWorstShFVal{}). Figure~\ref{fig:b01} (study B01) shows the same comparison as curves.
+
+
+\Btabw{Breakout against buy-and-hold per coin, entries to 14 December 2026. B: buy-and-hold; G: green rule (no volume); F: frozen rule.}{lrrrrrrrrr}{Coin & \multicolumn{3}{c}{CAGR} & \multicolumn{3}{c}{Sharpe} & \multicolumn{3}{c}{Max drawdown}\\ & B & G & F & B & G & F & B & G & F}\label{tab:b03bo}
+\rows{tables_detail/B_pa_bo.tex}
+\Btabwend
+
+\paragraph{Doubts and controls.}
+\emph{Exposure.} Drawdown is smaller than buy-and-hold on all 8 coins, but the rule is invested only about one tenth of the time (\froExpo{} for the frozen rule, \greExpo{} for green). Control: buy-and-hold scaled to the exposure of the walk-forward rule, in B05 (drawdown \dbWfBhScaledDD{} against \dbWfTwelveDD{}). \emph{One regime per coin.} The best \texttt{dz} result of SOL is a run-up from 2023 in one regime; the lookbacks disagree on every coin, so no coin result is a stable property. \emph{Unequal windows.} BNB, ADA and DOT end in May 2024 in the \texttt{dz} table; the totals are not comparable with the other five. \emph{Few coins.} With 8 coins, a count such as \dbPaBoFroSharpe{} of 8 has little power: a single coin changes the verdict.
+
+\paragraph{What we got wrong.}
+The 4-hour files of BNB, ADA and DOT had stopped in May 2024. The 5-coin equal-weight results of earlier days silently lost ADA and DOT after that date. The gap was found while preparing this table and filled before the breakout study; the October breakout results use the full data.
+
+\paragraph{Decision.}
+Dropped as an argument: ``the rule beats buy-and-hold on most coins'' is false on return for the breakout (it beats it on \dbPaBoFroCagr{} coins). What the rule offers is a smaller drawdown and a better Sharpe on part of the coins, with a very low exposure. Judging it against an exposure-matched hold is done in B04 and B05.
+
+\paragraph{Open.}
+No per-coin result with a deflated Sharpe: the coin curves are too short for it. The data of the \texttt{dz} table were not rebuilt after the gap was filled; the breakout table is.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Breakout against buy-and-hold in the years buy-and-hold lost}\label{st:B04-bh-lost}
+\verdictcard{In the calendar years in which a coin lost value, did the frozen breakout earn, and how does it compare with Bitcoin held at the same risk?}
+{Kept as a description, not as proof. In \dbBlLost{} of \dbBlAll{} coin-years buy-and-hold lost (mean \dbBlLostBh); the rule averaged \dbBlLostRule{}, beat buy-and-hold in \dbBlLostBeat{} of them and was positive in \dbBlLostPos{}. In the other years it beat buy-and-hold in only \dbBlWonBeat{}. At the same risk Bitcoin returns \ctlCagr{} a year with a drawdown of \ctlDD{}; the rule returns \froCagr{} with \froDD{}.}
+{The rule is a bear-market and sideways-market earner and a bull-market laggard. It is a hedge-like overlay, not a replacement for holding.}
+
+\paragraph{Question and why now.}
+Total return of the rule is below buy-and-hold on most coins (B03). The remaining argument for it is what it does when holding loses. The question was asked on 25 October 2026 for the frozen rule.
+
+\paragraph{Data and protocol.}
+Script \texttt{run\_bh\_lost.py} (same code as the table script of the October report): every calendar year with at least 1000 bars of a coin is one coin-year, giving \dbBlAll{} full coin-years over 8 coins. A coin-year is ``lost'' if buy-and-hold ended it below zero. The rule is the frozen breakout, fee \dbFeeSide{} per side, returns net, entries to \seriesEnd. The risk-matched comparison uses the short-report numbers: daily returns since \froStart{}, Bitcoin held at a weight of \ctlWeight{} so that its volatility is close to that of the rule.
+
+\paragraph{Pre-registered criteria.}
+None. The split into lost and gained years is defined by the outcome of buy-and-hold and was chosen after the breakout was found; this study is descriptive.
+
+\paragraph{Results.}
+Table~\ref{tab:b04lost} gives the split. In the \dbBlLost{} lost coin-years the rule averaged \dbBlLostRule{} (median \dbBlLostMedian{}) against \dbBlLostBh{} for buy-and-hold, and it was higher in \dbBlLostBeat{}. In the \dbBlWon{} gained coin-years buy-and-hold averaged \dbBlWonBh{} and the rule \dbBlWonRule{}; the rule beat it in \dbBlWonBeat{}. By calendar year: the rule beat buy-and-hold in \dbBlRuleBeatYears{} of the \dbBlYearsLost{} calendar years in which some coins lost, the worst year of buy-and-hold being \dbBlWorstYearBh. The rule is below the water in the bars where a coin sits far under its previous peak, which are \dbBlUnderShare{} of all bars: annualised mean return per bar there is \dbBlUnderBh{} for buy-and-hold and \dbBlUnderRule{} for the rule. At the same risk, Bitcoin held at \ctlWeight{} gives CAGR \ctlCagr{}, Sharpe \ctlSharpe{} and drawdown \ctlDD{}; the frozen rule gives \froCagr{}, \froSharpe{} and \froDD{} (full Bitcoin: \btcCagr{}, \btcSharpe{}, \btcDD{}).
+
+\Btab{Frozen rule against buy-and-hold by coin-year, 8 coins.}{lrrrrr}{ & Coin-years & Mean b\&h & Mean rule & Rule $>0$ & Rule $>$ b\&h}\label{tab:b04lost}
+\rows{../2026-10-25/tables/bh_lost.tex}
+\Btabend
+
+
+\paragraph{Doubts and controls.}
+\emph{Selection on the outcome.} Splitting by what buy-and-hold did favours any rule that is mostly in cash: a rule held about one tenth of the time loses about one tenth as much in a falling year. Control: the comparison at the same risk against Bitcoin (above). A coin-year control with buy-and-hold scaled to the exposure of the rule was not computed here; by construction it would lose roughly a tenth of the buy-and-hold loss (estimated, not measured), so the rule's gain in lost years is larger than that, but the size of the difference is not measured. \emph{Independence.} The \dbBlLost{} lost coin-years come from \dbBlYearsLost{} calendar years and the coins fall together (2022 for all 8), so there are far fewer independent observations than \dbBlLost{}. \emph{Weak spots.} The rule still loses in the worst coin-years (ADA in 2018, DOT in 2025, SOL in 2022), only much less.
+
+\paragraph{What we got wrong.}
+The research log of 25 October gave a mean buy-and-hold return of \dbLogBlLostBh{} in lost years (figure from the research log); the table and this recomputation give \dbBlLostBh{}. The log value came from an earlier run and is not reproduced; the table is used. The sentence ``bear-market earner'' was too general: B07 shows that trades taken when Bitcoin is below its 50-day trend earn about zero, so part of the lost-year result is trades of the weeks that fell later.
+
+\paragraph{Decision.}
+Kept as a description of how the rule behaves, with the limits above. It supports using the rule as a small overlay, not as proof of an edge: the evidence of an edge is B01 (random-entry and DSR) and the forward test.
+
+\paragraph{Open.}
+Coin-year control at the exposure of the rule. A test of the same split in a future bear year, which only the forward test can provide.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Walk-forward choice of the breakout variant, and top-N averaging}\label{st:B05-wfo}
+\verdictcard{If the variant is chosen each year from past data only, does the breakout edge survive, and what does a wider search do?}
+{Kept with a limit. 12-variant grid: Sharpe \dbWfTwelveSharpe{}, CAGR \dbWfTwelveCagr{}, weekly deflated Sharpe \dbWfTwelveDsr{} at 12 trials and \dbWfTwelveDsrHundred{} at 100 (bar \dbBarDsr). 96-variant grid: Sharpe \dbWfNinetySharpe{}, deflated Sharpe \dbWfNinetyDsr{}: the evidence disappears when the search is wide.}
+{The edge survives a yearly re-choice on a small grid. Do not widen the search. Averaging the best few variants, or no selection, is more robust than the single best.}
+
+\paragraph{Question and why now.}
+The grid of B01 was chosen after seeing the whole sample. A fair test lets a selector choose among the same variants using only the past, which separates ``the edge exists in many variants'' from ``I picked the best one''. It was run on 23 December 2026 together with the other tests of this part.
+
+\paragraph{Data and protocol.}
+Script \texttt{run\_walkforward.py}, 8 coins, 4-hour bars, \dbWfFirst{} to \dbWfLast{}, fee \dbFeeSide{} per side. At each yearly refit date the variant with the highest Sharpe on the expanding training window is chosen and traded on the next block (\dbWfBlocks{} blocks); the first test block is 2020. Two grids: 12 variants (that of B01) and 96 variants ($k$, $zb$ threshold, $H$, volume). All rows use the same out-of-sample bars. Top-N study (\texttt{run\_walkforward\_topn.py}): trade the equal-weight mean of the $N$ best variants, $N=1,5,10,20$.
+
+\paragraph{Pre-registered criteria.}
+The protocol (selector, refit date, deflated Sharpe with the grid size and with 100 trials) was fixed in the script before the run, with no numeric pass level beyond the bar \dbBarDsr. The top-N study was added after the 96-variant result showed that the single best variant is fragile, so it is post hoc, and its deflated Sharpe counts the grid size times 4 trials.
+
+\paragraph{Results.}
+Table~\ref{tab:b05sum} and Figure~\ref{fig:b05} give the result. With 12 variants the selector gives Sharpe \dbWfTwelveSharpe{}, CAGR \dbWfTwelveCagr{}, drawdown \dbWfTwelveDD{} and exposure \dbWfTwelveExpo{}. It picks the same variant in every block (k=6, H=24, volume; train Sharpe \dbWfChoiceTrainLo{} to \dbWfChoiceTrainHi{}, out-of-sample Sharpe \dbWfChoiceOosLo{} to \dbWfChoiceOosHi{}), never the frozen k=12 rule. Out-of-sample years are negative in 2022 (\dbWfTwelveWorst{}) and in 2026 (\dbWfLastYear{}), while the frozen rule fixed from the start has \dbWfLastYearFrozen{} in 2026 (hindsight). The selected path loses about \dbWfFrozenSharpe{} minus \dbWfTwelveSharpe{} in Sharpe against the fixed rules (frozen \dbWfFrozenSharpe{}, green \dbWfGreenSharpe{}, both chosen with the full sample), which is the price of choosing in real time. With 96 variants the Sharpe is \dbWfNinetySharpe{}, the drawdown \dbWfNinetyDD{}, the worst year \dbWfNinetyWorst{}, and the selector uses \dbWfChoiceNinetyDistinct{} different variants, including unstable ones.
+
+\Btabw{Walk-forward out of sample, 8 coins, 2020 to 14 December 2026. Hindsight rows are chosen with the full sample. DSR: weekly-portfolio value with the grid size as trial count, and with 100 trials.}{lrrrrrr}{Strategy & CAGR & Sharpe & Max DD & Exposure & DSR (grid) & DSR (100)}\label{tab:b05sum}
+\rows{../2026-10-25/tables/wfo_summary.tex}
+\Btabwend
+
+
+\begin{figure}[H]\centering\includegraphics[width=.9\linewidth]{../2026-10-25/figures/wfo_curves.png}
+\caption{Cumulative return (log scale) of the walk-forward breakout, daily series, net of costs. Left: 12 variants. Right: 96 variants. Best: variant with the highest training Sharpe; top 5 and top 10: average of the best. Dotted: frozen variant fixed from the start (hindsight). Grey: buy-and-hold, and buy-and-hold scaled to the exposure of the walk-forward.}\label{fig:b05}\end{figure}
+
+Averaging (Table~\ref{tab:b05topn}) repairs most of the fragility. On the 96 grid, top 5 gives Sharpe \dbTnNinetyFiveSharpe{} against \dbTnNinetyOneSharpe{} for the single best, and its worst year is \dbTnNinetyFiveWorst{} against \dbTnNinetyOneWorst{}; on the 12 grid the Sharpe stays between \dbTnTwelveRange{} whatever $N$. But the deflated Sharpe of the 96 grid stays under the bar (\dbTnNinetyFiveDsr{} for top 5, \dbTnNinetyOneDsr{} for the best). The equal mix of the 12 variants, with no selection, has Sharpe \dbWfMixSharpe{} and drawdown \dbWfMixDD{}.
+
+\Btabw{Top-N averaging in the walk-forward. DSR counts the grid size times 4 trials.}{llrrrrrrr}{Grid & $N$ & CAGR & Sharpe & Max DD & Exposure & DSR & Worst year & 2026}\label{tab:b05topn}
+\rows{tables_detail/B_topn.tex}
+\Btabwend
+
+\paragraph{Doubts and controls.}
+\emph{Exposure.} Buy-and-hold scaled to the exposure of the selector (\dbWfBhScaledExpo) has CAGR \dbWfBhScaledCagr{} and drawdown \dbWfBhScaledDD{}, against \dbWfTwelveCagr{} and \dbWfTwelveDD{} for the selector, so the drawdown is low because the exposure is low, and the return is about three times higher at the same exposure (Sharpe equal to buy-and-hold \dbWfBhSharpe{} for the scaled hold). \emph{Multiple testing.} The deflated Sharpe uses the grid size and 100 trials; with 12 variants it is \dbWfTwelveDsr{} and \dbWfTwelveDsrHundred{}, with 96 it is \dbWfNinetyDsr{} and \dbWfNinetyDsrHundred{}. \emph{The grid is not independent of the result.} The 12 variants are those in which B01 had found every mean positive, so the walk-forward tests the choice among good variants, not the existence of the edge. \emph{A single variant every time.} A selector that never changes its choice is a fixed rule with a different name; the information in this test is mostly the comparison with the 96 grid. \emph{Refit frequency.} Yearly and half-yearly refits give the same choice on the 12 grid.
+
+\paragraph{What we got wrong.}
+The selected rule is not the frozen one: it is k=6, which fails in the window of B01 that was looked at. The result of this study therefore does not support the frozen rule directly; it supports the family. The column named \texttt{dsr\_trials} in \texttt{walkforward\_topn.csv} holds the deflated Sharpe, not a trial count; it is read as such here. In the first reading, the Sharpe of the walk-forward (\dbWfTwelveSharpe{}) was compared with the daily-return Sharpe of other tables; they differ by method (B11).
+
+\paragraph{Decision.}
+Kept: the edge is not an artefact of a hindsight choice among 12 variants. Rejected: any wide variant search (deflated Sharpe \dbWfNinetyDsr{}). If the rule is ever re-fitted, average the best few variants instead of taking the single best. The frozen rule is not changed.
+
+\paragraph{Open.}
+No walk-forward on exits (volatility stop) or on a short side. Survivorship of the coin list is unchanged. The selector uses train Sharpe only; other criteria (mean, deflated) were not compared.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Model veto on the breakout trades}\label{st:B06-meta-veto}
+\verdictcard{Can a model (logistic regression, gradient boosting, small neural network) trained on the entry features of past breakout trades veto the bad trades better than chance?}
+{Dropped. Green rule: the neural network veto looked good on the first seed set (Sharpe \dbMetaGreenMlpSharpe{} against \dbMetaGreenSharpe{} unfiltered, $p=\dbMetaGreenMlpP$) but three other seed sets give \dbMetaSeedLo{} to \dbMetaSeedHi{}. Frozen rule: best $p=\dbMetaFrozenLogitP$ (logistic), the others above \dbBarP{}. On 1-hour events no model passes.}
+{No model veto on the breakout. Same conclusion as for MAD trades (Part~I).}
+
+\paragraph{Question and why now.}
+For MAD trades a model veto had been unreliable. The breakout has a cleaner event, so a model might have a better chance of finding the bad trades among them. Run on 23 December 2026, and repeated on 1-hour events when the first result was borderline.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{run\_breakout\_meta.py} and \texttt{run\_breakout\_meta\_checks.py}. Rule unchanged (k=12, H=24, with volume = frozen, without = green); the model may only veto an entry. Features at entry: $zb$, volume ratio, volatility ratio, past returns, ADX, hour, last 24 returns divided by sigma. Models: logistic, gradient boosting, neural network (MLP, 5 seeds). Keep the trade if the model probability of a win is at least the training base rate (one rule, not tuned). Yearly walk-forward 2021 to 2026, training events purged (exit plus 2 days before the test block), 6 trials for the deflated Sharpe. The green rule has \dbMetaGreenN{} test events. 1-hour version: rule A (k=48, H=96) and rule B (k=24, H=48), the same clock times as the 4-hour rules and twice to four times as many events; 1-hour data end on 27 February 2026.
+
+\paragraph{Pre-registered criteria.}
+Models, keep rule, number of seeds and the 6 trials were fixed before the run, and the pass levels are the usual ones (random-veto $p<\dbBarP$, deflated Sharpe above \dbBarDsr). The check with other seed sets was added after the first MLP result looked good.
+
+\paragraph{Results.}
+Table~\ref{tab:b06main} gives the 8-coin result: green rule \dbMetaGreenN{} test events, mean net \dbMetaGreenMean{}, Sharpe \dbMetaGreenSharpe{}; frozen rule \dbMetaFrozenN{} events, \dbMetaFrozenMean{}, \dbMetaFrozenSharpe{}. Green: logistic keeps \dbMetaGreenLogitKept{} events (Sharpe \dbMetaGreenLogitSharpe{}, $p=\dbMetaGreenLogitP$), gradient boosting \dbMetaGreenGboostKept{} (\dbMetaGreenGboostSharpe{}, $p=\dbMetaGreenGboostP$), the neural network \dbMetaGreenMlpKept{} (\dbMetaGreenMlpSharpe{}, $p=\dbMetaGreenMlpP$). Frozen: logistic \dbMetaFrozenLogitSharpe{} ($p=\dbMetaFrozenLogitP$), gradient boosting \dbMetaFrozenGboostSharpe{} ($p=\dbMetaFrozenGboostP$), neural network \dbMetaFrozenMlpSharpe{} ($p=\dbMetaFrozenMlpP$). Over 2021--2026 the decisions of the neural network on the green rule keep \dbMetaDecKept{} of \dbMetaDecN{} trades at a mean of \dbMetaDecMeanKept{}; the vetoed trades still average \dbMetaDecMeanVeto{} (all trades \dbMetaDecMeanAll{}). In wealth, kept trades grow \$1 to \dbLogWealthKept{}, vetoed trades to \dbLogWealthVeto{}, all trades to \dbLogWealthAll{} (figures from the research log, no result file kept): the veto halves the total wealth.
+
+\Btabw{Model veto on the 8 coins, yearly walk-forward 2021--2026. $p$: random veto with the same number of kept trades (trade level, optimistic). DSR counts 6 trials.}{llrrrrrrrrrr}{Rule & Model & Events & Kept & Mean all & Mean kept & Sharpe all & Sharpe kept & DD all & DD kept & $p$ & DSR}\label{tab:b06main}
+\rows{tables_detail/B_meta8.tex}
+\Btabwend
+
+
+
+\Btab{Neural network veto on the green rule with four disjoint sets of seeds.}{lrrrrr}{Seeds & Kept & Mean kept & Win & Sharpe & Also kept by seeds 0 to 4}\label{tab:b06seeds}
+\rows{../2026-10-25/tables/ai_seeds.tex}
+\Btabend
+
+
+\paragraph{Doubts and controls.}
+\emph{Seed dependence.} The neural network is the only one that looks good on green. Over seed sets 0 to 4, 5 to 9, 10 to 14 and 20 to 24 the Sharpe of the kept trades is \dbMetaSeedFirst{} for the first set and \dbMetaSeedLo{} to \dbMetaSeedHi{} for the others, against \dbMetaSeedAll{} unfiltered (Table~\ref{tab:b06seeds}); the other sets keep \dbMetaSeedOverlapLo{} to \dbMetaSeedOverlapHi{} of the same trades as the first, so the model does not find a stable set of bad trades. \emph{Drawdown.} A random veto that keeps the same number of trades has a drawdown of \dbLogRandVetoDD{} against \dbLogRandVetoDDKept{} for the model (figure from the research log): the smaller drawdown is exposure. \emph{More events.} On 1-hour events the veto does no better: the neural network has Sharpe \dbMetaHAMlpSharpe{} on rule A and \dbMetaHBMlpSharpe{} on rule B ($p$ \dbMetaHAMlpP{} and \dbMetaHBMlpP{}), with seed Sharpes from \dbMetaHAMlpSeeds{} (A) and \dbMetaHBMlpSeeds{} (B). \emph{Multiple testing.} The deflated Sharpe in Table~\ref{tab:b06main} counts 6 trials; with \dbMetaSeedAll{} as the unfiltered Sharpe, even the best row does not clearly improve on it. \emph{Trade-level control.} The random-veto $p$ is at trade level, which ignores that same-week trades are correlated. Study C01 of chapter C finds that trade-level controls were more optimistic than week-block controls on 50 coins; no week-block control was run here, which can only weaken these $p$ further.
+
+\paragraph{What we got wrong.}
+The first seed set was read as a result for a day. The log then wrote that with the other seeds the Sharpe was ``all at or below the unfiltered one'', but one seed set (\dbMetaSeedHi{}) is slightly above the unfiltered \dbMetaSeedAll{}; the difference is small and the conclusion does not change. The model also vetoed good trades: the vetoed group still earns \dbMetaDecMeanVeto{} per trade.
+
+\paragraph{Decision.}
+Dropped. The learned veto does not give a gain on the breakout that a different seed does not remove. No change to the rule.
+
+\paragraph{Open.}
+Sizing by a model score (instead of a veto) was not tested on the 8 coins; it is studied on 50 coins in chapter C. Deep sequence models are not possible with about 560 events.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Market-state gates}\label{st:B07-market-state}
+\verdictcard{Do breakout trades pay more when the market is in a given state (BTC trend, breadth, volatility, drawdown), and can the state be chosen automatically?}
+{Hypothesis. Trend gates set to ``on'' keep trades at \dbMsTrendKeptLo{} to \dbMsTrendKeptHi{} against \dbMsTrendVetoLo{} to \dbMsTrendVetoHi{} for blocked trades, random-veto $p\le\dbMsTrendPMax$ (threshold \dbBarP). But the yearly automatic choice of the gate does worse than no gate (Sharpe \dbMsWfGreenChosenSharpe{} against \dbMsWfGreenPlainSharpe{}). The gate ``BTC above its 50-day average'' was fixed after seeing the full-sample table.}
+{Freeze that single gate for a forward test (B08). Do not select a gate automatically.}
+
+\paragraph{Question and why now.}
+B04 showed that the rule earns most in falling years, which raised the question whether the market state explains when the breakout pays. If a simple state separates good trades from bad ones, the rule could skip the bad ones.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{run\_market\_state.py} and \texttt{run\_market\_state\_wf.py}. Entry rule unchanged (green: k=12, H=24, no volume; frozen: with volume). A gate allows or blocks the entry; the state is read at the close of the previous bar. Six gates, each in both directions: BTC above its 200-day average, BTC above its 50-day average, the coin above its own 200-day average, breadth (more than half the coins above their own 50-day average), high BTC volatility (30 days against the 1-year median), BTC more than a fifth below its 1-year high. No parameter is fitted. Entries from 4 November 2018. Walk-forward 2021--2026: each year the gate with the best mean net return on earlier trades is chosen (purged), or one fixed gate is used.
+
+\paragraph{Pre-registered criteria.}
+The six gates and their both directions were written before the run; trials counted for the deflated Sharpe: \dbLogGateTrialsOne{} for the first test and \dbLogGateTrialsTwo{} for the walk-forward (figures from the research log). The fixed gate in the last walk-forward rows was chosen after seeing the full-sample table, so those rows are in sample for the choice.
+
+\paragraph{Results.}
+Table~\ref{tab:b07gates} gives the full sample. All trend gates set to ``on'' keep better trades: mean \dbMsTrendKeptLo{} to \dbMsTrendKeptHi{} against \dbMsTrendVetoLo{} to \dbMsTrendVetoHi{} blocked, Sharpe \dbMsTrendSharpeLo{} to \dbMsTrendSharpeHi{}, drawdown \dbMsTrendDDHi{} to \dbMsTrendDDLo{}, $p\le\dbMsTrendPMax$. The 50-day gate is the clearest (kept \dbMsBtcFiftyKept{}, blocked \dbMsBtcFiftyVeto{}, $p=\dbMsBtcFiftyP$, Sharpe \dbMsBtcFiftySharpe{}, drawdown \dbMsBtcFiftyDD{}, better in \dbMsBtcFiftyYears{} of \dbMsBtcFiftyYearsAll{} years). Every ``off'' side is bad: the kept trades of the ``off'' side average \dbMsOffKeptLo{} to \dbMsOffKeptHi{}. High volatility has no effect ($p=\dbMsHivolP$); the drawdown gate set to ``on'' is worse (kept \dbMsBtcddKept{}, blocked \dbMsBtcddVeto{}, $p=\dbMsBtcddP$). For the frozen rule the order is the same ($p$ from \dbMsFroPLo{} to \dbMsFroPHi{} for the trend gates).
+The walk-forward gives: The gate chosen each year from earlier data is worse than no gate: green \dbMsWfGreenChosenSharpe{} against \dbMsWfGreenPlainSharpe{}, frozen \dbMsWfFrozenChosenSharpe{} against \dbMsWfFrozenPlainSharpe{}. In 2022 it chose the 50-day gate and the kept trades averaged \dbMsChoiceTwentyTwoKept{} against \dbMsChoiceTwentyTwoAll{} for all trades; for the frozen rule it chose high volatility in \dbMsChoiceFroHivol{} of \dbMsChoiceFroYears{} years, which is noise. The fixed 50-day gate gives Sharpe \dbMsWfGreenFixedSharpe{}, drawdown \dbMsWfGreenFixedDD{}, return \dbMsWfGreenFixedAnn{} a year against \dbMsWfGreenPlainAnn{} without it, deflated Sharpe \dbMsWfGreenFixedDsr{} (26 trials) and $p=\dbMsWfGreenFixedP$ (frozen: \dbMsWfFrozenFixedSharpe{} against \dbMsWfFrozenPlainSharpe{}, $p=\dbMsWfFrozenFixedP$).
+
+\Btabw{Green rule by market state, November 2018 to December 2026. Kept and vetoed: mean net return per trade; $p$: random veto with the same number of trades; years: calendar years in which kept trades beat blocked ones.}{p{0.28\linewidth}lrrrrrrr}{Gate & Side & Kept & Mean kept & Mean vet. & $p$ & Sharpe & DD & Years}\label{tab:b07gates}
+\rows{../2026-10-25/tables/ms_gates.tex}
+\Btabwend
+
+
+\paragraph{Doubts and controls.}
+\emph{The gates are one idea.} The four trend gates are correlated over trades (\dbLogGateCorrLo{} to \dbLogGateCorrHi{}, figure from the research log), so they are not four confirmations. \emph{Chosen after the fact.} The 50-day gate was picked from the full-sample table; the fixed-gate walk-forward is therefore not out of sample for that choice. Control: the automatic choice, which has no hindsight, fails; the proper tests are the 50 coins (B09) and the forward test (B08). \emph{Trade-level control.} The random-veto $p$ is optimistic for correlated trades; the week-block control was added in B09. \emph{No gain in return.} The gate removes losers and some exposure: return per year is \dbMsWfGreenFixedAnn{} with the gate against \dbMsWfGreenPlainAnn{} without it, so the gain is a higher Sharpe and a lower drawdown, not more money. \emph{Few regimes.} The sample has two clear bear markets (2018 and 2022), and the gate is mostly a statement about them.
+
+\paragraph{What we got wrong.}
+The claim of B04 that the rule is a bear-market earner was too general: below the 50-day trend, kept trades earn about zero. We also expected a year-by-year selection to improve the result; it does the opposite, because the selector picks noise gates in some years.
+
+\paragraph{Decision.}
+Hypothesis, not validated. One gate is frozen in B08. No selection of the gate by a procedure.
+
+\paragraph{Open.}
+No test of a different trend length for the gate (only fixed lengths were written in advance). The correlation of the gates with the 2018 and 2022 bear markets is not separated from a pure trend effect.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Freeze of the BTC above 50-day average gate}\label{st:B08-freeze-gate}
+\verdictcard{Can the market-state gate of B07 be fixed now so that future trades give an independent test of it?}
+{Frozen on \dbGfStamp{} (commit \dbGfCommit). In-sample baseline: \dbGfInKept{} of \dbGfInAll{} entries kept, mean \dbGfInMeanKept{} against \dbGfInMeanVeto{} for the blocked ones, week-block bootstrap 5th percentile \dbGfInBoot{}, $p=\dbGfInP$. Forward gated trades scored: none of \dbGfMin{}.}
+{Freeze 2 of the project. Wait for \dbGfMin{} forward gated trades (about \dbGfWaitMonths{} months, estimated); accept or reject by the rule below.}
+
+\paragraph{Question and why now.}
+A gate chosen after seeing the data cannot be confirmed with the same data (B07). Freezing it before any new bar exists turns the next trades into a test. It was frozen on 23 December 2026, directly after B07 and before B09, so the 50 coins of B09 do not count as forward evidence either.
+
+\paragraph{Data and protocol.}
+Script \texttt{frozen\_gate.py}, specification in \texttt{frozen\_gate.json}. Rule: the frozen breakout (B01) is taken only if the BTC close of the previous bar is above its \dbGfSma{}-bar average (4-hour bars, which is 50 days). Same 8 coins, fee \dbFeeSide{} per side. The freeze timestamp is the last local bar (14 December 2026, 16:00); the file was written on \dbGfFrozenAt{}. The file stores the commit and the hashes of the code, and the script warns when they change. Entries after the timestamp count as forward; the breakout script of B01 and its file were not touched.
+
+\paragraph{Pre-registered criteria.}
+Written in \texttt{frozen\_gate.json} before any forward trade. Accept if the mean of kept trades is positive, the week-block bootstrap 5th percentile of the kept mean is positive, the random-veto $p$ is below \dbBarP{} and the kept mean is above the blocked mean, once \dbGfMin{} forward gated trades exist. Reject if there are at least \dbGfMin{} gated trades and the kept mean is not positive or not above the blocked mean. Otherwise: inconclusive, keep collecting.
+
+\paragraph{Results.}
+Baselines stored at the freeze are in Table~\ref{tab:b08base}. From 4 November 2018 to the freeze: \dbGfInKept{} of \dbGfInAll{} entries are kept, with mean \dbGfInMeanKept{} and win rate \dbGfInWin{}, against \dbGfInMeanVeto{} for the \dbGfInVeto{} blocked entries. From 2021: \dbGfSinceKept{} of \dbGfSinceAll{} kept at \dbGfSinceMeanKept{}, blocked \dbGfSinceMeanVeto{}. These baselines are in sample for the choice of the gate: they are the starting point, not evidence. Forward: no bar exists after the freeze timestamp in the data used, so no forward gated trade has been scored; the first run reports none of \dbGfMin{}. The state is ``inconclusive''.
+
+\Btabw{Baselines stored in \texttt{frozen\_gate.json}. Mean of kept and blocked entries; bootstrap: week-block 5th percentile of the kept mean; $p$: random veto.}{lrrrrrr}{Window & Entries & Kept & Mean kept & Mean blocked & Bootstrap 5th & $p$}\label{tab:b08base}
+\rows{tables_detail/B_gate_freeze.tex}
+\Btabwend
+
+\paragraph{Doubts and controls.}
+\emph{Hindsight.} The gate was chosen after seeing all earlier data, so the baseline overstates what to expect; the forward test is the only unbiased evidence. \emph{Power.} Roughly \dbGfPerYear{} kept trades per year (estimated from the baseline) means about \dbGfWaitMonths{} months to reach \dbGfMin{} trades; and the breakout itself has had no entry since its own freeze (B01), so the gate cannot be tested before the market produces new signals. \emph{Two overlapping freezes.} The breakout (B01) and the gate are scored on the same trades; a gate that works only because the breakout works would pass both tests, so the gate verdict compares kept with blocked trades, not with zero. \emph{Stamp.} The timestamp is the data end, not the time of writing; the nine days between them hold no scored trade.
+
+\paragraph{What we got wrong.}
+Nothing found in the freeze files. One point to read with care: the log states the baseline bootstrap as a lower bound of the mean, which is what the file holds, and not a bound of the difference between kept and blocked, which is what the accept rule compares in B09.
+
+\paragraph{Decision.}
+Frozen. The rule above decides; nothing is changed before \dbGfMin{} forward gated trades exist, and no re-scoring may change the baseline.
+
+\paragraph{Open.}
+The forward evidence: run \texttt{frozen\_gate.py} after \texttt{fetch\_klines.py} every few weeks. A gate verdict from the same dates as the breakout verdict is not independent of it.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{The same study on 50 other coins}\label{st:B09-fifty-coins}
+\verdictcard{Do the breakout and the 50-day BTC gate hold on 50 coins that were not used before?}
+{Kept as a second-universe check, not a second period. Breakout without gate: mean \dbNdGreenPlainMean{} (green) and \dbNdFrozenPlainMean{} (frozen), Sharpe \dbNdGreenPlainSharpe{} and \dbNdFrozenPlainSharpe{}. 50-day gate: kept \dbNdGreenFiftyKept{} against blocked \dbNdGreenFiftyVeto{}, week-block bootstrap 5th percentile of the difference \dbNdGreenFiftyBoot{} points, $p=\dbNdGreenFiftyP$ (threshold \dbBarP). The other gates fail this stricter test ($p$ \dbNdGreenOtherPLo{} to \dbNdGreenOtherPHi{}).}
+{The gate stays a hypothesis until the forward test of B08. No new selection.}
+
+\paragraph{Question and why now.}
+B07 tested the gates on the coins that were used to find the breakout. A rule that is only good on those coins is probably overfitted to them. Run on 23 December 2026, after the freeze of the gate.
+
+\paragraph{Data and protocol.}
+Binance USDT perpetuals, 1-hour data rebuilt as complete 4-hour bars, \dbNdPeriod{} (data end \dbNdDataEnd). Universe: 50 coins that are not among the 8 and are not gold or silver tokens; it includes coins that ended (LUNA, MATIC, EOS) and many recent listings. Rules, gates and fee (\dbFeeSide{} per side) are unchanged; the gates are the fixed ones of B07 and B08. Funding is not modelled here (B10). Trades start in 2021 because of the warm-up of the gate. Controls: random veto, then the week-block bootstrap of the difference between kept and blocked trades, which is the more demanding test.
+
+\paragraph{Pre-registered criteria.}
+Rules, gates, costs and the single fixed gate were fixed before the run (the gate from B08); the pass level is $p<\dbBarP$ on the week-block bootstrap and a positive 5th percentile. The conclusion that only the 50-day gate transfers is read after the run, among the gates tested, so it is a statement of this sample.
+
+\paragraph{Results.}
+Table~\ref{tab:b09sum} gives the summary. Breakout without gate: green \dbNdGreenPlainN{} trades, Sharpe \dbNdGreenPlainSharpe{}, drawdown \dbNdGreenPlainDD{}, CAGR \dbNdGreenPlainCagr{}; frozen \dbNdFrozenPlainN{} trades, \dbNdFrozenPlainSharpe{}, \dbNdFrozenPlainDD{}. With the fixed 50-day gate: green Sharpe \dbNdGreenFixedSharpe{}, drawdown \dbNdGreenFixedDD{}, same return per year; frozen \dbNdFrozenFixedSharpe{}, \dbNdFrozenFixedDD{}. The 200-day gate, the breadth gate and the own-average gate pass the random-veto test but not the week-block bootstrap. The gate chosen every year from earlier data again does worse than no gate (green \dbNdGreenChosenSharpe{} against \dbNdGreenPlainSharpe{}, frozen \dbNdFrozenChosenSharpe{} against \dbNdFrozenPlainSharpe{}) and picks high volatility in \dbNdChoiceHivol{} years.
+
+\Btabw{50 other coins, \dbNdPeriod. DSR counts 26 combinations. The fixed gates are those of the main study, with no new selection.}{llrrrrrrr}{Rule & Variant & Trades & Mean & Win & Return/yr & Sharpe & DD & DSR}\label{tab:b09sum}
+\rows{../2026-10-25/tables/nd_summary.tex}
+\Btabwend
+
+
+\paragraph{Doubts and controls.}
+\emph{Same dates, same BTC.} The coins are new but the dates and the BTC series are the same, so this is a second universe, not a second period. Control: split by period: 2021--2023 alone is not significant (kept \dbNdEarlyKept{}, blocked \dbNdEarlyVeto{}, $p=\dbNdEarlyP$); 2024--2026 is (kept \dbNdLateKept{}, blocked \dbNdLateVeto{}, $p=\dbNdLateP$). The kept trades are better in \dbNdYearsKeptBetter{} of \dbNdYearsAll{} calendar years. \emph{Survivorship.} Coins that ended (LUNA, MATIC, EOS) are included, which limits but does not remove it. \emph{Funding and thin markets.} Funding is added in B10; execution costs of thin altcoins are measured in chapter C. \emph{Trade-level control.} The random-veto test is more favourable than the week-block bootstrap (this is why the other gates pass one and fail the other). \emph{Concentration.} The gain is concentrated in 2021 and in 2024--2026.
+
+\paragraph{What we got wrong.}
+The log summary called the result ``confirmed in aggregate on new coins''. The period split shows that the early period does not reach the threshold, so ``confirmed'' is too strong; ``second-universe check, positive in the late period'' is the accurate statement.
+
+\paragraph{Decision.}
+The breakout is kept on the new coins (positive in all variants, Sharpe above one). The gate is kept as a hypothesis, supported by a second universe but not by a second period.
+
+\paragraph{Open.}
+The forward test (B08), and any test on a different venue or period. The result depends on one long BTC trend gate.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Real funding of the perpetuals}\label{st:B10-funding}
+\verdictcard{Does the funding that a long perpetual position pays or receives remove the breakout edge or the benefit of the gate?}
+{Kept. Green rule, no gate: Sharpe \dbFdGreenNonePlain{} without funding, \dbFdGreenRealPlain{} with real funding and \dbFdGreenPayPlain{} if credits are ignored (pay-only). Gate benefit (week-block bootstrap 5th percentile, in points): \dbFdGreenNoneBoot{} without funding, \dbFdGreenRealBoot{} real, \dbFdGreenPayBoot{} pay-only; $p$ stays below \dbBarP{} in all three.}
+{Funding is not a reason to drop the rule. The pay-only case is the prudent one and is kept as the reference.}
+
+\paragraph{Question and why now.}
+B09 used perpetual prices without funding. Longs pay funding when the market is long-heavy, which is the case in rises, which is when the breakout buys; this could remove the edge. Run on 23 December 2026.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{export\_perp\_funding.py} and \texttt{run\_newdata\_funding.py}. Binance funding rates of the 50 coins, with intervals of 1, 2, 4 or 8 hours, charged to the long per bar held (rate times notional); a settlement at the entry open counts, at the exit open it does not; a missing settlement costs nothing. Two versions: real (credits and payments) and pay-only (negative rates ignored). Same trades, gates and fee as B09.
+
+\paragraph{Pre-registered criteria.}
+The pay-only variant was added in advance as the prudent case because credits come from thin coins. No numeric pass level beyond the bootstrap $p<\dbBarP$ of B09.
+
+\paragraph{Results.}
+Funding per trade on the green rule (figures from the research log, no result file kept): median payment \dbLogFdMedianPaid{}, \dbLogFdSharePay{} of the \dbLogFdTradesAll{} trades pay, but \dbLogFdNCredit{} trades receive more than \dbLogFdCreditOver{} each (squeezes in thin coins), so the mean is a credit of \dbLogFdMeanCredit{}. Blocked trades (BTC below its trend) receive \dbLogFdBlockedReceive{} on average, kept trades pay \dbLogFdKeptPay{}. Table~\ref{tab:b10} gives the effect. Green, no gate: Sharpe \dbFdGreenNonePlain{} $\to$ \dbFdGreenRealPlain{} (real) and \dbFdGreenPayPlain{} (pay-only); with the gate \dbFdGreenNoneGate{} $\to$ \dbFdGreenRealGate{} and \dbFdGreenPayGate{}. Frozen: no gate \dbFdFrozenNonePlain{} $\to$ \dbFdFrozenRealPlain{} and \dbFdFrozenPayPlain{}; gate \dbFdFrozenNoneGate{} $\to$ \dbFdFrozenRealGate{} and \dbFdFrozenPayGate{}. Gate bootstrap and $p$: green \dbFdGreenNoneBoot{} / \dbFdGreenNoneP{} (none), \dbFdGreenRealBoot{} / \dbFdGreenRealP{} (real), \dbFdGreenPayBoot{} / \dbFdGreenPayP{} (pay-only); frozen \dbFdFrozenRealBoot{} / \dbFdFrozenRealP{} and \dbFdFrozenPayBoot{} / \dbFdFrozenPayP{}.
+
+\Btabw{Effect of funding, 50 coins, \dbNdPeriod. Bootstrap: week-block 5th percentile of kept minus blocked, and $p$.}{lllrrrrrr}{Rule & Funding & Variant & Trades & Mean & Return/yr & Sharpe & DD & Bootstrap}\label{tab:b10}
+\rows{../2026-10-25/tables/nd_funding.tex}
+\Btabwend
+
+\paragraph{Doubts and controls.}
+\emph{Credits from thin coins.} The credits come from a few squeezes; they may not be capturable. Control: the pay-only variant, in which the gate keeps its significance (green $p=\dbFdGreenPayP$, frozen $p=\dbFdFrozenPayP$). \emph{The gate looks weaker with real funding.} The 5th percentile of the gate falls from \dbFdGreenNoneBoot{} to \dbFdGreenRealBoot{} points because falling-market trades, which the gate blocks, earn funding; this is a real effect on the gate, not on the breakout. \emph{Missing settlements.} A settlement that is missing is assumed to cost nothing, which can understate the cost; the share of missing settlements was not measured. \emph{Position cost beyond funding.} Spread and impact are in chapter C.
+
+\paragraph{What we got wrong.}
+Nothing found in the numbers shown. The funding summary of the log (shares and counts) has no result file: the values are taken from the research log and could not be reproduced here from the stored files.
+
+\paragraph{Decision.}
+The breakout and the gate survive funding. Funding is not added to the frozen rules (B01, B08), which are scored on the 8 spot coins; the pay-only case is the reference for any perpetual implementation.
+
+\paragraph{Open.}
+Funding on the 8 original coins over the full sample. A cost model for the missing settlements. Test with the real funding of the forward period.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Robustness: walk-forward curves, stability in time and synthesis}\label{st:B11-robustness}
+\verdictcard{Is the breakout stable over time, robust to a yearly re-choice of its parameters, and how does it compare with the other strategies in daily returns?}
+{Breakout kept, as watch-only; gate stays a hypothesis. Daily-return Sharpe over the full sample: frozen \dbSyFrozenSharpe{}, green \dbSyGreenSharpe{}, buy-and-hold \dbSyBhSharpe{}; in the two halves of the sample: frozen \dbSyFrozenHalfA{} and \dbSyFrozenHalfB{} (buy-and-hold \dbSyBhHalfA{} and \dbSyBhHalfB{}). Not robust to a wide search (B05). Second half weaker for nearly every strategy.}
+{Keep the breakout as the retained signal; keep the gate as a hypothesis until the forward test; drop the rules that failed.}
+
+\paragraph{Question and why now.}
+After the individual studies the question is whether the result is a property of the whole sample or of one period, and which techniques should be kept. Run on 23 December 2026, with figures and a table that put every tested strategy on the same daily footing.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{wfo\_curves.py} (rebuilds the yearly walk-forward series of B05 without changing it) and \texttt{synthesis\_series.py}; series in \texttt{wfo\_series.csv} and \texttt{synthesis\_series\_crypto.csv}. Metrics are computed on \emph{daily} net returns (365 days a year), so the Sharpe differs from the 4-hour values of B01 and B05 by up to about a tenth (the frozen rule: \dbSyFrozenSharpe{} daily, \dbBoFroSharpe{} at 4 hours); the two must not be mixed in one table. 8 coins to \seriesEnd{}; 50 coins to 30 September 2026.
+
+\paragraph{Pre-registered criteria.}
+None. The stability measures (Sharpe in each half, positive calendar years, worst year, worst 12 months) were chosen to describe robustness, not to pass a threshold; no result in this study is a test.
+
+\paragraph{Results.}
+Walk-forward (Table~\ref{tab:b11wfo}): the best-variant selector on 12 variants has Sharpe \dbRbWfoTwelveSharpe{}, CAGR \dbRbWfoTwelveCagr{}, drawdown \dbRbWfoTwelveDD{}; on 96 variants \dbRbWfoNinetySharpe{} and \dbRbWfoNinetyDD{}; averaging the top 5 of 96 gives \dbRbTopFiveNinetySharpe{}; the frozen rule fixed from the start (hindsight) has \dbRbFrozenSharpe{} and \dbRbFrozenDD{}; the mean of the 12 variants without selection \dbRbMixSharpe{} and \dbRbMixDD{}; buy-and-hold \dbRbBhSharpe{} with a drawdown of \dbRbBhDD{}, and \dbRbBhScaledCagr{} a year with \dbRbBhScaledDD{} at the exposure of the selector. Full sample (daily): green CAGR \dbSyGreenCagr{}, Sharpe \dbSyGreenSharpe{}, drawdown \dbSyGreenDD{}; frozen \dbSyFrozenCagr{}, \dbSyFrozenSharpe{}, \dbSyFrozenDD{}; buy-and-hold of 8 coins \dbSyBhCagr{}, \dbSyBhSharpe{}, \dbSyBhDD{}. Since 2021 the gate raises the Sharpe from \dbSyGreenSinceSharpe{} to \dbSyGreenGateSinceSharpe{} (green) and from \dbSyFrozenSinceSharpe{} to \dbSyFrozenGateSinceSharpe{} (frozen) and lowers the CAGR from \dbSyGreenSinceCagr{} to \dbSyGreenGateSinceCagr{} and from \dbSyFrozenSinceCagr{} to \dbSyFrozenGateSinceCagr{}. On the 50 coins: green \dbSyFiftyGreenSharpe{}, frozen \dbSyFiftyFrozenSharpe{}, with the gate \dbSyFiftyGreenGateSharpe{} and \dbSyFiftyFrozenGateSharpe{}, buy-and-hold \dbSyFiftyBhSharpe{} with a drawdown of \dbSyFiftyBhDD{}.
+
+\Btab{Walk-forward breakout, out of sample 2020 to 14 December 2026, daily net returns. Last column: Sharpe in the first and the second half of the sample.}{lrrrr}{Strategy & CAGR & Sharpe & Max DD & Halves}\label{tab:b11wfo}
+\rows{tables_detail/B_wfo_daily.tex}
+\Btabend
+
+\Btabw{Stability in time. Sharpe on daily net returns over the full sample, then over the first and second half; positive calendar years among years with at least 180 days of data; worst calendar year; worst rolling 12-month return. Gate rows start in 2021, WFO rows in 2020.}{lrcrrr}{Strategy & Sharpe & 1st / 2nd half & Years $>0$ & Worst year & Worst 12 m}\label{tab:b11robust}
+\rows{../2026-10-25/tables/robust.tex}
+\Btabwend
+
+
+
+\paragraph{Doubts and controls.}
+\emph{Method.} Daily and 4-hour Sharpe differ; each table uses one of them and says which. \emph{Second half.} The frozen rule has Sharpe \dbSyFrozenHalfA{} in the first half and \dbSyFrozenHalfB{} in the second; buy-and-hold has \dbSyBhHalfA{} and \dbSyBhHalfB{}, so part of the fall is the market; the gate holds up better in the second half (frozen with gate \dbSyFrozenGateHalfA{} and \dbSyFrozenGateHalfB{}), but the gate was chosen after seeing these data (B07). \emph{Selection.} The mean of the 12 variants without selection is the most stable row in Table~\ref{tab:b11wfo}; selection adds drawdown. \emph{Same data.} The WFO is on the same sample as the grid; the 50-coin series are a second universe, not a second period (B09). \emph{Exposure.} Buy-and-hold scaled to the exposure of the selector has the same Sharpe as full buy-and-hold, so the Sharpe of the rule is not an exposure effect, but its low drawdown is.
+
+\paragraph{What we got wrong.}
+Nothing found in the numbers of this study. An earlier summary in the log wrote ``Sharpe above 1 in both halves'' for the breakout; this holds for the fixed rules (\dbSyFrozenHalfB{} at the lowest) and only barely for the walk-forward of 12 variants (\dbRbWfoTwelveSharpe{} overall, second half in Table~\ref{tab:b11wfo}).
+
+\paragraph{Decision.}
+Retain the breakout as the watch-only signal; retain the gate as a hypothesis until its forward verdict; retain the methods (exposure-matched benchmark, permutation test, week-block bootstrap, weekly deflated Sharpe, freeze then forward). Drop MAD alone, the model veto, the \texttt{dz} filter, yearly gate selection and wide variant searches.
+
+\paragraph{Open.}
+Everything depends on the forward test (B01, B08), which has not produced a trade. The second-half weakness of nearly all strategies is not explained; it may be the market, a decay of the effect or both, and the data cannot separate them.

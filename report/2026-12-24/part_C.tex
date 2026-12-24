@@ -1,0 +1,530 @@
+\section{Sizing, costs and the freezes}\label{ch:C}
+% Chapter C of Part II. Every number is a macro of mad_btc_macros.tex (short report) or of detail_C_macros.tex (build_detail_C.py).
+% Tables of tables/ come from build_report.py, tables of tables_detail/C_*.tex come from build_detail_C.py.
+\newsavebox{\ctabbox}
+\newcommand{\ctab}[3]{\begin{table}[H]\centering\small\caption{#1}\begin{tabular}{#2}\toprule #3 \\ \midrule}
+\newcommand{\ctabw}[3]{\begin{table}[H]\centering\small\caption{#1}\begin{lrbox}{\ctabbox}\begin{tabular}{#2}\toprule #3 \\ \midrule}
+\newcommand{\ctabend}{\bottomrule\end{tabular}\end{table}}
+\newcommand{\ctabwend}{\bottomrule\end{tabular}\end{lrbox}\ifdim\wd\ctabbox>\textwidth\resizebox{\textwidth}{!}{\usebox{\ctabbox}}\else\usebox{\ctabbox}\fi\end{table}}
+
+This chapter follows one thread: the breakout rule of Part I gives a trade at each signal, and the studies below ask whether a model, a volatility estimate or an extra data source can set the \emph{size} of each trade better than an equal weight. It also measures what real execution costs, and it records the five rules that are frozen for a forward test. The studies are in the order in which they were run, on 23 and 24 December 2026. Two warnings apply to all of them. First, the sizing gains are small, they are measured on the same trades that were used to choose the rules, and the weightings tried on these trades add up to many (see the counts in each study). Second, no forward trade exists yet: the only test that is independent of the choices is still to come (study~\ref{st:C14-state-freezes}).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Model on the breakout trades of 50 coins: veto and position sizing}\label{st:C01-meta-sizing-50coins}
+\verdictcard{Can a model trained on the entry features of past breakout trades veto the bad trades, or set the size of each trade, better than chance, on 50 coins?}
+{Veto: unreliable (week-block $p$ of the logistic veto \dcMetaGreenLogitVetoPw{} for green and \dcMetaFrozenLogitVetoPw{} for frozen, gradient boosting and MLP above the level of \dcAlpha, MLP unstable over seeds). Sizing by logistic or MLP: a small gain, frozen-rule Sharpe from \dcMetaFrozenAll{} to \dcMetaFrozenLogitPropS{} (logistic, proportional weight, week-block $p=\dcMetaFrozenLogitPropPw$); gradient boosting: nothing. Recent, one universe, \dcMetaCombos{} combinations tried.}
+{Hypothesis, not validated. The proportional logistic rule is frozen for a forward test in study~C02.}
+
+\paragraph{Question and why now.}
+On the 8 original coins the model veto had been unreliable (Part~I). The rule trades 50 coins since the data of the second universe were added, which gives about three times more trades, so the test was repeated. A second use of the same model was added: instead of removing a trade, change its size according to the model score. Sizing keeps all trades and so needs less from the model than a veto.
+
+\paragraph{Data and protocol.}
+Events come from \texttt{run\_newdata.py}: breakout signals of the 50 perpetual contracts, 4-hour bars, coins with at least 200 days of history. Two versions of the rule are scored: ``green'' (breakout without the volume filter, \dcMetaNGreen{} test trades) and ``frozen'' (with the volume spike filter, \dcMetaNFrozen{} test trades). Test years are 2022 to September 2026; the 2021 block is not scored because it has too few training trades. Models: logistic regression on 11 entry features (standardised, $C=\dcLogitC$), gradient boosting, and an MLP with 5 seeds. Walk-forward by calendar year: a block is predicted by a model trained only on trades whose exit, plus 2 days, is before the block. Weights: proportional $w=\mathrm{clip}(p/b,0,2)$ and steep $w=\mathrm{clip}(1+5(p-b),0,2)$, where $p$ is the score and $b$ the win rate of the training trades. Scripts: \texttt{run\_newdata\_meta.py}, \texttt{run\_newdata\_meta\_checks.py} (4 disjoint seed sets for the MLP, week-block bootstrap), \texttt{run\_newdata\_meta\_gate.py} (overlap with the BTC gate). Results: \texttt{newdata\_meta.csv}, \texttt{newdata\_meta\_checks.csv}, \texttt{newdata\_meta\_years.csv}, \texttt{newdata\_meta\_gate.csv}. Not used: the first 200 days of each coin, any trade after its block, funding costs, and the 8 original coins.
+
+\paragraph{Pre-registered criteria.}
+The two weighting formulas, the keep rule of the veto (same as \texttt{run\_breakout\_meta.py}) and the number of combinations counted for the deflated Sharpe ratio ($\dcMetaCombos$: 2 rules, 3 models, 3 uses) were written before the run. Controls were: random veto and shuffled weights (\dcDrawsShuffle{} draws), then a week-block bootstrap, because trades of the same week on many coins are correlated and the trade-level controls are optimistic. No separate pass level was written for the sizing gain beyond the usual level $p<\dcAlpha$.
+
+\paragraph{Results.}
+Table~\ref{tab:c01main} gives the 18 combinations. Equal-weight Sharpe is \dcMetaGreenAll{} (green) and \dcMetaFrozenAll{} (frozen), with a mean trade of \dcMetaGreenMean{} and \dcMetaFrozenMean{}. The logistic veto raises the Sharpe to \dcMetaGreenLogitVetoS{} and \dcMetaFrozenLogitVetoS{}; the gradient boosting veto does not help (\dcMetaGreenGboostVetoS{} and \dcMetaFrozenGboostVetoS{}) and the MLP veto helps only for green. Sizing with the logistic or the MLP raises the Sharpe in all eight combinations of model, weight form and rule (the smallest rise is frozen rule, MLP, proportional: \dcMetaFrozenMlpPropS{} against \dcMetaFrozenAll; the largest is frozen rule, logistic, steep: \dcMetaFrozenLogitSteepS); the gain per trade is between \dcMetaGainLo{} and \dcMetaGainHi{} point on a mean trade of about two percent, the correlation between score and trade return is only \dcMetaCorrLo{} to \dcMetaCorrHi{}, and the mean weight is \dcMetaWLo{} to \dcMetaWHi{}. Gradient boosting gives no sizing gain (week-block $p$ at least \dcMetaFrozenGboostPropPw{} for the frozen rule and \dcMetaGreenGboostSteepPw{} for green).
+
+\ctabw{Model veto and sizing on the breakout trades of 50 coins (2022 to September 2026). Sharpe of the weighted trades; $p$ is the random-veto or shuffled-weights control at trade level (optimistic); DSR counts $\dcMetaCombos$ combinations.}{lllrrrrr}{Rule & Model & Use & Mean weight & Sharpe all trades & Sharpe model & $p$ & DSR}\label{tab:c01main}
+\rows{tables/ndmeta.tex}
+\ctabwend
+
+\ctab{Mean trade return by year (percent), plain and weighted by the proportional logistic and the MLP (gain concentrated in recent years).}{llrrrrrr}{Rule & Year & Trades & Plain & Logistic & MLP & Corr.\ logistic & Corr.\ MLP}\label{tab:c01years}
+\rows{tables_detail/C_meta_years.tex}
+\ctabend
+
+\paragraph{Doubts and controls.}
+\emph{Trade-level controls are optimistic.} For the green logistic veto the random-veto $p$ is \dcMetaGreenLogitVetoP{} and the week-block $p$ is \dcMetaGreenLogitVetoPw{}. For the veto all week-block $p$ of the frozen rule are above \dcAlpha{} (logistic \dcMetaFrozenLogitVetoPw{}), so the veto is not retained.
+\emph{Seed dependence of the MLP.} Over 4 disjoint seed sets, the MLP veto week-block $p$ goes from \dcMetaSeedGreenVetoPLo{} to \dcMetaSeedGreenVetoPHi{} (green) and from \dcMetaSeedFrozenVetoPLo{} to \dcMetaSeedFrozenVetoPHi{} (frozen): not stable. The MLP sizing is stable: Sharpe \dcMetaSeedGreenPropSLo{} to \dcMetaSeedGreenPropSHi{} (green, proportional) and \dcMetaSeedFrozenPropSLo{} to \dcMetaSeedFrozenPropSHi{} (frozen), with week-block $p$ from \dcMetaSeedGreenPropPLo{} to \dcMetaSeedGreenPropPHi{} (green) and from \dcMetaSeedFrozenPropPLo{} to \dcMetaSeedFrozenSteepPHi{} (frozen, both weight forms).
+\emph{Overlap with the BTC gate.} The gate alone gives a Sharpe of \dcMetaGateGreen{} (green) and \dcMetaGateFrozen{} (frozen). The model puts a lower weight when the gate is off (mean weight \dcMetaWOffLo{} to \dcMetaWOffHi{}, against \dcMetaWOnLo{} to \dcMetaWOnHi{} when it is on), so part of the sizing gain is the gate. Size and gate together give \dcMetaGateSizeGreenLo{} to \dcMetaGateSizeGreenHi{} (green) and \dcMetaGateSizeFrozenLo{} to \dcMetaGateSizeFrozenHi{} (frozen). Inside the gate-on trades the gain has week-block $p$ between \dcMetaPOnLo{} and \dcMetaPOnHi{}.
+\emph{Time concentration.} Table~\ref{tab:c01years} shows the weighted mean beating the plain mean mostly in 2025 and 2026 and being about equal in 2023 and 2024.
+\emph{Multiple trials.} The DSR column accounts for the \dcMetaCombos{} combinations tried. None of the values reaches the usual level of confidence (a DSR close to one); the best one is \dcMetaFrozenLogitSteepD{}, and the proportional logistic has \dcMetaGreenLogitPropD{} (green) and \dcMetaFrozenLogitPropD{} (frozen).
+
+\paragraph{What we got wrong.}
+A sensitivity run that also included the first 200 days of each coin (\dcMetaFirstN{} trades; figures from the research log, no result file kept) gave no sizing gain for the green rule (control $p$ from \dcMetaFirstPLo{} to \dcMetaFirstPHi{}), while the frozen MLP kept it ($p=\dcMetaFirstFrozenP$). So the result depends on the sample; the reported run excludes those days. The trade-level controls also looked more favourable than the week-block ones (see above), and we first read them as evidence.
+
+\paragraph{Decision.}
+Veto: dropped, as on the 8 coins. Sizing by logistic or MLP: a small gain that is seed-stable, recent, overlapping the gate, on one universe: a hypothesis. The simpler logistic proportional rule is frozen in C02. Nothing is changed in the breakout rule itself.
+
+\paragraph{Open.}
+No test on the 8 original coins and no forward test. The weight of the gate overlap on the final gain is not separated by a test.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Freeze of the model sizing rule}\label{st:C02-freeze-size}
+\verdictcard{Can the sizing rule of C01 be fixed now so that future trades give an independent test?}
+{Frozen on \dcFrzStamp{} (commit \dcFrzCommit). In-sample baseline: Sharpe \dcFrzSharpeEqual{} to \dcFrzSharpeSize{}, week-block $p=\dcFrzPWeek$. Forward trades scored on \dcFrzAsof: \dcFrzFwd{} of \dcFrzNeeded{}.}
+{Freeze 3 of 5. Wait for \dcFrzNeeded{} forward trades; accept or reject by the rule written below.}
+
+\paragraph{Question and why now.}
+A result found on the same data that was used to choose the rule cannot confirm it. The BTC gate had been frozen in the same way ten days before; the sizing rule of C01 is frozen before any forward trade can exist.
+
+\paragraph{Data and protocol.}
+Script \texttt{frozen\_size.py} (bars appended by \texttt{fetch\_perp\_klines.py} from the public Binance perpetual klines up to 2026-12-23 12:00; on 5 BTC bars the appended values were equal in timestamp and equal to machine precision). The 4-hour bars of the \dcFrzCoins{} perpetuals are scored with the frozen breakout (k=12, H=24, volume spike). The logistic model (11 features, $C=\dcLogitC$) is trained once on \dcFrzNTrain{} trades (first trade \dcFrzFirst, last exit \dcFrzLastExit, i.e.\ exit plus 2 days before the freeze), base rate $b=\dcFrzBase$. Size: $w=\mathrm{clip}(p/b,0,2)$ (the ``steep'' form is dropped as the more complex one). No gate, no veto, funding not modelled, fee 10 bps per side per unit of weight. The scoring code uses the stored coefficients and was checked equal to the scikit-learn probability (maximal difference zero). The file \texttt{frozen\_size.json} stores the coefficients (Table~\ref{tab:c02coef}), the universe, the code hashes (Table~\ref{tab:c02hash}) and the verdict rule. Not used: any data after the freeze.
+
+\paragraph{Pre-registered criteria.}
+Written in \texttt{frozen\_size.json} before any forward trade: at least \dcFrzNeeded{} forward trades (about 8 months); accept if the gain per trade is positive, the week-block bootstrap 5th percentile of the gain is positive and the shuffle $p<\dcAlpha$; reject if at least \dcFrzNeeded{} trades are scored and the gain is not positive; otherwise inconclusive. Gain per trade is $\sum_i (w_i-\bar w)\,r_i/n$.
+
+\paragraph{Results.}
+Baseline (walk-forward 2022 to 2026, \dcFrzNBase{} trades, in sample for the choice): Sharpe \dcFrzSharpeEqual{} with equal weights, \dcFrzSharpeSize{} with the rule; gain per trade \dcFrzGain{} point; week-block $p=\dcFrzPWeek$; correlation between score and trade return \dcFrzCorr. Forward: \dcFrzFwd{} trades on \dcFrzAsof, so the state is ``inconclusive'', not ``confirmed''.
+
+\ctab{Frozen logistic model: feature, mean and scale of the training sample, and coefficient (intercept \dcFrzIntercept).}{lrrr}{Feature & Mean & Scale & Coefficient}\label{tab:c02coef}
+\rows{tables_detail/C_freeze_coef.tex}
+\ctabend
+
+\ctab{Code hashes stored with the freeze (first characters), to show which scripts were in force.}{ll}{File & Hash}\label{tab:c02hash}
+\rows{tables_detail/C_freeze_hash.tex}
+\ctabend
+
+\paragraph{Doubts and controls.}
+\emph{The baseline is in sample.} The rule was chosen after seeing C01; its baseline is therefore a hypothesis, which is why the forward test is needed. \emph{Overlap with the gate and time concentration:} the gain comes mostly from 2025 and 2026 (Table~\ref{tab:c01years} of C01) and partly from the BTC gate (C01). \emph{Sample dependence:} this baseline stops in September 2026. On the \dcFvN{} trades of C05 and C04, which use data to \dcFrzAsof{}, the walk-forward model Sharpe is \dcFvModel{} instead of \dcFrzSharpeSize{}, and the equal-weight Sharpe \dcFvEqual{} instead of \dcFrzSharpeEqual{}: three more months move the Sharpe noticeably.
+
+\paragraph{What we got wrong.}
+The gain per trade of this file (\dcFrzGain{} point on raw weights) looked different from the one of C04 (\dcVsModelG{} point), which scores the same rule with weights normalised to a mean of one. Both are right; the convention differs. On the same \dcFvN{} trades the raw-weight gain is \dcFvGainModel{} point.
+
+\paragraph{Decision.}
+Rule 3 of the freezes is frozen and is not changed. No retuning is allowed before the forward verdict.
+
+\paragraph{Open.}
+The forward verdict itself. Funding costs are not in the rule. The 200-trade threshold is about 8 months at the observed rate of trades.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Execution costs: spread, latency and market impact}\label{st:C03-exec-costs}
+\verdictcard{Does the edge of the frozen rule survive the real cost of trading: spread, delay in filling, and the price impact of one's own order?}
+{Yes at small and medium size, no at large size. Net Sharpe \dcExecBaseSharpe{} at 10 bps per side; with spread, latency and modelled impact: \dcExecTenKLow{} to \dcExecTenKHigh{} at a capital of \$500\,k, \dcExecHundredKLow{} to \dcExecHundredKHigh{} at \$5\,M, \dcExecMillionLow{} to \dcExecMillionHigh{} at \$50\,M, \dcExecTenMLow{} to \dcExecTenMHigh{} at \$500\,M. Spread and latency are measured; impact is modelled.}
+{Kept. Net results are reported beside gross; the rule is not scaled beyond about \$5\,M. Impact coefficient is the main uncertainty.}
+
+\paragraph{Question and why now.}
+All earlier studies charged a fixed 10 bps per side. Before adding any new signal, the lead question was how much a realistic fill would take away from the edge.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{fetch\_exec\_1m.py} (1-minute Binance perpetual klines for the first 30 minutes of each entry and exit 4-hour bar), \texttt{run\_exec\_cost.py}, \texttt{report/build\_exec.py}; results \texttt{exec\_cost.json}, \texttt{exec\_cost\_trades.csv}, \texttt{exec\_cost\_by\_coin.csv}. The sample is the \dcExecTrades{} trades of the frozen rule on the \dcExecCoins{} perpetuals (\dcExecDownloads{} downloads, none missing; cache kept outside git). Three effects, each with a different status:
+\begin{itemize}
+\item \emph{Spread}: Corwin--Schultz estimate from the 1-minute highs and lows. Measured, but likely overstated.
+\item \emph{Latency}: fill at the close of the first minute, or at the 5-minute volume-weighted price, instead of the open of the 4-hour bar. Measured.
+\item \emph{Impact}: $Y\,\sigma_{\mathrm{day}}\sqrt{Q/\mathrm{ADV}}$ with $Y=\dcYLow$ or $\dcYHigh$ and trade size $Q$ equal to capital divided by 50. \textbf{Modelled}: no order book was used.
+\end{itemize}
+The main statistics are for trades since 2022; the figure for all years is given for comparison. Not used: order-book depth, real fills, funding payments.
+
+\paragraph{Pre-registered criteria.}
+None. No threshold was written before the run: this is a stress test, and the reading ``the edge survives'' was set after seeing the numbers. It is a judgement, not a test.
+
+\paragraph{Results.}
+Net of 10 bps per side, the rule since 2022 has a Sharpe of \dcExecBaseSharpe{}, a yearly return of \dcExecBaseCagr{}, a maximal drawdown of \dcExecBaseDD{} and a mean trade of \dcExecBaseTrade{} (the figure with all years since 2021 is a Sharpe of \dcExecAllSharpe{} and \dcExecAllTrade{} per trade). Gross per trade is estimated as net plus the round-trip fee of the earlier studies, \dcExecRound{} point: \dcExecGross. Measured extra cost per side: entry filled at the close of the first minute \dcExecMInOne{}, at the 5-minute volume-weighted price \dcExecMInFive{} (90th percentile \dcExecMInFiveP{}); exit \dcExecMOutOne{} and \dcExecMOutFive{}; spread estimate \dcExecMInSpread{} at entry and \dcExecMOutSpread{} at exit. Spread and 5-minute fill together cost \dcExecSpreadLatCost{} per side and bring the Sharpe to \dcExecSpreadLat. Table~\ref{tab:c03ladder} gives net beside gross for a flat total cost per side; Table~\ref{tab:c03size} adds the modelled impact for each capital (Figure~\ref{fig:c03exec}). By liquidity tercile the mean trade is \dcExecTLow{} (low, median volume \$\dcExecTLowAdv\,M a day), \dcExecTMid{} (middle) and \dcExecTHigh{} (high, \$\dcExecTHighAdv\,M).
+
+\ctabw{Flat total cost per side (bps, including the 10 bps of the earlier studies), since 2022. Gross per trade is estimated (net plus the round-trip fee); the other columns are measured on the trades.}{rrrrrr}{Total cost per side (bps) & Gross per trade (\%) (estimated) & Net per trade (\%) & Sharpe & Return per year (\%) & Max drawdown (\%)}\label{tab:c03ladder}
+\rows{tables_detail/C_exec_ladder.tex}
+\ctabwend
+
+\ctabw{Spread, 5-minute latency and impact, by trade size $Q$ and impact coefficient $Y$ (net per trade in \%, Sharpe, cost per side in \%). Cost and net are measured for spread and latency; impact is modelled.}{rrrrrrrr}{Trade $Q$ & Capital & \multicolumn{3}{c}{$Y=\dcYLow$ (central)} & \multicolumn{3}{c}{$Y=\dcYHigh$ (conservative)} \\ & & Cost & Sharpe & Trade & Cost & Sharpe & Trade}\label{tab:c03size}
+\rows{tables/exec_size.tex}
+\ctabwend
+
+\begin{figure}[H]\centering\includegraphics[width=.8\linewidth]{fig_exec}
+\caption{Net Sharpe of the frozen rule against the size of one trade, for the two impact coefficients (modelled).}\label{fig:c03exec}\end{figure}
+
+\paragraph{Doubts and controls.}
+\emph{Spread is overstated} (Corwin--Schultz): this makes the result conservative. \emph{The impact coefficient is a guess:} the two values $Y$ bracket the range and the break-even is wide, since a flat extra cost of 100 bps per side gives a Sharpe of \dcExecFlatOne{}, about zero, and an extra 50 bps gives \dcExecBpsHalfSharpe. \emph{Is the edge only in illiquid coins?} No: the mean trade is highest in the middle tercile (\dcExecTMid), not in the least liquid one (\dcExecTLow), and it stays positive in the most liquid one (\dcExecTHigh); it is lower there, so liquidity is not what produces the edge. \emph{Funding payments} are not included.
+
+\paragraph{What we got wrong.}
+Before: costs were a flat 10 bps per side everywhere and the Sharpe at that cost was \dcExecBaseSharpe{}. After: at a capital of \$5\,M the same rule gives \dcExecHundredKLow{} to \dcExecHundredKHigh{}, and at \$50\,M \dcExecMillionLow{} to \dcExecMillionHigh{}. The flat-cost studies therefore overstated what a large account would obtain.
+
+\paragraph{Decision.}
+Net is reported beside gross in the short report (rows at 10, 20 and 30 bps per side: Sharpe \dcExecBaseSharpe, \dcExecBpsTwentySharpe{} and \dcExecBpsThirtySharpe{}; net per trade \dcExecBaseTrade, \dcExecBpsTwentyTrade{} and \dcExecBpsThirtyTrade). Guidance: the rule is usable up to about \$5\,M of capital, not beyond \$50\,M.
+
+\paragraph{Open.}
+No order book, so impact stays modelled. Funding payments are missing. Real fills would be the only test of both.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Control: model sizing against a plain volatility weighting}\label{st:C04-vol-control}
+\verdictcard{Is the sizing gain of the model only a disguised volatility effect? Compare with a weight that uses past volatility and no model.}
+{Volatility weighting alone gives the same Sharpe as the model (\dcVsVolS{} against \dcVsModelS) but is less significant (week-block $p$ \dcVsVolPw{} against \dcVsModelPw). The two are almost independent (correlation \dcVsCorrMV); their product has the best Sharpe, \dcVsBothS{} (week-block $p=\dcVsBothPw$).}
+{Hypothesis. The product is a fourth weighting chosen after seeing its two parts: not validated, frozen in C05.}
+
+\paragraph{Question and why now.}
+The model of C01 might simply give a smaller weight to volatile conditions in which breakouts perform worse. The control is a weighting with no model.
+
+\paragraph{Data and protocol.}
+Script \texttt{run\_volsize.py} (and \texttt{report/build\_volsize.py}); results \texttt{volsize.json} and \texttt{volsize\_years.csv}. The \dcVsN{} walk-forward test trades of the frozen rule on the 50 perpetuals (2022 to 2026, data to 2026-12-23). Weights are normalised to a mean of one. Volatility weight: $\mathrm{clip}(m/\sigma,0,2)$, with $\sigma$ the standard deviation of the 100 previous 4-hour returns at the entry and $m$ the median $\sigma$ of the training trades of the block. Model weight: $\mathrm{clip}(p/b,0,2)$ (logistic walk-forward). Product: both. Controls: shuffled weights at trade level and week-block bootstrap. Cost columns use the \$5\,M scenario of C03. Not used: any forward data.
+
+\paragraph{Pre-registered criteria.}
+None. The test was designed after C01 as a control, and the product was formed after seeing the two parts: the result for the product is a hypothesis.
+
+\paragraph{Results.}
+Table~\ref{tab:c04main}. Sharpe: equal \dcVsEqualS{}, volatility \dcVsVolS{} (gain \dcVsVolG{} point per trade), model \dcVsModelS{} (\dcVsModelG), product \dcVsBothS{} (\dcVsBothG). The mean trade return by volatility tercile is \dcVsTercLow{} (low volatility), \dcVsTercMid{} and \dcVsTercHigh{} (high), which is why a volatility weight helps. With the \$5\,M costs of C03 the Sharpe is \dcVsEqualCostHalf{} to \dcVsEqualCostOne{} (equal) and \dcVsBothCostHalf{} to \dcVsBothCostOne{} (product), so the order is unchanged.
+
+\ctab{Weights compared on the same test trades. Gain per trade in points, $p$ from the week-block bootstrap and from shuffled weights, Sharpe at \$5\,M capital for the two impact coefficients (modelled).}{lrrrrr}{Weights & Sharpe & Gain / trade & $p$ (week) & $p$ (shuffle) & Sharpe, \$5\,M costs}\label{tab:c04main}
+\rows{tables/volsize.tex}
+\ctabend
+
+\ctab{Gain per trade (points) by year for the volatility weight, the model weight and their product.}{rrrrrr}{Year & Trades & Mean trade (\%) & Volatility & Model & Product}\label{tab:c04years}
+\rows{tables_detail/C_vol_years.tex}
+\ctabend
+
+\paragraph{Doubts and controls.}
+\emph{Is the model a volatility proxy?} The correlation between the model weight and the volatility weight is \dcVsCorrMV{}, and the score correlates with the volatility at \dcVsCorrPSigma. Inside each volatility tercile the model keeps a gain of \dcVsWithinG{} point (week-block $p=\dcVsWithinP$): not a proxy. \emph{Trade-level control too optimistic:} the volatility weight has shuffle $p=\dcVsVolPs$ but week-block $p=\dcVsVolPw$, so the volatility weight alone is not significant at \dcAlpha{} once the week structure is respected. \emph{Time concentration:} the gain is positive in each year for the three weights (\dcVsYearsPos{} years of \dcVsYearsAll{}, Table~\ref{tab:c04years}), with the product between \dcVsYrBothLo{} and \dcVsYrBothHi{} point.
+
+\paragraph{What we got wrong.}
+In C01 the model looked like the only source of the sizing gain. The control shows that a weight with no model gives the same Sharpe. On sample dependence: the model Sharpe is \dcVsModelS{} here on \dcVsN{} trades and it was \dcFrzSharpeSize{} in C02 on fewer trades. The bootstrap is redrawn each run, so $p$ values differ slightly between tables.
+
+\paragraph{Decision.}
+Keep the model weight (its gain survives within volatility terciles). Do not claim the product as a result; freeze it as a rule to be tested forward (C05).
+
+\paragraph{Open.}
+The product is the fourth weighting tried on these trades. Whether the volatility weight would survive its own forward test is unknown.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Second frozen rule: model $\times$ volatility}\label{st:C05-freeze-vol}
+\verdictcard{Can the product of the model weight and the volatility weight (C04) be frozen as a second rule, scored in parallel with the first?}
+{Frozen on \dcFzStampSize{} (commit \dcFvCommit). Baseline in sample: Sharpe \dcFvEqual{}, \dcFvModel{} (model) and \dcFvBoth{} (product); gain \dcFvGainBoth{} point against \dcFvGainModel{} for the model alone (week-block 5th percentile \dcFvBoot{}, $p=\dcFvP$). Forward: \dcFvFwd{} of \dcFvNeeded{} trades.}
+{Freeze 4 of 5. The volatility factor is kept only if the product beats the model alone on the same forward trades.}
+
+\paragraph{Question and why now.}
+The product of C04 had the best baseline. To keep a forward test clean, it was frozen at the same time as rule 3, with the same trades, so that the two can be compared trade by trade.
+
+\paragraph{Data and protocol.}
+Script \texttt{frozen\_size\_vol.py}; file \texttt{frozen\_size\_vol.json}. Same freeze time as C02, same stored logistic model (the first file is unchanged). Weight: $w=\mathrm{clip}(p/b,0,2)\cdot\mathrm{clip}(m/\sigma,0,2)/c$ with $m=\dcFvSigmaM$ (median $\sigma$ of the \dcFvNTrain{} training trades), $c=\dcFvC$ (mean of the product over the test trades) and a maximal weight \dcFvMaxW. The file stores the code hashes, including \texttt{frozen\_size.py} and the hash of \texttt{frozen\_size.json} (not listed here; same layout as Table~\ref{tab:c02hash}). Not used: any data after the freeze.
+
+\paragraph{Pre-registered criteria.}
+Written in \texttt{frozen\_size\_vol.json} before any forward trade: at least \dcFvNeeded{} forward trades; accept if gain $>0$, week-block 5th percentile $>0$ and shuffle $p<\dcAlpha$; reject if the gain is not positive at that count; the volatility factor is retained only if the gain of the product exceeds the gain of the model alone on the same trades.
+
+\paragraph{Results.}
+Baseline on \dcFvN{} walk-forward trades (in sample for the choice of the product): Sharpe \dcFvEqual{} (equal), \dcFvModel{} (model) and \dcFvBoth{} (product); gain per trade \dcFvGainBoth{} against \dcFvGainModel{} point. Forward: \dcFvFwd{} trades on \dcFrzAsof, inconclusive. The scoring path was run on trades since 2025 (\dcFvScoreCheckN{} trades; figure from the research log) to see that it works; it is in sample and is not evidence.
+
+\paragraph{Doubts and controls.}
+\emph{Selection:} the product is the fourth weighting tried on these trades and was chosen after seeing its parts, so the baseline is optimistic. The control is the forward rule: product against model alone on the same trades. \emph{Different baselines:} the baseline of rule 3 uses \dcFrzNBase{} trades (data to September 2026) and this one \dcFvN{} (data to \dcFrzAsof); the forward test compares both on identical trades, so the verdict is not affected.
+
+\paragraph{What we got wrong.}
+The two frozen baselines are not on the same trades (\dcFrzNBase{} and \dcFvN{}), so the Sharpe of the model alone is \dcFrzSharpeSize{} in one file and \dcFvModel{} in the other. The forward comparison does not have this problem.
+
+\paragraph{Decision.}
+Frozen and unchanged. A better volatility estimate was then tested offline (C06) and was not used to change this rule.
+
+\paragraph{Open.}
+Forward verdict at \dcFvNeeded{} trades.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Does a better volatility forecast improve the volatility factor?}\label{st:C06-vol-forecast}
+\verdictcard{Volatility is the one quantity that is predictable in the earlier work of this project (quant\_crypto). Does a better forecast of it improve the volatility factor of the sizing rule?}
+{The forecast is better (error \dcVfSkillLo{} to \dcVfSkillHi{} percent lower than the best EWMA, week-block 5th percentile of the difference positive) but the sizing gain does not change: difference to the frozen $\sigma$ from \dcVfDiffLo{} to \dcVfDiffHi{} point, week-block $p$ from \dcVfDiffPLo{} to \dcVfDiffPHi{}, all above \dcAlpha.}
+{No information for sizing. Rule 4 unchanged; nothing newly frozen.}
+
+\paragraph{Question and why now.}
+The volatility factor of rule 4 uses the standard deviation of 100 returns, which is a simple estimate. If volatility is predictable, a better estimate should give a better weight. The test is offline: no frozen file is touched.
+
+\paragraph{Data and protocol.}
+Script \texttt{run\_volforecast.py} (and \texttt{report/build\_volforecast.py}); results \texttt{volforecast.json} and \texttt{volforecast\_years.csv}. Part 1, forecast skill: target is the log of the realised volatility over the next 24 4-hour bars (the holding period); the 50 perpetuals are pooled (\dcVfBars{} bars); yearly walk-forward 2021 to 2026 with training targets ended 2 days before the block; ridge ($\alpha=10$) on HAR terms (1 day, 1 week, 1 month, 4 months), then adding EWMA and Parkinson range volatility, then volume dispersion and BTC volatility. Null: the best EWMA (half-life \dcVfEwmaHalf{} among 6, 18, 60 and 180), recalibrated by regression. Control: every feature lagged one more bar. Part 2, sizing: the factor $\mathrm{clip}(m/\sigma,0,2)$ is recomputed with $\sigma$ equal to the forecast, on the same \dcVfSizeN{} trades as C04; an oracle with the realised future volatility is added. Not used: any frozen file, any data after the freeze.
+
+\paragraph{Pre-registered criteria.}
+None for the sizing. The forecast comparison was set up in the script header (error against the EWMA null, week-block bootstrap), but no pass level for the sizing gain was written. There are \dcVfForecasts{} forecasts $\times$ \dcVfWeightings{} weightings on the same trades, so any isolated positive result would have to be discounted.
+
+\paragraph{Results.}
+Error of the log volatility, relative to the best EWMA (positive means better): frozen $\sigma$ \dcVfFrozenSkill{}\,\%, HAR \dcVfHarSkill{}\,\%, HAR with range \dcVfHarRangeSkill{}\,\%, with volume and BTC \dcVfFullSkill{}\,\%; volume dispersion adds only \dcVfVolumeAdds{} point. The rank correlation rises from \dcVfEwmaIc{} (EWMA) to \dcVfHarIc{}--\dcVfFullIc{}. Sizing (Table~\ref{tab:c06sizing}): Sharpe of the product \dcVfFrozenSharpe{} with the frozen $\sigma$, \dcVfBothSharpeLo{} to \dcVfBothSharpeHi{} with the other estimates; gain per trade \dcVfFrozenGain{} against \dcVfBothGainLo{} to \dcVfBothGainHi{} point. At \$5\,M costs the frozen rule has \dcVfCostFrozenLo{} to \dcVfCostFrozenHi{} and the others \dcVfCostLoLo{} to \dcVfCostHiHi{}.
+
+\ctabw{Forecast skill and sizing with each volatility estimate. Skill is the error reduction against the best EWMA (positive is better); the first row is the frozen rule.}{lrrrrrr}{Forecast & MSE & Gain (\%) & 5th pct & IC, all & IC, entries & Gain, lag 1 (\%)}\label{tab:c06skill}
+\rows{tables/volfc_skill.tex}
+\ctabwend
+
+\ctab{Sizing with each estimate of $\sigma$ (same trades). The fifth column tests the gain against the frozen $\sigma$ (dashes: not computed).}{lrrrrr}{Estimate & Sharpe & Gain / trade & $p$ (week) & $p$ (vs frozen) & Corr.\ with frozen weight}\label{tab:c06sizing}
+\rows{tables_detail/C_vf_diff.tex}
+\ctabend
+
+\paragraph{Doubts and controls.}
+\emph{Is the skill an artefact of timing?} With every feature lagged one more bar the skill stays \dcVfSkillLoLag{} to \dcVfSkillHiLag{} percent. \emph{Why is there no sizing gain?} The weights of the new estimates are almost the same as the frozen one (correlation \dcVfCorrLoHar{} to \dcVfCorrHiHar), so there is little room to change the result. \emph{Is the entry-bar skill the same?} On the entry bars the rank correlation is \dcVfFrozenIcEv{} for the frozen $\sigma$ and \dcVfHarRangeIcEv{} for HAR with range; the gain on these bars alone was not tested.
+
+\paragraph{What we got wrong.}
+The script header called the oracle (realised future volatility) an upper bound. It is not: it loses (Sharpe \dcVfOracleSharpe, gain \dcVfOracleGain{} point), because winners are the high-volatility trades (rank correlation of future volatility with the trade return \dcVfSpearman{}, from the research log, no result file kept). Also the frozen $\sigma$ is a worse forecast than the EWMA (\dcVfFrozenSkill{}\,\%) and still gives the same result as the better ones.
+
+\paragraph{Decision.}
+Nothing is changed. The volatility forecast is a real replication of the earlier result (volatility is predictable at 4 hours on 50 coins) but it brings no measurable gain to this sizing.
+
+\paragraph{Open.}
+The sizing is only tested through the factor $m/\sigma$; another use of the forecast (for example to choose the holding time) was not tried.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Reinforcement learning considered, not run}\label{st:C07-rl-not-run}
+\verdictcard{Would a reinforcement-learning agent set the sizes better than the logistic model?}
+{Not run. For sizing, a reinforcement-learning agent is a contextual bandit on \dcVsN{} trades (about \dcRlWeeks{} weeks), the same data problem as the logistic model.}
+{Dropped before any run. Next candidates: a new information source, then wait for the forward verdicts.}
+
+\paragraph{Question and why now.}
+After C06, the question was recorded as an opinion before choosing the next study. Nothing was computed.
+
+\paragraph{Data and protocol.}
+None: no script and no result file. This subsection records the reasoning only.
+
+\paragraph{Pre-registered criteria.}
+None, since nothing was run.
+
+\paragraph{Results.}
+No result. Nothing was run, so nothing can be said about the performance of such an agent.
+
+\paragraph{Doubts and controls.}
+The reasons for not running it: the sample is \dcVsN{} trades, about \dcRlWeeks{} weeks of correlated trades; non-linear models did not beat the logistic one (gradient boosting in C01); a better volatility forecast gave no sizing gain (C06); and the earlier quant\_crypto project ran a reinforcement-learning ablation ($K=1$) with a negative result, a difference of \dcRlD{} and about \dcRlGpu{} hours of GPU time (figures from the research log, no result file kept in this repository).
+
+\paragraph{What we got wrong.}
+Nothing found: no analysis was done.
+
+\paragraph{Decision.}
+Not run. Next: a new information source with a lag control and a freeze (C08 to C13); an exit-time hazard model as a supervised alternative; and waiting for the forward verdicts of the freezes (\dcFzNeedSize{} and \dcFzNeedGate{} trades).
+
+\paragraph{Open.}
+Whether more data (more coins, a longer period) would change this judgement; it is an opinion, not a measurement.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Aggressive taker buy volume as an input}\label{st:C08-taker-volume}
+\verdictcard{Does the share of aggressive buyers (taker buy volume) at the breakout add information to the sizing model?}
+{No. Sharpe of the model \dcTkModelS{} to \dcTkModelTakerS{} with the three taker features, product with volatility \dcTkBothS{} to \dcTkBothTakerS; change of gain \dcTkD{} point (week-block $p=\dcTkDP$); \dcTkRandP{} of random features do at least as well.}
+{No information. Nothing frozen, no rule changed.}
+
+\paragraph{Question and why now.}
+The model of C01 uses only price and volume features. Taker buy volume is a direct measure of aggressive buying and was the first new source of information to be tested, after the control C06.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{fetch\_taker.py} and \texttt{run\_taker.py} (and \texttt{report/build\_taker.py}); result \texttt{taker.json}, \texttt{taker\_years.csv}. Field 9 of the Binance perpetual 4-hour klines for the 50 coins (stored volume equal to the kline volume except for 1 bar in \dcTkMismatch; \dcTkMissing{} events with a missing value). Features, written before the run and known at the close of the bar before the entry: \texttt{tbz1} (taker share of the signal bar), \texttt{tbz6} (mean share over 6 bars), \texttt{flow12} (net taker flow over the 12 breakout bars divided by volume), each as a z-score against the 100 previous values. Model: the frozen logistic with 11 features against 14 features, yearly walk-forward, the same \dcTkN{} trades as C04. Controls: features lagged one more bar; \dcDrawsRand{} draws of 3 random normal features. Not used: 1-minute flow and order-book data.
+
+\paragraph{Pre-registered criteria.}
+The features, the model and the three controls were written in the script header before the run. The header gives no pass level; the reading below uses the usual level $p<\dcAlpha$ on the week-block bootstrap of the change of gain and on the random-feature control.
+
+\paragraph{Results.}
+Table~\ref{tab:c08main}. Sharpe of the model \dcTkModelS{} falls to \dcTkModelTakerS{}; the gain per trade falls from \dcTkGainBase{} to \dcTkGainTaker{} point, a change of \dcTkD{} (week-block $p=\dcTkDP$) and \dcTkDLag{} with the lag (\dcTkDLagP). With the volatility product the change is \dcTkDBoth{} ($p=\dcTkDBothP$). The random control has a mean change of \dcTkRandMean{} point and a standard deviation of \dcTkRandSd{}, and \dcTkRandP{} of the draws give a change at least as large as the observed one. Univariate rank correlation with the trade return: \dcTkRhoOne{} (signal bar), \dcTkRhoSix{} (6 bars) and \dcTkRhoFlow{} (flow); Table~\ref{tab:c08uni}.
+
+\ctabw{Taker features in the sizing model (same trades as C04). Change of gain with the week-block $p$ in brackets; the last column is the Sharpe at \$5\,M capital for the two impact coefficients (modelled).}{lrrrr}{Variant & Sharpe & Gain (points) & Change of gain ($p$) & Sharpe, \$5\,M costs}\label{tab:c08main}
+\rows{tables_detail/C_tk_main.tex}
+\ctabwend
+
+\ctabw{One feature at a time: rank correlation with the trade return, same by year, and mean trade return (\%) in the lowest, middle and highest tercile of the feature.}{lrrrrrrrrr}{Feature & Rank corr. & 2022 & 2023 & 2024 & 2025 & 2026 & Low & Middle & High}\label{tab:c08uni}
+\rows{tables_detail/C_tk_uni.tex}
+\ctabwend
+
+\paragraph{Doubts and controls.}
+\emph{Could the logistic miss a non-linear effect?} The terciles are flat (\dcTkTercOneLow{} to \dcTkTercOneHigh{} for the signal bar), so there is nothing for a non-linear model to find in this single variable. \emph{Is a null result chance?} The signs of the yearly correlation change over the years (Table~\ref{tab:c08uni}). \emph{Do the coefficients show anything?} They are small (\dcTkCoefOne, \dcTkCoefSix{} and \dcTkCoefFlow), compared with \dcTkCoefRet{} for \texttt{ret\_1}.
+
+\paragraph{What we got wrong.}
+Nothing found. The check that stored volume equals the kline volume was needed and passed.
+
+\paragraph{Decision.}
+Dropped: no information in the 4-hour taker share for sizing. No rule changed.
+
+\paragraph{Open.}
+Not excluded: a faster time scale (1-minute flow, order book), which this data cannot test.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Funding and open interest as inputs}\label{st:C09-funding-oi}
+\verdictcard{Do funding rates and open interest (OI, the number of open contracts) add information to the sizing model?}
+{Funding: no information. Open interest through the logistic model: no gain (Sharpe \dcOfSBase{} to \dcOfSOi{}, change of gain \dcOfDOi{} point, week-block $p=\dcOfDpOi$). But OI change alone has a rank correlation of \dcOfRhoSix{} with the trade return, negative in every year. A post hoc tilt on it gives a gain of \dcOfTiltGainBoth{} point ($p=\dcOfTiltPBoth$ on the product).}
+{Funding dropped. The OI tilt is a hypothesis designed after seeing the correlation, then frozen in C10.}
+
+\paragraph{Question and why now.}
+After the taker volume (C08), open interest and funding were the next two sources that are cheap to obtain and are not price or volume. The correlation of the OI change with the trade return turned out to be stronger than the model could use, which led to the tilt below.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{fetch\_oi\_funding.py} and \texttt{run\_oi\_funding.py} (and \texttt{report/build\_oi\_funding.py}); results \texttt{oi\_funding.json}, \texttt{oi\_funding\_years.csv}. Funding: settlements of the quant\_crypto perpetual universe, extended to 2026-12-23 with the public API (\dcOfMissFund{} of events missing). Open interest: not in the local data folders, so downloaded from the public daily ``metrics'' archives of data.binance.vision (5-minute data, last record of each 4-hour bar); the archives of the altcoins start between December 2021 and early 2022, so \dcOfEventsOi{} of the \dcOfEvents{} events have it, and \dcOfN{} walk-forward trades from 2023 to 2026 remain (\dcOfMissOi{} of events without OI). All variants are trained and tested on the same events. Features, written before the run: \texttt{fund\_last}, \texttt{fund\_3d} (z-score against 100 previous settlements), \texttt{fund\_lvl}; \texttt{oi\_chg6} (24-hour log change), \texttt{oi\_chgbo} (12-bar window), \texttt{oi\_rel} (level against the 100-bar mean), z-scored and cut at $\pm5$. Logistic with 11 against 14 or 17 features; lag-one control; \dcDrawsRand{} draws of 3 and of 6 random features. Not used: the exchange API for open interest (replaced by archives, see C10).
+
+\paragraph{Pre-registered criteria.}
+The features, the model and the controls were written before the run. The tilt (weights $\dcTiltHigh$, 1 and $\dcTiltLow$ by tercile of \texttt{oi\_chg6}) was \textbf{not}: it was designed after seeing the correlations, as the eighth weighting tried on these trades. Its result is a hypothesis.
+
+\paragraph{Results.}
+Table~\ref{tab:c09main}. Model Sharpe \dcOfSBase{} (reference), with funding \dcOfSFund, with OI \dcOfSOi, with both \dcOfSBoth{} and with the lag \dcOfSLag. Change of gain: funding \dcOfDFund{} (week-block $p=\dcOfDpFund$), OI \dcOfDOi{} ($p=\dcOfDpOi$), both \dcOfDBoth{} ($p=\dcOfDpBoth$). The share of random draws doing better than the model with the added features is \dcOfRandFund{} for funding, \dcOfRandOi{} for OI and \dcOfRandBoth{} for both. For the product with volatility it is \dcOfRandPFund{}, \dcOfRandPOi{} and \dcOfRandPBoth. Univariate: OI change over 24 hours has a rank correlation of \dcOfRhoSix{} with the trade return (12 bars: \dcOfRhoBo, level: \dcOfRhoRel), negative in each year from 2023 to 2026 (\dcOfYearTwentyThree, \dcOfYearTwentyFour, \dcOfYearTwentyFive, \dcOfYearTwentySix); mean trade return by tercile \dcOfTercSixLow{}, \dcOfTercSixMid{} and \dcOfTercSixHigh{} (Table~\ref{tab:c09uni}). Funding has correlations of \dcOfRhoFLast, \dcOfRhoFThree{} and \dcOfRhoFLvl, with signs that change. Post hoc tilt: gain \dcOfTiltGainModel{} point for the model (week-block $p=\dcOfTiltPModel$) and \dcOfTiltGainBoth{} for the product ($p=\dcOfTiltPBoth$); Sharpe \dcOfTiltSharpeModel{} and \dcOfTiltSharpeBoth, almost unchanged; at \$5\,M costs \dcOfTiltCostLo{} to \dcOfTiltCostHi{}.
+
+\ctabw{Funding and open-interest features added to the sizing model; change of gain with the week-block $p$; product with volatility; Sharpe at \$5\,M capital for the two impact coefficients.}{lrrrrrrr}{Features & Sharpe & Gain & Change ($p$) & Sharpe, prod.\ & Gain, prod.\ & Change ($p$) & \$5\,M costs}\label{tab:c09main}
+\rows{tables/oi_funding.tex}
+\ctabwend
+
+\ctabw{One feature at a time: rank correlation with the trade return, by year, and mean trade return (\%) by tercile.}{lrrrrrrrr}{Feature & Rank corr. & 2023 & 2024 & 2025 & 2026 & Low & Middle & High}\label{tab:c09uni}
+\rows{tables_detail/C_of_uni.tex}
+\ctabwend
+
+\paragraph{Doubts and controls.}
+\emph{Why does the model not use a correlation of \dcOfRhoSix?} Partly because the feature overlaps with what the model already knows (correlation of the feature with the model score \dcOfWithPSix) and the partial correlation given the score is \dcOfPartSix{}; the logistic coefficient of the feature, \dcOfCoefOi, is among the largest of the model (the one-bar return has \dcOfCoefRet). The logistic learns whether a trade wins or loses, while the effect may be on the size of the return; this was not tested. \emph{Chance among many comparisons:} the post hoc tilt is the eighth weighting on these trades; in the random control the OI product does better than \dcOfRandPOi{} of the draws, which is one of six comparisons. \emph{Concentration:} the tilt gain of the product by year is \dcOfTiltBothTwentyThree{}, \dcOfTiltBothTwentyFour{}, \dcOfTiltBothTwentyFive{} and \dcOfTiltBothTwentySix{} point: mostly 2025, from a few large trades. For the model alone it is \dcOfTiltModelTwentyFive{} in 2025 and \dcOfTiltModelTwentySix{} in 2026. \emph{Does restricting to events with OI cost anything?} The frozen model trained on all events gives a change of \dcOfDFull{} point: no.
+
+\paragraph{What we got wrong.}
+The first run was worse than the random control (change of gain \dcOfFirstDGain{} point, heavy tails up to \dcOfFirstTail, \dcOfFirstFilled{} events without OI filled with zero in training; figures from the research log, no result file kept). Fix: cut the z-scores at $\pm5$ and remove the events without OI from every variant. The reported run is the second.
+
+\paragraph{Decision.}
+Funding dropped. OI: no gain through the logistic; the tilt is a hypothesis, not a result. It was frozen as a third rule (C10) so that it can be scored on future trades.
+
+\paragraph{Open.}
+Whether the OI effect is on the size of the move rather than its sign (the logistic predicts only the sign). Whether it is specific to the small coins of the 50 (tested in C11).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Third frozen rule: model $\times$ volatility $\times$ open-interest tilt}\label{st:C10-freeze-oi}
+\verdictcard{Can the open-interest tilt of C09 be frozen as a third rule, so that a forward test can tell chance from effect?}
+{Frozen on \dcFzStampSize{} (commit \dcFoCommit). In-sample baseline: Sharpe \dcFoEqual{} (equal), \dcFoVol{} (rule 4) and \dcFoOi{} (rule 5); gain \dcFoGainOi{} point against \dcFoGainVol{} for rule 4 (week-block 5th percentile \dcFoBoot, $p=\dcFoP$). Forward: \dcFoFwd{} of \dcFoNeeded{} trades.}
+{Freeze 5 of 5. The tilt is kept only if it adds to rule 4 on the same forward trades.}
+
+\paragraph{Question and why now.}
+The OI correlation was a post hoc finding. Freezing it costs nothing and gives the only independent test it can get.
+
+\paragraph{Data and protocol.}
+Script \texttt{frozen\_size\_oi.py}; file \texttt{frozen\_size\_oi.json}. Same freeze time and trades as C02 and C05; the first two files are unchanged (hashes stored, with \texttt{run\_oi\_funding.py}, \texttt{run\_taker.py} and \texttt{fetch\_oi\_funding.py}; the stored hashes of the third freeze are in the JSON file). Weight $w=\mathrm{clip}(p/b,0,2)\cdot\mathrm{clip}(m/\sigma,0,2)\cdot t/c_3$ with tilt $t$ equal to \dcTiltHigh{}, 1 or \dcTiltLow{} for \texttt{oi\_chg6} (z-score, cut at $\pm5$) below \dcFoQOne{}, below \dcFoQTwo{}, or above (the terciles of the events with OI before the freeze); $c_3=\dcFoC$ (mean of the product over the \dcFoN{} walk-forward trades with OI); maximal weight \dcFoMaxW; a missing OI gives tilt 1 and is counted. The forward OI is read from the public daily archive and a trade is scored only once it is closed. The exchange API for open-interest history was rejected: its snapshot stamped at the entry open differs by 5 minutes from the archive, and in an example (WLD) the tilt tercile flipped.
+
+\paragraph{Pre-registered criteria.}
+Written in \texttt{frozen\_size\_oi.json}: at least \dcFoNeeded{} forward trades; accept if the gain is positive, its week-block 5th percentile is positive, the shuffle $p<\dcAlpha$, \emph{and} the gain exceeds that of rule 4 on the same trades; reject if at least \dcFoNeeded{} trades are scored and the gain is not positive or not above that of rule 4. The tilt itself was designed after the data: the baseline is a hypothesis.
+
+\paragraph{Results.}
+Baseline on \dcFoN{} trades (walk-forward 2023 to 2026, events with OI): Sharpe \dcFoEqual{}, \dcFoVol{}, \dcFoOi{} (\dcFoOiFixed{} with fixed cuts); gain \dcFoGainVol{} for rule 4 and \dcFoGainOi{} for rule 5 (\dcFoGainFixed{} fixed cuts), week-block 5th percentile \dcFoBoot{} and $p=\dcFoP$. The tilt shares are \dcFoShareLow, \dcFoShareMid{} and \dcFoShareHigh. The Sharpe does not change between rule 4 and rule 5; the gain does, so it comes from few large trades. Forward: \dcFoFwd{} trades. The scoring path was run on trades since June 2026 (\dcFoScoreCheckN{} trades, in sample, not evidence; figure from the research log). Figure~\ref{fig:c10size} shows the three rules and the inputs tested.
+
+\begin{figure}[H]\centering\includegraphics[width=.8\linewidth]{fig_size}
+\caption{Left: Sharpe of the three sizing rules against equal weights, walk-forward, in sample for the rule. Right: change of gain per trade when inputs are added, against random inputs of the same number (grey band).}\label{fig:c10size}\end{figure}
+
+\paragraph{Doubts and controls.}
+\emph{Chance:} the tilt is the eighth weighting on the same trades and was chosen after seeing the correlation. The control is the forward test and the out-of-sample test of C11. \emph{Fixed or yearly cuts:} the two cuts give nearly the same Sharpe (\dcFoOiFixed{} and \dcFoOi), so the result does not depend on how the terciles are cut. \emph{Concentration:} most of the gain is in 2025 (C09). \emph{Tail weight:} the maximal weight is \dcFoMaxW, larger than in the other rules, so a few trades matter much.
+
+\paragraph{What we got wrong.}
+Nothing found in the freeze itself. The exchange API was first considered for the forward open interest and was rejected after the test described above; the archive is used instead.
+
+\paragraph{Decision.}
+Frozen and unchanged. Rule 5 has the most selection behind it (eighth weighting, chosen after the data), and C11 later lowered the confidence in it.
+
+\paragraph{Open.}
+Forward verdict. Missing OI in the forward period is counted as a tilt of 1.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Out-of-sample test of the open-interest tilt on 8 other coins}\label{st:C11-oi-oos}
+\verdictcard{Does the open-interest effect of C09 appear on coins that were not in the 50-coin sample?}
+{Not confirmed. On \dcOosN{} trades the rank correlation is \dcOosRho{} (one-sided permutation $p=\dcOosPRho$) against \dcOosFifty{} on the 50 coins; tilt gain \dcOosGain{} point, week-block 5th percentile \dcOosBoot{}, week-block $p=\dcOosPWeek$, shuffle $p=\dcOosPShuffle$.}
+{Negative. Rule 5 stays frozen and is scored forward, with lower confidence.}
+
+\paragraph{Question and why now.}
+A post hoc effect on one sample needs a sample with no overlap. The 8 original coins are not in the 50.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{fetch\_oi\_oos.py} and \texttt{run\_oi\_oos.py}; results \texttt{oi\_oos.json}, \texttt{oi\_oos\_trades.csv}. The 8 original coins (spot 4-hour bars, local) with the frozen breakout; OI from the same public daily archives, fetched gently (3 threads, a pause between requests, automatic stop on repeated errors; no throttling and no error in about 7\,000 requests). The archives start between December 2021 and June 2022 (BTC in January 2021), so \dcOosN{} of \dcOosAll{} events from \dcOosFirst{} to \dcOosLast{} have OI. The cuts \dcOosQOne{} and \dcOosQTwo{} and the multipliers $\dcTiltHigh$, 1, $\dcTiltLow$ are those of rule 5, with no refit. Not used: any refit, any of the 50 coins.
+
+\paragraph{Pre-registered criteria.}
+Written in the script before the run: confirmed if the Spearman correlation of \texttt{oi\_chg6} with the trade return is negative with one-sided permutation $p<\dcAlpha$ \emph{and} the tilt gain is positive with a week-block 5th percentile above zero.
+
+\paragraph{Results.}
+Rank correlation \dcOosRho{} (against \dcOosFifty{}); by year (\dcOosYearTwentyTwo, \dcOosYearTwentyThree, \dcOosYearTwentyFour, \dcOosYearTwentyFive{} and \dcOosYearTwentySix{} for 2022 to 2026) the sign is not stable. Mean trade return by tercile \dcOosTercLow, \dcOosTercMid{} and \dcOosTercHigh{} (not monotonic). Mean trade \dcOosEqual{} with equal weights and \dcOosTilt{} with the tilt. Table~\ref{tab:c11terc} and Table~\ref{tab:c11year}.
+
+\ctab{Terciles of the OI change with the frozen cuts: trades, mean trade return and weight of the tilt.}{lrrr}{Tercile & Trades & Mean trade (\%) & Weight}\label{tab:c11terc}
+\rows{tables_detail/C_oos_terc.tex}
+\ctabend
+
+\ctab{Rank correlation by year (trades closed that year).}{rrr}{Year & Trades & Rank corr.}\label{tab:c11year}
+\rows{tables_detail/C_oos_year.tex}
+\ctabend
+
+\paragraph{Doubts and controls.}
+\emph{Is the test powerful enough?} The standard error of the correlation is about \dcOosSe{} and a true correlation of \dcOosFifty{} would be found about \dcOosPower{} of the time (estimated, from the research log). So a null result is informative but not conclusive. \emph{Why might the 8 coins differ?} The effect may belong to small coins, there is a mismatch between spot bars and perpetual OI, or the effect on the 50 coins was chance among the weightings tried. The test cannot separate these. \emph{Does the sample have enough years?} The last year has few trades (\dcOosYearTwentySixN{}).
+
+\paragraph{What we got wrong.}
+Nothing found. The confidence in rule 5 is lowered.
+
+\paragraph{Decision.}
+Not confirmed. Rule 5 is not changed (it is frozen) and is scored forward; do not rely on it until it has passed.
+
+\paragraph{Open.}
+The 8 coins are \dcOosAssets{} assets only, large ones: a test on the other perpetuals with later data would be the cleaner one, and is the forward test.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Top-trader long/short ratio on the 8 original coins}\label{st:C12-top-trader}
+\verdictcard{Does the long/short ratio of the top traders on Binance predict the return of the breakout trade?}
+{No information. Largest rank correlation \dcTtRhoMax{} in absolute value, smallest $p$ \dcTtPMin{}, against the threshold \dcLsThr{}; \dcTtSignals{} signals and \dcTtHints{} hints among 4 features.}
+{No information. Nothing frozen, no rule changed, not extended to the 50 coins.}
+
+\paragraph{Question and why now.}
+Top traders are a candidate source of information that is not in price, volume, OI or funding. The same cheap archives had just been used for C11, so the data was available.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{fetch\_toptrader.py} and \texttt{run\_toptrader.py}; result \texttt{toptrader.json}. Same public daily ``metrics'' archives as C11 (3 threads, a pause between requests, automatic stop, about 7\,000 requests, no error). All-account and taker ratios were also stored but \emph{not} tested in this study (see C13). The 8 original coins; trades closing before 2026-02-28; \dcTtNLo{} trades. Four features: log ratio of top-trader accounts and of top-trader positions, as a level and as a 24-hour change, each z-scored against the 100 previous bins and cut at $\pm5$ (\texttt{ta\_lvl}, \texttt{tp\_lvl}, \texttt{ta\_chg6}, \texttt{tp\_chg6}). Not used: the 50 coins, any model.
+
+\paragraph{Pre-registered criteria.}
+Written before the run: Spearman correlation with the trade return, two-sided; threshold $\dcAlpha/4=\dcTtThr$ (four features); a ``signal'' also needs the same sign in every year with at least 40 trades, and a lag-one correlation of the same sign with $p<\dcAlpha$; a ``hint'' has $p<\dcAlpha$ without being a signal.
+
+\paragraph{Results.}
+Table~\ref{tab:c12main}: correlations \dcTtRhoTaLvl, \dcTtRhoTpLvl, \dcTtRhoTaChg{} and \dcTtRhoTpChg{} (in the order accounts level, positions level, accounts change, positions change) with $p$ from \dcTtPTaChg{} to \dcTtPTpChg; none is below \dcTtThr. With one more lag the correlations are \dcTtLagTaLvl, \dcTtLagTpLvl, \dcTtLagTaChg{} and \dcTtLagTpChg. The terciles are not monotonic and the yearly sign changes (positions level: \dcTtYearTpLvlTwentyThree{}, \dcTtYearTpLvlTwentyFour{} and \dcTtYearTpLvlTwentyFive{} for 2023 to 2025).
+
+\ctabw{Long/short ratio of the top traders, 4 features, trades before 2026-02-28 on the 8 coins. Rank correlation with the trade return and its $p$; the same with one more lag; mean trade return by tercile; rank correlation by year. Threshold $p<\dcLsThr$ for a signal.}{lrrrrrrrrp{3.6cm}}{Feature & Trades & Rank corr. & $p$ & Lag 1 & $p$ & Low & Middle & High & By year (rank corr.)}\label{tab:c12main}
+\rows{tables_detail/C_toptrader.tex}
+\ctabwend
+
+\paragraph{Doubts and controls.}
+\emph{Power:} the standard error of a correlation is about \dcOosSe{} on this sample, and an effect as large as the one seen on the 50 coins (\dcOosFifty) would have been found only about half of the time at the corrected threshold (estimated, figure from the research log, no result file). So a small effect could be missed. \emph{Correlation between the two ratios:} accounts and positions are correlated at \dcTtCorrFeat, so the four features are not independent and the threshold for four tests is conservative. \emph{Multiple tests:} the four tests are corrected by the threshold, and no result is near it.
+
+\paragraph{What we got wrong.}
+Nothing found.
+
+\paragraph{Decision.}
+Dropped: no information. Not extended to the 50 coins, since the 8-coin result gives no reason to.
+
+\paragraph{Open.}
+Small effects are not excluded; the sample is small. Any such effect would need a bigger sample to be seen.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{All-accounts and taker long/short ratios on the 8 original coins}\label{st:C13-ls-others}
+\verdictcard{Do the ratio of all accounts and the taker volume ratio, left untested in C12, predict the breakout trade return?}
+{No information. Largest rank correlation \dcLsRhoMax{} in absolute value, smallest $p$ \dcLsPMin{}, against the threshold \dcLsThr; \dcLsSignals{} signals and \dcLsHints{} hints among 4 features.}
+{No information. Nothing frozen, no rule changed, not extended to the 50 coins. The criteria were written in the script header before the run.}
+
+\paragraph{Question and why now.}
+These two series were downloaded with the top-trader ratio (C12) but not tested there. After a request to test the taker ratio, they were tested with the identical protocol and no new download.
+
+\paragraph{Data and protocol.}
+Script \texttt{run\_ls\_others.py}; result \texttt{ls\_others.json}. Data already local from C12 (all-accounts ratio \texttt{ga}, taker volume ratio \texttt{tk}); no download. Four features: \texttt{ga\_lvl}, \texttt{tk\_lvl}, \texttt{ga\_chg6}, \texttt{tk\_chg6}, z-scored against the 100 previous bins and cut at $\pm5$. Same cut as C12 (trades closing before 2026-02-28), \dcLsNLo{} to \dcLsNHi{} trades. Not used: the 50 coins, any model.
+
+\paragraph{Pre-registered criteria.}
+Written in the script header \emph{before the run}: two-sided Spearman correlation with the trade return; threshold $\dcAlpha/4=\dcLsThr$; a signal needs the same sign in every year with at least 40 trades and a lag-one correlation of the same sign with $p<\dcAlpha$. Same rule as C12.
+
+\paragraph{Results.}
+Table~\ref{tab:c13main}. Correlations: \dcLsRhoGaLvl{} (all accounts, level), \dcLsRhoTkLvl{} (taker, level), \dcLsRhoGaChg{} (all accounts, change) and \dcLsRhoTkChg{} (taker, change), with $p$ of \dcLsPGaLvl, \dcLsPTkLvl, \dcLsPGaChg{} and \dcLsPTkChg: none passes \dcLsThr. With one more lag: \dcLsLagGaLvl, \dcLsLagTkLvl, \dcLsLagGaChg{} and \dcLsLagTkChg{} (the last has $p=\dcLsLagPTkChg$, not below the threshold). Terciles are not monotonic (taker level: \dcLsTercLowTkLvl, \dcLsTercMidTkLvl{} and \dcLsTercHighTkLvl) and the yearly sign changes (all accounts, level: \dcLsYearGaLvlTwentyTwo{} in 2022 and \dcLsYearGaLvlTwentyFive{} in 2025).
+
+\ctabw{All-accounts and taker long/short ratios on the 8 coins, trades before 2026-02-28. Same columns as the top-trader table.}{lrrrrrrrrp{3.6cm}}{Feature & Trades & Rank corr. & $p$ & Lag 1 & $p$ & Low & Middle & High & By year (rank corr.)}\label{tab:c13main}
+\rows{tables_detail/C_ls_others.tex}
+\ctabwend
+
+\paragraph{Doubts and controls.}
+\emph{Power:} as in C12, a small effect could be missed. \emph{Is the result driven by one feature?} The correlation between the two level series is \dcLsCorrFeat, so they are different information; neither is near the threshold. \emph{Taker ratio:} this one comes from the daily ``metrics'' archive, not from the klines used in C08, so it is a second, different measure of taker activity.
+
+\paragraph{What we got wrong.}
+Nothing found. The 2026-12-24 short report mentions only the top-trader ratio; this study was run after it and is not yet in it.
+
+\paragraph{Decision.}
+Dropped: no information. Not extended to the 50 coins.
+
+\paragraph{Open.}
+Same as C12.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{State of the five freezes}\label{st:C14-state-freezes}
+\verdictcard{What is frozen, since when, how many forward trades are scored, and what rule gives the verdict?}
+{Five rules are frozen. On \dcFzAsof{} the forward count is \dcFzFwdBreakout{} for the breakout (last score \dcFzAsofBreakout), \dcFzFwdOne{}, \dcFzFwdTwo{} and \dcFzFwdThree{} for the three sizing rules. Every verdict is therefore pending.}
+{Frozen. No rule, threshold or script is changed before the forward verdicts.}
+
+\paragraph{Question and why now.}
+Each study above ends with a hypothesis. The only test that is independent of the choices made on past data is to freeze the rule and wait. This subsection is the register.
+
+\paragraph{Data and protocol.}
+Each freeze has a JSON file in \texttt{results/} with the rule, the freeze time, the git commit, the code hashes, the in-sample baseline and the verdict rule, and a history file with one row per update. Forward trades are those that open after the freeze, scored only once closed. Freeze times: breakout \dcFzStampBreakout{} (commit \dcFzCommitBreakout), gate \dcFzStampGate{} (\dcFzCommitGate), sizing rules \dcFzStampSize{} (\dcFzCommitOne, \dcFzCommitTwo{} and \dcFzCommitThree). Update scripts are in Table~\ref{tab:c14update}.
+
+\paragraph{Pre-registered criteria.}
+In the files, written at the freeze. Breakout: at least \dcFzNeedBreakout{} forward trades; accept if the mean net return is positive, the bootstrap 5th percentile is positive and the random-entry $p<\dcAlpha$. Gate: at least \dcFzNeedGate{} kept trades; accept if the kept mean is positive and above the vetoed mean. Sizing rules: at least \dcFzNeedSize{} forward trades, accept if gain $>0$, bootstrap 5th percentile $>0$ and shuffle $p<\dcAlpha$; rule 4 must beat rule 3 and rule 5 must beat rule 4 on the same trades. The summary table of the short report is repeated in Table~\ref{tab:c14freezes}.
+
+\paragraph{Results.}
+Forward count: \dcFzFwdBreakout{} (breakout, last score \dcFzAsofBreakout), \dcFzFwdOne, \dcFzFwdTwo{} and \dcFzFwdThree{} (sizing rules, \dcFzAsof). The gate has no history file yet. Baselines (in sample, Table~\ref{tab:c14base}): breakout \dcFzBreakoutN{} development trades with mean \dcFzBreakoutMean{}, bootstrap 5th percentile \dcFzBreakoutBoot{} and win rate \dcFzBreakoutWin{}, and \dcFzSeenN{} trades seen between the end of the development period and the freeze with mean \dcFzSeenMean{} (bootstrap 5th percentile \dcFzSeenBoot, so \emph{not} significant); gate: \dcFzGateKept{} kept of \dcFzGateAll{} trades, kept mean \dcFzGateMeanKept{}, vetoed mean \dcFzGateMeanVeto, bootstrap 5th percentile of the kept trades \dcFzGateBoot. At the rate of the 50 perpetuals about \dcFzPerYear{} sizing trades come each year (estimated), so \dcFzNeedSize{} take about 8 months; the 8-coin breakout, at about 5 trades a month, needs about \dcFzMonthsGate{} months for its \dcFzNeedBreakout{} trades (estimated in the 2026-10-25 report).
+
+\ctabw{The five freezes (summary table of the short report).}{p{3.9cm}p{2.3cm}rp{5.4cm}}{Rule & Freeze date & Trades & Criterion}\label{tab:c14freezes}
+\rows{tables/tab_freezes.tex}
+\ctabwend
+
+\ctabw{Baselines at the freeze (in sample) and commit of each rule.}{p{3.2cm}llp{6cm}}{Rule & Freeze time & Commit & Baseline}\label{tab:c14base}
+\rows{tables_detail/C_fz_baselines.tex}
+\ctabwend
+
+\ctabw{How to update each score.}{p{2.6cm}p{5.2cm}p{5.8cm}}{Rule & Scripts, in order & Files written}\label{tab:c14update}
+\rows{tables_detail/C_fz_updates.tex}
+\ctabwend
+
+\paragraph{Doubts and controls.}
+\emph{Baselines are in sample:} they are not evidence (the breakout is partly seen data, with \dcFzSeenN{} trades whose bootstrap lower bound is below zero). \emph{Overlap:} the sizing rules share the same trades, so the three forward verdicts are not independent. \emph{Slow data:} each forward score is as slow as the trade count. \emph{Risk of changing the rule after peeking:} the verdict rule and the hashes are stored; a change of any script changes its hash and would be seen.
+
+\paragraph{What we got wrong.}
+The breakout was frozen with a baseline of seen trades that is not significant (the 5th percentile is below zero); it is recorded in the file as seen data and not as evidence. The five scores are not on the same date: the breakout history ends on \dcFzAsofBreakout{} and the sizing histories on \dcFzAsof; each \texttt{asof} column must be read, and the update scripts must all be run again at the next score.
+
+\paragraph{Decision.}
+All five rules stay frozen. Next score: run the update scripts of Table~\ref{tab:c14update} (after fetching the bars) and read the history files; nothing is accepted or rejected before the stated counts.
+
+\paragraph{Open.}
+Five verdicts, each waiting for its count. If the sizing rules are rejected, the sizing chapter closes as a negative result; if the breakout fails, the other four rules lose their object.
