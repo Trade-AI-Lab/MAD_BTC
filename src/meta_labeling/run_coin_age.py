@@ -50,7 +50,7 @@ def main():
         for g, sub in (("OLD", e[~e.new]), ("NEW", e[e.new])):
             out["by_group"].setdefault(g, {})[nm] = {"n": int(len(sub)), "mean": float(sub.ret.mean()) if len(sub) else None}
     for g, e in (("ALL", ev), ("NEW", ev[ev.new])):
-        hi, lo = e[e.age >= 12], e[e.age < 12]; d = P.boot_diff(hi, lo)
+        hi, lo = e[e.age >= 12], e[e.age < 12]; d = P.boot_diff(hi, lo)[0]
         out[f"diff12_{g}"] = {"n_hi": int(len(hi)), "n_lo": int(len(lo)), "mean_hi": float(hi.ret.mean()), "mean_lo": float(lo.ret.mean()),
                               "diff": float(hi.ret.mean() - lo.ret.mean()), "d5": float(d[0]), "d95": float(d[2])}
     m = [out["buckets"][nm]["mean"] for nm in NAMES]
