@@ -376,6 +376,17 @@ o7, o8 = OVP["parts"]["2017"], OVP["parts"]["2018-2019"]
 setm("ovSevenN", str(o7["n"])); setm("ovSevenMean", p1(o7["mean_pct"]))
 setm("ovLateN", str(o8["n"])); setm("ovLateMean", p1(o8["mean_pct"])); setm("ovLateLow", p1(o8["boot5"])); setm("ovLateHigh", p1(o8["boot95"])); setm("ovLateP", num(o8["rand_p"], 2))
 setm("ovLateKept", p1(o8["kept"])); setm("ovLateBlocked", p1(o8["blocked"]))
+PW = J("forward_power"); PWC = {(c["n"], c["D"]): c for c in PW["cells"]}
+setm("pwSd", num(PW["sd_trade_pts"], 1)); setm("pwSeTwo", num(PW["se_mean_pts"]["200"])); setm("pwSeHundred", num(PW["se_mean_pts"]["100"]))
+setm("pwAccZero", p1(100 * PWC[(200, 0)]["p_accept"])); setm("pwAccOne", p1(100 * PWC[(200, 1.0)]["p_accept"]))
+setm("pwAccHist", p1(100 * PW["ref_power"]["200"]["ALL point-in-time"])); setm("pwAccHistHundred", p1(100 * PW["ref_power"]["100"]["ALL point-in-time"]))
+setm("pwAccOneEight", p1(100 * PWC[(800, 1.0)]["p_accept"])); setm("pwMdeFour", num(PW["mde80"]["400"], 1)); setm("pwMdeEight", num(PW["mde80"]["800"], 1))
+setm("pwMonthsEight", str(round(800 / PW["rate_pit_per_month"])))
+SH = J("short_breakdown"); SHG = {g["group"]: g for g in SH["groups"]}; SHY = {int(r["y"]): r for r in SH["by_year"]}
+setm("shN", str(SH["n"])); setm("shCoins", str(SH["coins"])); setm("shMean", p1(SHG["ALL"]["mean_pct"])); setm("shLow", p1(SHG["ALL"]["boot5"])); setm("shHigh", p1(SHG["ALL"]["boot95"]))
+setm("shFund", num(-SH["fund_mean_pct"], 2)); setm("shRandMean", p1(SH["random"]["mean"])); setm("shRandP", num(SH["random"]["p"], 2)); setm("shNewMean", p1(SHG["NEW coins"]["mean_pct"]))
+setm("shYTwo", p1(SHY[2022]["mean_pct"])); setm("shYSix", p1(SHY[2026]["mean_pct"])); setm("shVerdict", SH["verdict"])
+setm("shSharpeLong", num(SH["portfolio"]["long"])); setm("shSharpeBoth", num(SH["portfolio"]["long_plus_short"])); setm("shSharpeShort", num(SH["portfolio"]["short"]))
 fig, ax = plt.subplots(1, 2, figsize=(6.5, 2.9), gridspec_kw=dict(width_ratios=[1.35, 1]))
 rows = [("All coins", "ALL", BLUE), ("Still trading", "ALIVE", BLUE), ("Delisted", "DEAD", ORANGE), ("Earlier coin list", "OLD coins", GRAY), ("New coins", "NEW coins", ORANGE), ("All, 2022 on", "ALL 2022+", BLUE), ("New coins, 2022 on", "NEW 2022+", ORANGE)][::-1]
 for i, (lab, g, c) in enumerate(rows):

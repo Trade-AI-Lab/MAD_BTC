@@ -50,6 +50,8 @@ Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values 
 - `D04-funding` Funding charged on the survivorship-free trades — **kept**: Holds (pre-registered F1 true, F2 not material): the mean net return stays positive with a 5th percentile above zero. The mean funding is dominated by a few extreme trades; the median and the trimmed mean are the figures to use, and both are small. The weakening of D01 (new coins about zero since 2022) is unchanged. (decision: Nothing frozen. Funding does not limit the rule on this universe.)
 - `D05-spot2018` Frozen breakout on Binance spot, 2018-01 to 2019-08 — **no information**: Inconclusive (pre-registered): fewer trades than the 200 required; the mean is positive but its interval contains zero and the perpetual result; the random-entry p-value is above the 5 percent threshold; the sign changes between 2018 and 2019; the threshold was not changed after the result. (decision: Nothing frozen. Not evidence for or against an edge.)
 - `D08-old-venues` Frozen breakout on 2017-2019 data of Bitfinex, Coinbase and Bitstamp — **no information**: Pre-registered verdict confirmed (373 trades, mean +4.66 percent, interval [+1.69, +7.60], random p < 0.001; gate not confirmed), but post hoc the gain is carried by 2017 (124 trades, +10.68 percent); 2018 and 2019 give +1.66 percent, interval [-1.55, +4.31], random p 0.10, the same picture as D05. Read as confirmed in 2017 and inconclusive afterwards; the median trade is +0.17 percent. (decision: Nothing frozen, no rule or threshold changed; the pre-registered word stays confirmed. No new reason to trust the rule in a market unlike 2017.)
+- `D09-forward-power` Power of the frozen forward tests — **no information**: A measurement, not a pass or fail test: at n = 200 the probability of ACCEPT is 0.036 for a zero edge, 0.076 for one point and 0.144 for the historical +1.94 points; the smallest edge detected with probability 0.8 is above 5 points at n = 100 and 200, 4.4 at n = 400 and 3.2 at n = 800. P2 false, P3 true; P4 triggered but not applicable (estimate: about 8900 trades, 24 years). Power is an upper bound. (decision: Nothing frozen, no rule changed; every report of the frozen_pit verdict at n = 200 must say that a non-accept does not exclude an edge of one point per trade (P3); no second-look file is written (P4 not applicable).)
+- `D10-short-breakdown` Mirror short rule (breakdown) on the point-in-time perpetuals — **negative**: Pre-registered verdict not confirmed (S1, S2, S3 false): 2262 trades, mean -0.84 percent after funding, interval [-2.49, +0.69]; random short entries give -0.33 percent and the rule is below them (p 0.915); NEW coins -0.52 percent. Funding costs the short 0.15 points per trade. Only 2022 and 2026 are positive. Portfolio Sharpe: short -0.05, long 0.90, long plus short 0.41. (decision: Idea closed; nothing frozen, no forward test, no rule changed. The short side does not add to the long rule on these trades.)
 - `D06-forward` Forward tests and the forward procedure — **frozen**: Six rules frozen; forward trades 1 of 100 (8 coins), 0 of 100 kept (gate), 0 of 200 each (three sizing rules, top 50): every pre-registered verdict is inconclusive. The review of the procedure found four errors, fixed before any forward trade on the new universes; no baseline changed. (decision: Nothing accepted or rejected; no threshold changed. Tests continue by one weekly command. Time needed about 18 months (8 coins), 23 (gate), 8 to 9 (sizing), 6 to 7 (top 50) at historical rates.)
 - `D07-vs-btc` Cumulative return of the frozen strategies against Bitcoin — **no information**: Descriptive: since 2019 the 8-coin breakout has a lower CAGR than Bitcoin (30.5 against 37.9 percent) but a drawdown of 21 against 77 percent; since 2022 Bitcoin gives 0.9 percent a year and the breakout 16.5. In the forward period the breakout lost 0.3 percent because it was mostly out of the market, which is not evidence of an edge. (decision: Nothing frozen, no rule changed; the curves are a summary, not a new test.)
 
@@ -2300,7 +2302,7 @@ Five verdicts, each waiting for its count. If the sizing rules are rejected, the
 
 # Survivorship-free universe
 
-All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)), then tests a volume-weighted portfolio on the same universe (study [4.3](#st:D03-volume-weighted)), charges the funding rate on the trades of D01 (study [4.4](#st:D04-funding)), then applies the same rule to a period that was never used, Binance spot in 2018 and 2019 (study [4.5](#st:D05-spot2018)), and repeats it on 2017 to 2019 data of three older exchanges, Bitfinex, Coinbase and Bitstamp (study [4.6](#st:D08-old-venues)). The two last records are different: study [4.7](#st:D06-forward) records the six frozen forward tests and the procedure that updates them (it includes the sixth freeze, made after D01 to D05 were written), and study [4.8](#st:D07-vs-btc) draws the cumulative return of the frozen strategies against Bitcoin. Nothing else in this chapter is frozen and no rule was changed.
+All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)), then tests a volume-weighted portfolio on the same universe (study [4.3](#st:D03-volume-weighted)), charges the funding rate on the trades of D01 (study [4.4](#st:D04-funding)), then applies the same rule to a period that was never used, Binance spot in 2018 and 2019 (study [4.5](#st:D05-spot2018)), and repeats it on 2017 to 2019 data of three older exchanges, Bitfinex, Coinbase and Bitstamp (study [4.6](#st:D08-old-venues)). The two last records are different: study [4.9](#st:D06-forward) records the six frozen forward tests and the procedure that updates them (it includes the sixth freeze, made after D01 to D05 were written), and study [4.10](#st:D07-vs-btc) draws the cumulative return of the frozen strategies against Bitcoin. Nothing else in this chapter is frozen and no rule was changed.
 
 ## Point-in-time universe with delisted coins
 
@@ -2771,6 +2773,218 @@ Verdict “confirmed” (pre-registered), read as confirmed in 2017 and inconclu
 
 A source of 2017 to 2019 prices on a second venue for the same coins (to test a venue error); a list of the Bitfinex tickers of the time that does not come from memory; trading costs measured from order books of that period, if any exist; whether a rule with a minimum liquidity level in 2017 keeps any gain.
 
+## Power of the frozen forward tests
+
+**Verdict card.** Question: If the frozen breakout has a true mean edge of \(D\) points per trade, what is the probability that its forward test accepts it at the pre-registered sample size, and what is the smallest \(D\) detected with probability 0.8? Verdict: No information in the usual sense: this is a measurement, not a pass or fail test (pre-registered decisions P1 to P4). At \(n=200\) trades the probability of ACCEPT is 0.036 for a zero edge, 0.076 for one point and 0.144 for the historical \(+\)1.94 points. The smallest edge detected with probability 0.8 is above 5 points at \(n=100\) and \(n=200\), 4.4 points at \(n=400\) and 3.2 points at \(n=800\). P2 false, P3 true, P4 triggered but not applicable. The power is an upper bound. Decision: Nothing frozen, no rule changed. From now on every report of the `frozen_pit` verdict at \(n=200\) states that a non-accept does not exclude an edge of one point per trade (P3). No second-look file is written (P4).
+
+#### Question and why now.
+
+The forward tests of D06 have fixed sizes: 100 trades for the 8-coin breakout (`frozen_breakout.py`) and 200 trades for the point-in-time top 50 (`frozen_pit.py`). The 8-coin test makes about 5 trades a month and the top 50 about 31.4. Before waiting for these samples, we ask what they can detect. A verdict “inconclusive” or “reject” means little if the test would reject a real edge most of the time. The study was written down and committed before any computation; it changes nothing that is frozen.
+
+#### Data and protocol.
+
+Script `run_forward_power.py`; result file `forward_power.json`. It reads the 2 502 survivorship-free trades of D01 (`pit_universe_trades.csv`) and keeps only their dispersion and their clustering by week; their mean is removed, so the true edge is set by hand. Steps, all fixed in the header: (1) centre the returns and add an effect \(D\) to every trade; (2) draw whole calendar weeks of trades with replacement until \(n\) trades are reached, the last week being cut, which keeps the clustering of trades in the same week; (3) apply the bootstrap part of the frozen ACCEPT rule: the sample mean is above zero and the week-block bootstrap 5th percentile of the mean (500 draws) is above zero; REJECT means a mean of zero or less; (4) grid \(n\in\{100,200,400,800\}\) and \(D\in\{0,0.25,0.5,1,1.5,2,3\}\) points, 1 000 samples per cell, seed 20261225; (5) MDE80 is the smallest \(D\) of a finer grid (step 0.1 point, from 0 to 5) with probability of ACCEPT of at least 0.8. Adding \(D\) to every trade shifts the sample mean and every bootstrap mean by exactly \(D\), so one set of samples per \(n\) gives all values of \(D\) with common random numbers. The source has 327 weeks and a trade standard deviation of 26.9 points (heavy tails).
+
+#### Pre-registered decisions.
+
+Written in the header of `run_forward_power.py` (commit 3efd3d4, before any computation; the header is identical in the final file, which we verified); the analysis code was committed in d976c45 and the result in 064f8f8, before this record.
+
+<div id="tab:d09crit">
+
+| Id | Rule written before the run                                                                       | Measured                                                                      | Outcome                   |
+| :- | :------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------- | :------------------------ |
+| P1 | report: tables of ACCEPT and REJECT, MDE80, months needed                                         | Tables [70](#tab:d09power) and [72](#tab:d09mde)                              | done                      |
+| P2 | ACCEPT at \(D=0\), \(n=200\) above 0.10: the bootstrap rule is too lenient                        | 0.036                                                                         | false                     |
+| P3 | ACCEPT at \(D=1\), \(n=200\) below 0.8: every report must state the MDE                           | 0.076                                                                         | true                      |
+| P4 | MDE80 at \(n=200\) above one point: write a second-look file before the sample reaches 100 trades | MDE80 above 5; no \(n\) of the grid gives 0.8 at \(D=1\) (0.136 at \(n=800\)) | triggered, not applicable |
+
+Pre-registered decisions of D09 and their outcome.
+
+</div>
+
+#### Results.
+
+Table [70](#tab:d09power) gives the probabilities of ACCEPT and REJECT. With no edge the false ACCEPT rate is 0.025 to 0.027 in the four sizes, below the 5 % level: the bootstrap rule is not lenient (P2 false). The REJECT rate at \(D=0\) is about one half (0.55 at \(n=200\)), as expected for a mean centred on zero, so a reject says almost nothing either. At the historical edge of \(+\)1.94 points the probability of ACCEPT is 0.091 at \(n=100\) (the 8-coin test), 0.144 at \(n=200\), 0.224 at \(n=400\) and 0.431 at \(n=800\). For the earlier coin list (3.2 points) it is 0.310 at \(n=200\) and 0.804 at \(n=800\); for the other exchanges of D08 (\(+\)1.66 points) 0.117 at \(n=200\).
+
+<div id="tab:d09power">
+
+| \(D\)                                                                     | Accept 100 | Accept 200 | Accept 400 | Accept 800 | Reject 100 | Reject 200 | Reject 400 | Reject 800 |
+| :------------------------------------------------------------------------ | ---------: | ---------: | ---------: | ---------: | ---------: | ---------: | ---------: | ---------: |
+| <span id="tab:d09power" label="tab:d09power">\[tab:d09power\]</span> 0.00 |      0.025 |      0.036 |      0.027 |      0.032 |      0.541 |      0.551 |      0.532 |      0.508 |
+| 0.25                                                                      |      0.027 |      0.046 |      0.034 |      0.043 |      0.513 |      0.501 |      0.477 |      0.450 |
+| 0.50                                                                      |      0.034 |      0.052 |      0.049 |      0.063 |      0.489 |      0.452 |      0.430 |      0.376 |
+| 1.00                                                                      |      0.048 |      0.076 |      0.089 |      0.136 |      0.429 |      0.379 |      0.322 |      0.256 |
+| 1.50                                                                      |      0.070 |      0.112 |      0.147 |      0.276 |      0.371 |      0.306 |      0.218 |      0.140 |
+| 2.00                                                                      |      0.092 |      0.151 |      0.238 |      0.445 |      0.310 |      0.232 |      0.149 |      0.066 |
+| 3.00                                                                      |      0.169 |      0.278 |      0.476 |      0.749 |      0.210 |      0.120 |      0.052 |      0.004 |
+
+Probability of ACCEPT and of REJECT by true edge \(D\) (points per trade, rows) and by sample size \(n\) (columns), from 1 000 simulated samples per cell. The random-entry condition of the frozen rule is not simulated.
+
+</div>
+
+<div id="tab:d09ref">
+
+| Reference effect                                                               | \(D\) (points) | \(n=100\) | \(n=200\) | \(n=400\) | \(n=800\) |
+| :----------------------------------------------------------------------------- | -------------: | --------: | --------: | --------: | --------: |
+| <span id="tab:d09ref" label="tab:d09ref">\[tab:d09ref\]</span> NEW coins (D01) |      \(+\)0.06 |     0.026 |     0.037 |     0.028 |     0.034 |
+| Binance spot 2018-2019 (D05)                                                   |      \(+\)0.50 |     0.034 |     0.052 |     0.049 |     0.063 |
+| Other exchanges 2018-2019 (D08)                                                |      \(+\)1.66 |     0.078 |     0.117 |     0.175 |     0.323 |
+| All point-in-time coins (D01)                                                  |      \(+\)1.94 |     0.091 |     0.144 |     0.224 |     0.431 |
+| Earlier coin list, OLD (D02)                                                   |      \(+\)3.20 |     0.194 |     0.310 |     0.522 |     0.804 |
+
+Power at the reference effects of earlier result files (probability of ACCEPT by \(n\)). The effects are the rounded values written in the header.
+
+</div>
+
+Table [72](#tab:d09mde) gives the standard deviation of the sample mean and the smallest edge detected with probability 0.8. No edge up to 5 points is detected at \(n=100\) or \(n=200\); the MDE80 is 4.4 points at \(n=400\) and 3.2 points at \(n=800\), that is, about twice the historical mean of \(+\)1.94 points. At the measured rates the sample of 200 trades of the top 50 needs 6.4 months and the sample of \(800\) trades 25.4 months; the 8-coin test needs 20 months for its 100 trades and 40 months for 200 trades (3.3 years).
+
+<div id="tab:d09mde">
+
+| \(n\)                                                              | Sd of mean (simulated) | Sd of mean (history, post hoc) | MDE80 (simulated) | MDE80 (normal approx., post hoc) | Months, top 50 | Months, 8 coins |
+| :----------------------------------------------------------------- | ---------------------: | -----------------------------: | ----------------: | -------------------------------: | -------------: | --------------: |
+| <span id="tab:d09mde" label="tab:d09mde">\[tab:d09mde\]</span> 100 |                   3.77 |                           3.87 |           above 5 |                              9.4 |            3.2 |              20 |
+| 200                                                                |                   2.69 |                           2.73 |           above 5 |                              6.7 |            6.4 |              40 |
+| 400                                                                |                   1.87 |                           1.93 |               4.4 |                              4.7 |           12.7 |              80 |
+| 800                                                                |                   1.34 |                           1.37 |               3.2 |                              3.3 |           25.4 |             160 |
+
+Standard deviation of the sample mean (simulated, and scaled from the history), MDE80 (simulated, and normal approximation), and months needed at the measured rates (top 50 about 31.4 trades a month, 8 coins 5). The two columns marked post hoc were computed after the result.
+
+</div>
+
+![Probability of ACCEPT of the frozen bootstrap rule against the true mean edge \(D\), one line per sample size \(n\) (points are the grid of the header). The dashed line is the level 0.8. Dotted vertical lines: reference effects of earlier studies (NEW coins, Binance spot 2018 to 2019, other exchanges 2018 to 2019, all point-in-time coins, earlier coin list). The random-entry condition is not simulated, so the curves are upper bounds.](fig_d09)
+
+#### Post hoc: checks and extrapolation.
+
+Written after seeing the result and marked as such; none of it changes a decision. *Consistency with the history.* The week-block interval of the 2 502 trades in `pit_universe.json` (5th to 95th percentile) gives a standard error of the mean of 0.77 points (width divided by twice the normal quantile 1.645). Scaled by \(\sqrt{n}\) this is 2.73 at \(n=200\) against 2.69 simulated, and 1.37 at \(n=800\) against 1.34. The log gives 0.78 and 2.75 with rounded interval ends; our recomputation with the exact ends gives the values above. The two sources agree within a few percent. *Normal approximation.* If the mean is normal and the bootstrap 5th percentile is the mean minus 1.645 standard errors, ACCEPT with probability 0.8 needs \(D\) of 2.49 standard errors. This gives 3.3 points at \(n=800\) against 3.2 simulated, and 4.7 at \(n=400\) against 4.4; the approximation is a little larger and gives 6.7 at \(n=200\), which agrees with “above 5”. *Extension (P4).* The same scaling gives the size at which \(D=1\) is detected with probability 0.8: the standard error must fall to 0.40 points. This is about 8 900 trades, that is, about 284 months or 24 years at the rate of the top 50. This is an **estimate** by \(\sqrt{n}\) scaling of the standard error, not a simulation. Either way it is far beyond the grid, so P4 cannot be applied as written.
+
+#### Doubts and controls.
+
+*Is the power real?* It is an upper bound. The frozen ACCEPT rule also needs the random-entry control (\(p\) below 5 %), which needs prices and is not simulated; an edge detected by the bootstrap part can still fail that condition. *Is the distribution the right one?* The dispersion and the weekly clustering come from the point-in-time top 50 (2020-02 to 2026-11). The 8-coin test (100 trades) was not simulated on its own coins; its column uses the same distribution, so it is an approximation. Other markets may differ (the forward period is one market state). *Common random numbers.* The same samples serve every \(D\), which is exact because \(D\) shifts every mean by the same amount; the differences between columns of Table [70](#tab:d09power) are therefore smoother than independent simulations would give. *Does a non-accept mean no edge?* No. At \(n=200\) the test accepts the historical edge with probability 0.144. A non-accept is the expected outcome even if the edge of D01 is real. An ACCEPT, in contrast, would be strong evidence, since the false ACCEPT rate is 0.036. *Which verdict word fits this record?* We use “no information” in the verdict table because this is a measurement with no pass level, as in D07; the decisions P1 to P4 are the pre-registered part.
+
+#### What we got wrong.
+
+Nothing in the numbers. The decision P4 was written as if a larger \(n\) of the grid would reach the target, which was not checked before the result; it does not. The text of the log gives 0.78 for the standard error of the history, we get 0.77; this is a rounding difference.
+
+#### Decision.
+
+Pre-registered outcome: P2 false, P3 true, P4 triggered but not applicable. Nothing frozen, the five forward freezes and their rules are unchanged. Every report of the `frozen_pit` verdict at \(n=200\) must say that a non-accept does not exclude an edge of one point per trade, and give the MDE80 (above 5 points). No file `frozen_pit_extension.py` is written, because a second look that cannot reach its aim would only add a test. Files: `results/forward_power.json`; figure `fig_d09.pdf`.
+
+#### Open.
+
+Power including the random-entry condition (needs a simulation of bars, not only of trade returns); the 8-coin test simulated on its own coins; a forward measure that does not wait for 8 900 trades, such as the portfolio return or a pooled test with the history, each of which would need its own pre-registration.
+
+## Mirror short rule (breakdown) on the point-in-time perpetuals
+
+**Verdict card.** Question: Does the exact mirror of the frozen breakout rule (short after a volume-confirmed fall), run unchanged on the point-in-time Binance perpetuals with real funding, earn a net gain per trade that is not chance? Verdict: Not confirmed by the pre-registered rule (S1, S2 and S3 false): 2 262 trades on 295 coins, mean net return \(-\)0.84 % per trade after funding, 90 % interval \[\(-\)2.49, \(+\)0.69\]. Random short entries give \(-\)0.33 % and the rule is below them (\(p=0.915\)). NEW coins: \(-\)0.52 %. Funding is a cost for the short (\(-\)0.15 points per trade). Only 2022 and 2026 are positive. Portfolio Sharpe ratio: short \(-\)0.05, long 0.90, long plus short 0.41. Decision: Idea closed, nothing frozen, no forward test, no rule changed. The short side does not add to the long rule on these trades.
+
+#### Question and why now.
+
+The long rule gives no trade in falling markets: none from 2026-10-25 to 2026-12-14, while coins fell by 37 % to 46 %. A short mirror would trade in such markets. Earlier long and short tests of the project were worse than long only, but they used trend signals, not volume-spike breakdowns, so the question was open (`ideas/04_short_breakdown.md`); the prior was low. The study was written down and committed before any computation or download.
+
+#### Data and protocol.
+
+Scripts `run_short_breakdown.py` (stages `pairs` and `analyze`) and `fetch_funding_short.py` (download of funding). The rule is the mirror of the frozen rule with no new parameter: the signal at the open of bar \(t\) is the first crossing of the normalised 12-bar return \(z_b\) below \(-2.0\), with a volume above 1.5 times the mean of the 50 previous bars; the short is opened at the open of bar \(t\) and covered 24 bars later; one position per coin; fee 0.1 % per side. The universe is that of D01 (point-in-time top 50 by quote volume, delisted coins included, 2020-02 to 2026-11), imported unchanged. Funding uses the convention of D04 with the sign reversed: the short receives the rate times the notional at each settlement during the trade (a positive rate means that longs pay shorts), with constant notional. The existing funding files of D04 cover only the months of the long trades, so the script `fetch_funding_short.py` downloads the missing coin-months from the same source with the same politeness (3 connections, pause of 0.25 s, stop on HTTP 403, 418 or 429). Stage `pairs` wrote only the coin and bar positions of the trades, with no return computed, before the download. Result: 526 files asked, 517 received, 7 absent (HTTP 404) and 2 lost to network errors; no stop answer occurred. The counts come from the log, since no download log is kept; the 291 new files `fundshort-*.pkl` are counted here. The funding files of D04 were not changed. For 20 trades funding is missing and counts as zero. The files were treated as untrusted data and read only as numbers.
+
+#### Pre-registered criteria.
+
+Written in the header of `run_short_breakdown.py` before any computation (commit 3efd3d4; the header is identical in the final file, which we verified). The analysis code and the funding downloader were committed in 229990f, the result in ba41ead.
+
+<div id="tab:d10crit">
+
+| Id             | Rule written before the run                                                      | Measured                                                   | Result        |
+| :------------- | :------------------------------------------------------------------------------- | :--------------------------------------------------------- | :------------ |
+| S1 survives    | mean after funding \(>0\), week-block 5th percentile \(>0\), at least 500 trades | 2 262 trades, mean \(-\)0.84 %, 5th pct \(-\)2.49          | false         |
+| S2 timing      | random short entries, observed mean above the 95th percentile (\(p<5\,\%\))      | random mean \(-\)0.33 %, 95th pct \(+\)0.20 %, \(p=0.915\) | false         |
+| S3 independent | NEW coins only: mean \(>0\) and 5th percentile \(>0\)                            | \(-\)0.52 % (956 trades), 5th pct \(-\)2.59                | false         |
+| Verdict        | confirmed if S1, S2, S3; weakened if S1, S2                                      |                                                            | not confirmed |
+
+Pre-registered criteria of D10 and their result (net of the fee of 0.1 % per side and of funding).
+
+</div>
+
+Reported and not criteria: result before funding, funding per trade, by year, entries from 2022, coin groups, Bitcoin above or below its 50-day average, cost doubled to 0.2 % per side, weekly correlation with the long trades, portfolio Sharpe ratios. One run: no variant of \(k\), threshold, spike or holding period.
+
+#### Results.
+
+All criteria below come from `short_breakdown.json`; the trades were recomputed from `short_breakdown_trades.csv`. 2 262 trades on 295 coins, mean \(-\)0.84 % per trade after funding (win rate 47 %), interval \[\(-\)2.49, \(+\)0.69\] (own recomputation with 20 000 draws: \[\(-\)2.46, \(+\)0.76\]). Before funding the mean is \(-\)0.70 %, interval \[\(-\)2.36, \(+\)0.91\]. S1 is false because the mean is negative. Random short entries on the same coins and counts give \(-\)0.33 %; the rule is 0.51 points *below* chance, and 91.5 % of the random draws are at least as good as the observed mean (\(p=0.915\)), so S2 is false: after a volume-confirmed fall the price did not continue lower more often than after a random bar. NEW coins give \(-\)0.52 % (956 trades on 239 coins), interval \[\(-\)2.59, \(+\)1.53\], and OLD coins \(-\)1.08 % (1306 trades on 56 coins); S3 is false. Coins still listed give \(-\)0.84 % and delisted coins \(-\)0.86 % (230 trades): a delisting does not help the short here.
+
+Funding is a cost for the short: the mean is \(-\)0.15 points per trade, so the return falls from \(-\)0.70 % to \(-\)0.84 %. Most trades receive funding (58 %), but the mean is negative, and the yearly means in Table [76](#tab:d10year) are the most negative in 2022 and 2026 (\(-\)0.32 and \(-\)0.41), the two years in which the short earns. For the long rule on the same universe the effect of funding is \(+\)0.007 point per trade (D04), which is small.
+
+<div id="tab:d10cmp">
+
+|                                                                               |                Long rule |               Short rule |
+| :---------------------------------------------------------------------------- | -----------------------: | -----------------------: |
+| <span id="tab:d10cmp" label="tab:d10cmp">\[tab:d10cmp\]</span> Trades (coins) |              2 502 (312) |              2 262 (295) |
+| Mean before funding (%)                                                       |                \(+\)1.94 |                \(-\)0.70 |
+| Funding effect per trade (points)                                             |               \(+\)0.007 |               \(-\)0.145 |
+| Mean after funding (%)                                                        |                \(+\)1.95 |                \(-\)0.84 |
+| Interval, 5th to 95th percentile                                              | \[\(+\)0.69, \(+\)3.26\] | \[\(-\)2.49, \(+\)0.69\] |
+| Win rate                                                                      |                     48 % |                     47 % |
+| NEW coins, after funding (%)                                                  |                \(+\)0.17 |                \(-\)0.52 |
+| Random entries, \(p\)                                                         |             not computed |                    0.915 |
+| Portfolio Sharpe ratio                                                        |                     0.90 |                \(-\)0.05 |
+
+Long frozen rule and short mirror rule on the same point-in-time universe, after funding (D01 and D04 for the long rule). The long rule has no random-entry control on this universe in the result files.
+
+</div>
+
+<div id="tab:d10sub">
+
+| Subset                                                                                   | Trades | Coins |      Mean | Win rate |   5th pct |  95th pct |
+| :--------------------------------------------------------------------------------------- | -----: | ----: | --------: | -------: | --------: | --------: |
+| <span id="tab:d10sub" label="tab:d10sub">\[tab:d10sub\]</span> All trades, after funding |   2262 |   295 | \(-\)0.84 |     47 % | \(-\)2.49 | \(+\)0.69 |
+| All trades, before funding                                                               |   2262 |   295 | \(-\)0.70 |     47 % | \(-\)2.36 | \(+\)0.91 |
+| NEW coins (never used before)                                                            |    956 |   239 | \(-\)0.52 |     49 % | \(-\)2.59 | \(+\)1.53 |
+| OLD coins                                                                                |   1306 |    56 | \(-\)1.08 |     45 % | \(-\)2.56 | \(+\)0.37 |
+| Coins still listed                                                                       |   2032 |   241 | \(-\)0.84 |     47 % | \(-\)2.42 | \(+\)0.68 |
+| Delisted coins                                                                           |    230 |    54 | \(-\)0.86 |     47 % | \(-\)3.36 | \(+\)1.81 |
+| Entries from 2022-01                                                                     |   1793 |   282 | \(-\)0.10 |     49 % | \(-\)1.79 | \(+\)1.46 |
+| BTC above its 50-day average                                                             |    737 |   213 | \(-\)2.06 |     45 % | \(-\)3.90 | \(-\)0.13 |
+| BTC below its 50-day average                                                             |   1522 |   241 | \(-\)0.26 |     48 % | \(-\)2.49 | \(+\)1.83 |
+| Cost of 0.2 % per side, after funding                                                    |   2262 |   295 | \(-\)1.04 |     46 % | \(-\)2.58 | \(+\)0.59 |
+
+Short trades by group, by Bitcoin gate and at doubled cost (net return per trade after funding in %; last two columns: week-block 5th and 95th percentiles of the mean). All rows are reported, none is a criterion except the first (S1) and NEW coins (S3).
+
+</div>
+
+#### Reported, not criteria.
+
+*Years.* Table [76](#tab:d10year) gives the mean by year. Only 2022 (\(+\)4.27 %) and 2026 (\(+\)2.33 %) are positive; the five other years give \(-\)2.05 %, \(-\)4.44 %, \(-\)2.28 %, \(-\)2.43 % and \(-\)2.33 %. In 2022 and 2026 the long rule loses (\(-\)1.48 % and \(-\)0.75 %); in the other years it gains. The short does earn when the long loses, but not enough to help over all years, and entries from 2022 give \(-\)0.10 %, interval \[\(-\)1.79, \(+\)1.46\]. *Bitcoin gate.* With Bitcoin below its 50-day average the short gives \(-\)0.26 % (1522 trades) and above it \(-\)2.06 % (737); the difference below minus above is \(+\)1.79, interval \[\(-\)1.12, \(+\)4.63\], \(p=0.16\): not separated from zero. *Cost.* At 0.2 % per side the mean is \(-\)1.04 % (5th percentile \(-\)2.58). *Correlation.* The weekly sums of the short and of the long trades have a correlation of \(-\)0.08. *Portfolio.* The equal-weight portfolio of the short trades has a Sharpe ratio of \(-\)0.05 and a maximum drawdown of \(-\)58 %; the long portfolio has 0.90 and the long plus short portfolio 0.41. The short side halves the Sharpe ratio of the long rule instead of diversifying it, although the correlation is near zero. The sum of the short trade returns is \(-\)1905 points after funding (\(-\)1575 before).
+
+<div id="tab:d10year">
+
+| Year                                                                   | Short trades | Short before funding (%) | Funding (points) | Short after funding (%) | Long trades | Long after funding (%) | BTC below average |
+| :--------------------------------------------------------------------- | -----------: | -----------------------: | ---------------: | ----------------------: | ----------: | ---------------------: | ----------------: |
+| <span id="tab:d10year" label="tab:d10year">\[tab:d10year\]</span> 2020 |          148 |                \(-\)2.06 |       \(+\)0.008 |               \(-\)2.05 |         277 |              \(+\)2.40 |              38 % |
+| 2021                                                                   |          321 |                \(-\)4.44 |       \(+\)0.003 |               \(-\)4.44 |         405 |              \(+\)5.20 |              70 % |
+| 2022                                                                   |          390 |                \(+\)4.58 |       \(-\)0.316 |               \(+\)4.27 |         296 |              \(-\)1.48 |              90 % |
+| 2023                                                                   |          272 |                \(-\)2.19 |       \(-\)0.085 |               \(-\)2.28 |         521 |              \(+\)2.06 |              75 % |
+| 2024                                                                   |          372 |                \(-\)2.47 |       \(+\)0.041 |               \(-\)2.43 |         389 |              \(+\)1.75 |              37 % |
+| 2025                                                                   |          447 |                \(-\)2.17 |       \(-\)0.162 |               \(-\)2.33 |         302 |              \(+\)3.40 |              72 % |
+| 2026                                                                   |          312 |                \(+\)2.73 |       \(-\)0.409 |               \(+\)2.33 |         312 |              \(-\)0.75 |              74 % |
+
+By year of entry: the short rule (trades, mean before funding, mean funding per trade, mean after funding, all in % or points as stated), the long rule after funding (D04, trades and mean), and the share of short trades entered with Bitcoin below its 50-day average (post hoc, from the trade file).
+
+</div>
+
+![Top: mean net return per trade by year of entry after funding, for the short mirror rule and for the long frozen rule on the same universe. Bottom: cumulative sum of the net returns of the short trades, in points, by entry date, after and before funding. No dual axis; the two panels have different quantities.](fig_d10)
+
+#### Doubts and controls.
+
+*Is the result only the long result with the sign changed?* No. The long rule gains \(+\)1.94 % per trade before funding and the mirror short loses \(-\)0.70 %; the two are not mirror images. The log reads this as the short squeezes and fast recoveries of crypto after a fall; we did not test that reading, the numbers above only show that the short is below random entries. *Does it earn in bear markets?* Only in two years out of seven. In Table [76](#tab:d10year) the share of short entries with Bitcoin below its 50-day average is 90 % in 2022 and 74 % in 2026, but also 75 % in 2023 and 72 % in 2025, years in which the short loses; so this gate does not explain why 2022 and 2026 are positive. We do not have a rule that separates them, and the gate difference is not significant. The positive years are market direction, not a timing property of the rule (a reading, not measured). *Funding or fee?* Neither explains the result: before funding the mean is already \(-\)0.70 %, with interval containing zero \[\(-\)2.36, \(+\)0.91\]. The loss comes from the entries. *Is the sample enough?* Yes for the criterion (2 262 trades against 500 required); the interval still contains zero, so the result is “no gain found” and not “a loss proved”. *Missing and absent data.* 20 of the 2 262 trades have no funding and count zero; 7 files were absent on the archive (HTTP 404) and 2 were lost to network errors. *Not modelled.* Borrowing cost and margin of a real short, forced liquidation during a squeeze, liquidity of small coins when the price falls fast, and the size limit of the order book. All of them would lower the result of the short, not raise it. *One mirror only.* A single run with the mirror of the frozen parameters; this says nothing about another breakdown rule. We did not try others, since each trial would be a new test.
+
+#### What we got wrong.
+
+Nothing in the numbers. The prior of the idea file was negative (earlier long and short tests worse than long only) and the result agrees with it; the study was kept because those tests were not the same signal. No post hoc computation changes the verdict; the year shares of Bitcoin below its average in Table [76](#tab:d10year) are the only post hoc item.
+
+#### Decision.
+
+Verdict “not confirmed” (pre-registered). Idea closed; no forward test, nothing frozen, the five forward freezes unchanged, no rule or threshold changed. Files: `results/short_breakdown.json`, `results/short_breakdown_trades.csv`, `results/pit_universe_trades.csv` (long trades); figure `fig_d10.pdf`.
+
+#### Open.
+
+Whether a short rule with a different signal (not a mirror of the breakout) has any gain would be a new hypothesis and a new pre-registration; this record gives no reason to start one. A cost model of a real short account (borrow, margin, squeeze liquidation) is not needed since the gross result is already negative.
+
 ## Forward tests and the forward procedure
 
 **Verdict card.** Question: What do the six frozen forward tests show after the first 60 days, and is the procedure that downloads the data and scores them correct? Verdict: Frozen, no information yet (the pre-registered verdict of each rule is “inconclusive, keep collecting”). Forward trades on 2026-12-24: breakout on 8 coins 1 of 100, gate 0 kept of 100, the three sizing rules 0 of 200 each, top 50 0 of 200. A review of the procedure found four errors; all were fixed before any forward trade on the new universes and no baseline changed. Decision: Nothing accepted, nothing rejected, no threshold changed. The tests continue with one command, run every week by a timer. The time needed is long and is the main limit of this approach.
@@ -2781,7 +2995,7 @@ Chapters A to D do not prove an edge on past data, so the only test that cannot 
 
 #### Data and protocol.
 
-Table [69](#tab:d06rules) lists the six frozen rules (files `frozen_.json`, each written once by `frozen_.py –freeze` with the code hashes, the baselines and the verdict rule). The first two use the 8 spot coins of Part I; the three sizing rules use 50 perpetuals (study C02, C05, C10); the sixth is the frozen breakout on the point-in-time top 50 of study [4.1](#st:D01-pit-universe), with live perpetual data. In each case the rule is long only with fee 0.1 % per side and funding is not charged. A forward trade counts if its entry bar is at or after the freeze bar. The rules of acceptance and rejection are in Table [70](#tab:d06accept); for the sizing rules the gain is \(\sum (w-\bar w)\,r/n\), positive when the large weights fall on the better trades. The baselines of Table [71](#tab:d06base) were measured before each freeze and are the values the forward score is compared with.
+Table [77](#tab:d06rules) lists the six frozen rules (files `frozen_.json`, each written once by `frozen_.py –freeze` with the code hashes, the baselines and the verdict rule). The first two use the 8 spot coins of Part I; the three sizing rules use 50 perpetuals (study C02, C05, C10); the sixth is the frozen breakout on the point-in-time top 50 of study [4.1](#st:D01-pit-universe), with live perpetual data. In each case the rule is long only with fee 0.1 % per side and funding is not charged. A forward trade counts if its entry bar is at or after the freeze bar. The rules of acceptance and rejection are in Table [78](#tab:d06accept); for the sizing rules the gain is \(\sum (w-\bar w)\,r/n\), positive when the large weights fall on the better trades. The baselines of Table [79](#tab:d06base) were measured before each freeze and are the values the forward score is compared with.
 
 <div id="tab:d06rules">
 
@@ -2861,7 +3075,7 @@ Time needed at the historical rate of trades (rate = trades of the baseline divi
 
 #### Doubts and controls.
 
-*Time.* Table [72](#tab:d06time): the 8-coin breakout needs about 18 months for 100 trades (an earlier estimate of four months in the log was wrong), the gate about 23 months for 100 kept trades (52 kept trades a year), the three sizing rules 7.9 to 8.5 months and the top 50 about 6.5 months. These are rates of the past; in a falling market the rates are lower. After 60 days the 8-coin rule has 1 trade where the historical rate gives 10.8: trades come in groups in rising markets, so the count of a short period says little, but the first verdict is far away. *Overlap of the universes.* The 50 perpetuals of the sizing rules and the top 50 share 14 of 50 coins on the freeze month, so the three sizing tests and the top-50 test are not independent samples; the 8 spot coins share 7 of 8 with the top 50 (missing: DOT) and none with the 50 perpetuals. A trade on the same coin and bar can be counted in two tests, and the result of one does not confirm the other. *Funding.* No forward score charges funding. Study [4.4](#st:D04-funding) found a mean of \(-\)0.007 point and a median of \(+\)0.119 point per trade on the point-in-time universe, which is small; it does not cover the sizing perpetuals, and a trade on a crashing coin can pay much more. *Power.* The forward test of the top 50 needs the 5th percentile above zero with 200 trades. With the spread of the trade returns since 2022 (standard deviation 28.0 %, dominated by a few extreme trades) and a normal approximation with independent trades, the mean would have to exceed about 3.26 %. The week-block bootstrap is wider than this approximation when trades come in groups, so the true requirement is probably higher; this is an approximation, not the result of the script. *Delisting.* Trades on coins that end are scored at the last close, which is not always a price at which one could sell; a flat bar series for a SETTLING coin assumes the exit at the last traded price.
+*Time.* Table [80](#tab:d06time): the 8-coin breakout needs about 18 months for 100 trades (an earlier estimate of four months in the log was wrong), the gate about 23 months for 100 kept trades (52 kept trades a year), the three sizing rules 7.9 to 8.5 months and the top 50 about 6.5 months. These are rates of the past; in a falling market the rates are lower. After 60 days the 8-coin rule has 1 trade where the historical rate gives 10.8: trades come in groups in rising markets, so the count of a short period says little, but the first verdict is far away. *Overlap of the universes.* The 50 perpetuals of the sizing rules and the top 50 share 14 of 50 coins on the freeze month, so the three sizing tests and the top-50 test are not independent samples; the 8 spot coins share 7 of 8 with the top 50 (missing: DOT) and none with the 50 perpetuals. A trade on the same coin and bar can be counted in two tests, and the result of one does not confirm the other. *Funding.* No forward score charges funding. Study [4.4](#st:D04-funding) found a mean of \(-\)0.007 point and a median of \(+\)0.119 point per trade on the point-in-time universe, which is small; it does not cover the sizing perpetuals, and a trade on a crashing coin can pay much more. *Power.* The forward test of the top 50 needs the 5th percentile above zero with 200 trades. With the spread of the trade returns since 2022 (standard deviation 28.0 %, dominated by a few extreme trades) and a normal approximation with independent trades, the mean would have to exceed about 3.26 %. The week-block bootstrap is wider than this approximation when trades come in groups, so the true requirement is probably higher; this is an approximation, not the result of the script. *Delisting.* Trades on coins that end are scored at the last close, which is not always a price at which one could sell; a flat bar series for a SETTLING coin assumes the exit at the last traded price.
 
 #### What we got wrong.
 
@@ -2881,7 +3095,7 @@ What to do if a verdict stays inconclusive after 18 months or more: the rules fi
 
 #### Question and why now.
 
-The owner asked to see the frozen strategies as a cumulative return against Bitcoin, with the forward period on the same graph, because the market has fallen since the first freeze and the trade counts (study [4.7](#st:D06-forward)) say little about that.
+The owner asked to see the frozen strategies as a cumulative return against Bitcoin, with the forward period on the same graph, because the market has fallen since the first freeze and the trade counts (study [4.9](#st:D06-forward)) say little about that.
 
 #### Data and protocol.
 
@@ -2889,7 +3103,7 @@ Script `curves_vs_btc.py`, run after `update_forward.py`; nothing is refitted an
 
 #### Results.
 
-Table [73](#tab:d07all) gives the two long windows and Figure [8](#fig:d07) the curves. *8 coins since 2019:* Bitcoin 37.9 % a year, drawdown \(-\)77 %, Sharpe 0.84; breakout 30.5 %, \(-\)21 %, 1.79; gated breakout 24.7 %, \(-\)12 %, 1.71. The breakout has a lower CAGR and a much smaller drawdown. *Top 50 since 2020-02:* equal weight 12.6 %, \(-\)22 %, 1.05; gated 17.2 %, \(-\)13 %, 1.56; Bitcoin on the same window \(+\)26.9 %, \(-\)77 %, 0.70. *Since 2022:* Bitcoin 0.9 % a year, 8-coin breakout 16.5 %, top 50 4.1 %, top 50 gated 10.0 % (8-coin gated: 17.3 %). The gate lowers the drawdown in both pairs (\(-\)21 % to \(-\)12 % for the 8 coins, \(-\)22 % to \(-\)13 % for the top 50). It raises the Sharpe ratio for the top 50 (1.05 to 1.56) and since 2022 for the 8 coins (1.21 to 1.42), but not on all data for the 8 coins (1.79 to 1.71); the gate of the 8 coins was frozen on 2026-12-14 16:00.
+Table [81](#tab:d07all) gives the two long windows and Figure [10](#fig:d07) the curves. *8 coins since 2019:* Bitcoin 37.9 % a year, drawdown \(-\)77 %, Sharpe 0.84; breakout 30.5 %, \(-\)21 %, 1.79; gated breakout 24.7 %, \(-\)12 %, 1.71. The breakout has a lower CAGR and a much smaller drawdown. *Top 50 since 2020-02:* equal weight 12.6 %, \(-\)22 %, 1.05; gated 17.2 %, \(-\)13 %, 1.56; Bitcoin on the same window \(+\)26.9 %, \(-\)77 %, 0.70. *Since 2022:* Bitcoin 0.9 % a year, 8-coin breakout 16.5 %, top 50 4.1 %, top 50 gated 10.0 % (8-coin gated: 17.3 %). The gate lowers the drawdown in both pairs (\(-\)21 % to \(-\)12 % for the 8 coins, \(-\)22 % to \(-\)13 % for the top 50). It raises the Sharpe ratio for the top 50 (1.05 to 1.56) and since 2022 for the 8 coins (1.21 to 1.42), but not on all data for the 8 coins (1.79 to 1.71); the gate of the 8 coins was frozen on 2026-12-14 16:00.
 
 <div id="tab:d07all">
 
@@ -2913,7 +3127,7 @@ Cumulative statistics of the five series (daily net returns, fees included, fund
 
 ![Growth of 1 (log scale, top) and fall from the peak (bottom) for Bitcoin buy-and-hold (grey, dashed) and the four breakout series; the 8-coin series start in January 2019 and the top-50 series in February 2020, each at 1. Daily net returns, fees included, funding not charged. The shaded band is the forward period (from 2026-10-26).](fig_d07)
 
-Forward period (Table [74](#tab:d07fwd)): Bitcoin \(-\)39.7 % with a maximum drawdown of \(-\)47 %. The 8-coin breakout \(-\)0.3 %: it had a position on 5 of the 60 days. Its gated version and the gated top-50 version are at zero because the gate stayed closed: their Sharpe ratio is not defined. The top-50 breakout is at \(-\)6.0 %, with a position on 51 days.
+Forward period (Table [82](#tab:d07fwd)): Bitcoin \(-\)39.7 % with a maximum drawdown of \(-\)47 %. The 8-coin breakout \(-\)0.3 %: it had a position on 5 of the 60 days. Its gated version and the gated top-50 version are at zero because the gate stayed closed: their Sharpe ratio is not defined. The top-50 breakout is at \(-\)6.0 %, with a position on 51 days.
 
 <div id="tab:d07fwd">
 
@@ -2931,7 +3145,7 @@ Forward period, from 2026-10-26: days in the window, days with a position, total
 
 #### Doubts and controls.
 
-*Is the small forward loss a result?* No. The breakout lost little because it was mostly out of the market, which is what a rule with a trend gate is built to do, and the trade count shows it (study [4.7](#st:D06-forward)). The same logic held in the spot study of 2018 (D05). It does not show that the rule has an edge; a flat curve in a falling market is also the curve of cash. *Which part is really forward?* Only the 8-coin breakout was frozen at the start of the window. The 8-coin gate was frozen on 2026-12-14 16:00 and the top-50 rule on 2026-12-24 16:00, so the top-50 loss of \(-\)6.0 % comes from trades made before its own freeze and is not a forward score of that rule; the forward score of the top 50 is still 0 trades. *Survivorship.* The 8-coin series uses coins that were chosen in 2026 and are still listed, so it may look better than a series chosen in 2019; the top-50 series does not have this bias (D01), and it is the one with the lower return, 12.6 % against 30.5 % for the 8 coins; the difference of the windows (2020-02 against 2019-01) also contributes. *Funding and cost.* Funding is not charged in any series; for the top 50, D04 found a small mean cost and a median of \(+\)0.119 point per trade. Market impact is not modelled. *Basis of the Sharpe ratios.* Here the Sharpe ratio is computed on daily returns with \(\sqrt{365}\); other records use 4-hour returns (D01: 0.90 for the top-50 equal weight, against 1.05 here), so the ratios of different records must not be mixed. The CAGR here uses a year of 365 days on all calendar days of the window. The short report reads the same file (), so its numbers are identical to these. *Time in the market.* The 8-coin breakout has a position on 41 % of the 2 915 days and the top 50 on 83 %; a smaller drawdown than Bitcoin is partly the result of this smaller exposure (A10 and the short report compare Bitcoin scaled to the same risk).
+*Is the small forward loss a result?* No. The breakout lost little because it was mostly out of the market, which is what a rule with a trend gate is built to do, and the trade count shows it (study [4.9](#st:D06-forward)). The same logic held in the spot study of 2018 (D05). It does not show that the rule has an edge; a flat curve in a falling market is also the curve of cash. *Which part is really forward?* Only the 8-coin breakout was frozen at the start of the window. The 8-coin gate was frozen on 2026-12-14 16:00 and the top-50 rule on 2026-12-24 16:00, so the top-50 loss of \(-\)6.0 % comes from trades made before its own freeze and is not a forward score of that rule; the forward score of the top 50 is still 0 trades. *Survivorship.* The 8-coin series uses coins that were chosen in 2026 and are still listed, so it may look better than a series chosen in 2019; the top-50 series does not have this bias (D01), and it is the one with the lower return, 12.6 % against 30.5 % for the 8 coins; the difference of the windows (2020-02 against 2019-01) also contributes. *Funding and cost.* Funding is not charged in any series; for the top 50, D04 found a small mean cost and a median of \(+\)0.119 point per trade. Market impact is not modelled. *Basis of the Sharpe ratios.* Here the Sharpe ratio is computed on daily returns with \(\sqrt{365}\); other records use 4-hour returns (D01: 0.90 for the top-50 equal weight, against 1.05 here), so the ratios of different records must not be mixed. The CAGR here uses a year of 365 days on all calendar days of the window. The short report reads the same file (), so its numbers are identical to these. *Time in the market.* The 8-coin breakout has a position on 41 % of the 2 915 days and the top 50 on 83 %; a smaller drawdown than Bitcoin is partly the result of this smaller exposure (A10 and the short report compare Bitcoin scaled to the same risk).
 
 #### What we got wrong.
 

@@ -308,6 +308,146 @@ Verdict ``confirmed'' (pre-registered), read as confirmed in 2017 and inconclusi
 A source of 2017 to 2019 prices on a second venue for the same coins (to test a venue error); a list of the Bitfinex tickers of the time that does not come from memory; trading costs measured from order books of that period, if any exist; whether a rule with a minimum liquidity level in 2017 keeps any gain.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Power of the frozen forward tests}\label{st:D09-forward-power}
+\verdictcard{If the frozen breakout has a true mean edge of $D$ points per trade, what is the probability that its forward test accepts it at the pre-registered sample size, and what is the smallest $D$ detected with probability \diAcceptLevel{}?}
+{No information in the usual sense: this is a measurement, not a pass or fail test (pre-registered decisions P1 to P4). At $n=\diNeedPit$ trades the probability of ACCEPT is \diAccZeroB{} for a zero edge, \diAccOneB{} for one point and \diRefAllB{} for the historical \diEffAll{} points. The smallest edge detected with probability \diAcceptLevel{} is above \diGridMax{} points at $n=\diNeedBo$ and $n=\diNeedPit$, \diMdeC{} points at $n=400$ and \diMdeE{} points at $n=800$. P2 false, P3 true, P4 triggered but not applicable. The power is an upper bound.}
+{Nothing frozen, no rule changed. From now on every report of the \texttt{frozen\_pit} verdict at $n=\diNeedPit$ states that a non-accept does not exclude an edge of one point per trade (P3). No second-look file is written (P4).}
+
+\paragraph{Question and why now.}
+The forward tests of D06 have fixed sizes: \diNeedBo{} trades for the 8-coin breakout (\texttt{frozen\_breakout.py}) and \diNeedPit{} trades for the point-in-time top 50 (\texttt{frozen\_pit.py}). The 8-coin test makes about \diRateEight{} trades a month and the top 50 about \diRate{}. Before waiting for these samples, we ask what they can detect. A verdict ``inconclusive'' or ``reject'' means little if the test would reject a real edge most of the time. The study was written down and committed before any computation; it changes nothing that is frozen.
+
+\paragraph{Data and protocol.}
+Script \texttt{run\_forward\_power.py}; result file \texttt{forward\_power.json}. It reads the \diSrcN{} survivorship-free trades of D01 (\texttt{pit\_universe\_trades.csv}) and keeps only their dispersion and their clustering by week; their mean is removed, so the true edge is set by hand. Steps, all fixed in the header:
+(1) centre the returns and add an effect $D$ to every trade;
+(2) draw whole calendar weeks of trades with replacement until $n$ trades are reached, the last week being cut, which keeps the clustering of trades in the same week;
+(3) apply the bootstrap part of the frozen ACCEPT rule: the sample mean is above zero and the week-block bootstrap 5th percentile of the mean (\diBootDraws{} draws) is above zero; REJECT means a mean of zero or less;
+(4) grid $n\in\{100,200,400,800\}$ and $D\in\{0,0.25,0.5,1,1.5,2,3\}$ points, \diSamples{} samples per cell, seed \diSeed{};
+(5) MDE80 is the smallest $D$ of a finer grid (step \diFineStep{} point, from 0 to \diGridMax{}) with probability of ACCEPT of at least \diAcceptLevel{}.
+Adding $D$ to every trade shifts the sample mean and every bootstrap mean by exactly $D$, so one set of samples per $n$ gives all values of $D$ with common random numbers. The source has \diWeeks{} weeks and a trade standard deviation of \diSd{} points (heavy tails).
+
+\paragraph{Pre-registered decisions.}
+Written in the header of \texttt{run\_forward\_power.py} (commit 3efd3d4, before any computation; the header is identical in the final file, which we verified); the analysis code was committed in d976c45 and the result in 064f8f8, before this record.
+
+\begin{table}[H]\centering\small\caption{Pre-registered decisions of D09 and their outcome.}\label{tab:d09crit}
+{\begin{tabular}{@{}p{1.2cm}p{5.3cm}p{4.6cm}p{1.6cm}@{}}\toprule
+Id & Rule written before the run & Measured & Outcome \\\midrule
+P1 & report: tables of ACCEPT and REJECT, MDE80, months needed & Tables~\ref{tab:d09power} and~\ref{tab:d09mde} & done \\
+P2 & ACCEPT at $D=0$, $n=\diNeedPit$ above \diLenient{}: the bootstrap rule is too lenient & \diAccZeroB{} & false \\
+P3 & ACCEPT at $D=1$, $n=\diNeedPit$ below \diAcceptLevel{}: every report must state the MDE & \diAccOneB{} & true \\
+P4 & MDE80 at $n=\diNeedPit$ above one point: write a second-look file before the sample reaches \diNeedBo{} trades & MDE80 above \diGridMax{}; no $n$ of the grid gives \diAcceptLevel{} at $D=1$ (\diAccOneE{} at $n=800$) & triggered, not applicable \\\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Results.}
+Table~\ref{tab:d09power} gives the probabilities of ACCEPT and REJECT. With no edge the false ACCEPT rate is \diAccZeroA{} to \diAccZeroC{} in the four sizes, below the \diAlphaPct{} level: the bootstrap rule is not lenient (P2 false). The REJECT rate at $D=0$ is about one half (\diRejZeroB{} at $n=\diNeedPit$), as expected for a mean centred on zero, so a reject says almost nothing either. At the historical edge of \diEffAll{} points the probability of ACCEPT is \diRefAllA{} at $n=\diNeedBo{}$ (the 8-coin test), \diRefAllB{} at $n=\diNeedPit$, \diRefAllC{} at $n=400$ and \diRefAllE{} at $n=800$. For the earlier coin list (\diEffOld{} points) it is \diRefOldB{} at $n=\diNeedPit$ and \diRefOldE{} at $n=800$; for the other exchanges of D08 (\diEffOther{} points) \diRefOthB{} at $n=\diNeedPit$.
+
+\dtabw{Probability of ACCEPT and of REJECT by true edge $D$ (points per trade, rows) and by sample size $n$ (columns), from \diSamples{} simulated samples per cell. The random-entry condition of the frozen rule is not simulated.}{lrrrrrrrr}{$D$ & Accept 100 & Accept 200 & Accept 400 & Accept 800 & Reject 100 & Reject 200 & Reject 400 & Reject 800}\label{tab:d09power}
+\rows{tables_detail/D_pw_power.tex}
+\dtabwend
+
+\dtabw{Power at the reference effects of earlier result files (probability of ACCEPT by $n$). The effects are the rounded values written in the header.}{lrrrrr}{Reference effect & $D$ (points) & $n=100$ & $n=200$ & $n=400$ & $n=800$}\label{tab:d09ref}
+\rows{tables_detail/D_pw_ref.tex}
+\dtabwend
+
+Table~\ref{tab:d09mde} gives the standard deviation of the sample mean and the smallest edge detected with probability \diAcceptLevel{}. No edge up to \diGridMax{} points is detected at $n=\diNeedBo$ or $n=\diNeedPit$; the MDE80 is \diMdeC{} points at $n=400$ and \diMdeE{} points at $n=800$, that is, about twice the historical mean of \diEffAll{} points. At the measured rates the sample of \diNeedPit{} trades of the top 50 needs \diMonthsB{} months and the sample of $800$ trades \diMonthsE{} months; the 8-coin test needs \diMonthsEightA{} months for its \diNeedBo{} trades and \diMonthsEightB{} months for \diNeedPit{} trades (\diYearsEightB{} years).
+
+\dtabw{Standard deviation of the sample mean (simulated, and scaled from the history), MDE80 (simulated, and normal approximation), and months needed at the measured rates (top 50 about \diRate{} trades a month, 8 coins \diRateEight{}). The two columns marked post hoc were computed after the result.}{lrrrrrr}{$n$ & Sd of mean (simulated) & Sd of mean (history, post hoc) & MDE80 (simulated) & MDE80 (normal approx., post hoc) & Months, top 50 & Months, 8 coins}\label{tab:d09mde}
+\rows{tables_detail/D_pw_mde.tex}
+\dtabwend
+
+\begin{figure}[H]\centering\includegraphics[width=.9\linewidth]{fig_d09}
+\caption{Probability of ACCEPT of the frozen bootstrap rule against the true mean edge $D$, one line per sample size $n$ (points are the grid of the header). The dashed line is the level \diAcceptLevel{}. Dotted vertical lines: reference effects of earlier studies (NEW coins, Binance spot 2018 to 2019, other exchanges 2018 to 2019, all point-in-time coins, earlier coin list). The random-entry condition is not simulated, so the curves are upper bounds.}\label{fig:d09}
+\end{figure}
+
+\paragraph{Post hoc: checks and extrapolation.}
+Written after seeing the result and marked as such; none of it changes a decision. \emph{Consistency with the history.} The week-block interval of the 2\,502 trades in \texttt{pit\_universe.json} (5th to 95th percentile) gives a standard error of the mean of \diSeHist{} points (width divided by twice the normal quantile 1.645). Scaled by $\sqrt{n}$ this is \diSeHistB{} at $n=\diNeedPit$ against \diSeB{} simulated, and \diSeHistE{} at $n=800$ against \diSeE{}. The log gives 0.78 and 2.75 with rounded interval ends; our recomputation with the exact ends gives the values above. The two sources agree within a few percent. \emph{Normal approximation.} If the mean is normal and the bootstrap 5th percentile is the mean minus 1.645 standard errors, ACCEPT with probability \diAcceptLevel{} needs $D$ of \diZEight{} standard errors. This gives \diMdeNormE{} points at $n=800$ against \diMdeE{} simulated, and \diMdeNormC{} at $n=400$ against \diMdeC{}; the approximation is a little larger and gives \diMdeNormB{} at $n=\diNeedPit$, which agrees with ``above \diGridMax{}''. \emph{Extension (P4).} The same scaling gives the size at which $D=1$ is detected with probability \diAcceptLevel{}: the standard error must fall to \diExtSe{} points. This is about \diExtN{} trades, that is, about \diExtMonths{} months or \diExtYears{} years at the rate of the top 50. This is an \textbf{estimate} by $\sqrt{n}$ scaling of the standard error, not a simulation. Either way it is far beyond the grid, so P4 cannot be applied as written.
+
+\paragraph{Doubts and controls.}
+\emph{Is the power real?} It is an upper bound. The frozen ACCEPT rule also needs the random-entry control ($p$ below \diAlphaPct{}), which needs prices and is not simulated; an edge detected by the bootstrap part can still fail that condition.
+\emph{Is the distribution the right one?} The dispersion and the weekly clustering come from the point-in-time top 50 (2020-02 to 2026-11). The 8-coin test (\diNeedBo{} trades) was not simulated on its own coins; its column uses the same distribution, so it is an approximation. Other markets may differ (the forward period is one market state).
+\emph{Common random numbers.} The same samples serve every $D$, which is exact because $D$ shifts every mean by the same amount; the differences between columns of Table~\ref{tab:d09power} are therefore smoother than independent simulations would give.
+\emph{Does a non-accept mean no edge?} No. At $n=\diNeedPit$ the test accepts the historical edge with probability \diRefAllB{}. A non-accept is the expected outcome even if the edge of D01 is real. An ACCEPT, in contrast, would be strong evidence, since the false ACCEPT rate is \diAccZeroB{}.
+\emph{Which verdict word fits this record?} We use ``no information'' in the verdict table because this is a measurement with no pass level, as in D07; the decisions P1 to P4 are the pre-registered part.
+
+\paragraph{What we got wrong.}
+Nothing in the numbers. The decision P4 was written as if a larger $n$ of the grid would reach the target, which was not checked before the result; it does not. The text of the log gives 0.78 for the standard error of the history, we get \diSeHist{}; this is a rounding difference.
+
+\paragraph{Decision.}
+Pre-registered outcome: P2 false, P3 true, P4 triggered but not applicable. Nothing frozen, the five forward freezes and their rules are unchanged. Every report of the \texttt{frozen\_pit} verdict at $n=\diNeedPit$ must say that a non-accept does not exclude an edge of one point per trade, and give the MDE80 (above \diGridMax{} points). No file \texttt{frozen\_pit\_extension.py} is written, because a second look that cannot reach its aim would only add a test. Files: \texttt{results/forward\_power.json}; figure \texttt{fig\_d09.pdf}.
+
+\paragraph{Open.}
+Power including the random-entry condition (needs a simulation of bars, not only of trade returns); the 8-coin test simulated on its own coins; a forward measure that does not wait for \diExtN{} trades, such as the portfolio return or a pooled test with the history, each of which would need its own pre-registration.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Mirror short rule (breakdown) on the point-in-time perpetuals}\label{st:D10-short-breakdown}
+\verdictcard{Does the exact mirror of the frozen breakout rule (short after a volume-confirmed fall), run unchanged on the point-in-time Binance perpetuals with real funding, earn a net gain per trade that is not chance?}
+{Not confirmed by the pre-registered rule (S1, S2 and S3 false): \djN{} trades on \djCoins{} coins, mean net return \djMean{} per trade after funding, \ddCI{} interval [\djLo{}, \djHi{}]. Random short entries give \djRndMean{} and the rule is below them ($p\djRndP$). NEW coins: \djNewMean{}. Funding is a cost for the short (\djFund{} points per trade). Only 2022 and 2026 are positive. Portfolio Sharpe ratio: short \djSharpeShort{}, long \djSharpeLong{}, long plus short \djSharpeBoth{}.}
+{Idea closed, nothing frozen, no forward test, no rule changed. The short side does not add to the long rule on these trades.}
+
+\paragraph{Question and why now.}
+The long rule gives no trade in falling markets: none from \djNoTradeFrom{} to \djNoTradeTo{}, while coins fell by \djFallLo{} to \djFallHi{}. A short mirror would trade in such markets. Earlier long and short tests of the project were worse than long only, but they used trend signals, not volume-spike breakdowns, so the question was open (\texttt{ideas/04\_short\_breakdown.md}); the prior was low. The study was written down and committed before any computation or download.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{run\_short\_breakdown.py} (stages \texttt{pairs} and \texttt{analyze}) and \texttt{fetch\_funding\_short.py} (download of funding). The rule is the mirror of the frozen rule with no new parameter: the signal at the open of bar $t$ is the first crossing of the normalised 12-bar return $z_b$ below $-\djZb{}$, with a volume above \djSpike{} times the mean of the 50 previous bars; the short is opened at the open of bar $t$ and covered \djHold{} bars later; one position per coin; fee \djFeeSide{} per side. The universe is that of D01 (point-in-time top 50 by quote volume, delisted coins included, 2020-02 to 2026-11), imported unchanged.
+Funding uses the convention of D04 with the sign reversed: the short receives the rate times the notional at each settlement during the trade (a positive rate means that longs pay shorts), with constant notional. The existing funding files of D04 cover only the months of the long trades, so the script \texttt{fetch\_funding\_short.py} downloads the missing coin-months from the same source with the same politeness (\djThreads{} connections, pause of \djPause{} s, stop on HTTP 403, 418 or 429). Stage \texttt{pairs} wrote only the coin and bar positions of the trades, with no return computed, before the download. Result: \djAsked{} files asked, \djGot{} received, \djAbsent{} absent (HTTP 404) and \djLost{} lost to network errors; no stop answer occurred. The counts come from the log, since no download log is kept; the \djNewFiles{} new files \texttt{fundshort-*.pkl} are counted here. The funding files of D04 were not changed. For \djMiss{} trades funding is missing and counts as zero. The files were treated as untrusted data and read only as numbers.
+
+\paragraph{Pre-registered criteria.}
+Written in the header of \texttt{run\_short\_breakdown.py} before any computation (commit 3efd3d4; the header is identical in the final file, which we verified). The analysis code and the funding downloader were committed in 229990f, the result in ba41ead.
+
+\begin{table}[H]\centering\small\caption{Pre-registered criteria of D10 and their result (net of the fee of \djFeeSide{} per side and of funding).}\label{tab:d10crit}
+{\begin{tabular}{@{}p{2.4cm}p{4.6cm}p{5.6cm}p{2cm}@{}}\toprule
+Id & Rule written before the run & Measured & Result \\\midrule
+S1 survives & mean after funding $>0$, week-block 5th percentile $>0$, at least \djNeed{} trades & \djN{} trades, mean \djMean{}, 5th pct \djLo{} & false \\
+S2 timing & random short entries, observed mean above the 95th percentile ($p<\djAlpha$) & random mean \djRndMean{}, 95th pct \djRndNinetyFive{}, $p\djRndP$ & false \\
+S3 independent & NEW coins only: mean $>0$ and 5th percentile $>0$ & \djNewMean{} (\djNewN{} trades), 5th pct \djNewLo{} & false \\\midrule
+Verdict & confirmed if S1, S2, S3; weakened if S1, S2 & & not confirmed \\\bottomrule
+\end{tabular}}
+\end{table}
+Reported and not criteria: result before funding, funding per trade, by year, entries from 2022, coin groups, Bitcoin above or below its 50-day average, cost doubled to \djFeeHigh{} per side, weekly correlation with the long trades, portfolio Sharpe ratios. One run: no variant of $k$, threshold, spike or holding period.
+
+\paragraph{Results.}
+All criteria below come from \texttt{short\_breakdown.json}; the trades were recomputed from \texttt{short\_breakdown\_trades.csv}. \djN{} trades on \djCoins{} coins, mean \djMean{} per trade after funding (win rate \djWin{}), interval [\djLo{}, \djHi{}] (own recomputation with \ddPhDraws{} draws: [\djLoRec{}, \djHiRec{}]). Before funding the mean is \djBefore{}, interval [\djBeforeLo{}, \djBeforeHi{}]. S1 is false because the mean is negative. Random short entries on the same coins and counts give \djRndMean{}; the rule is \djRndGap{} points \emph{below} chance, and \djRndShare{} of the random draws are at least as good as the observed mean ($p\djRndP$), so S2 is false: after a volume-confirmed fall the price did not continue lower more often than after a random bar. NEW coins give \djNewMean{} (\djNewN{} trades on \djNewCoins{} coins), interval [\djNewLo{}, \djNewHi{}], and OLD coins \djOldMean{} (\djOldN{} trades on \djOldCoins{} coins); S3 is false. Coins still listed give \djAliveMean{} and delisted coins \djDeadMean{} (\djDeadN{} trades): a delisting does not help the short here.
+
+Funding is a cost for the short: the mean is \djFund{} points per trade, so the return falls from \djBefore{} to \djMean{}. Most trades receive funding (\djFundPos{}), but the mean is negative, and the yearly means in Table~\ref{tab:d10year} are the most negative in 2022 and 2026 (\djYCFund{} and \djYGFund{}), the two years in which the short earns. For the long rule on the same universe the effect of funding is \djLongFund{} point per trade (D04), which is small.
+
+\dtabw{Long frozen rule and short mirror rule on the same point-in-time universe, after funding (D01 and D04 for the long rule). The long rule has no random-entry control on this universe in the result files.}{lrr}{ & Long rule & Short rule}\label{tab:d10cmp}
+\rows{tables_detail/D_sh_cmp.tex}
+\dtabwend
+
+\dtabw{Short trades by group, by Bitcoin gate and at doubled cost (net return per trade after funding in \%; last two columns: week-block 5th and 95th percentiles of the mean). All rows are reported, none is a criterion except the first (S1) and NEW coins (S3).}{lrrrrrr}{Subset & Trades & Coins & Mean & Win rate & 5th pct & 95th pct}\label{tab:d10sub}
+\rows{tables_detail/D_sh_sub.tex}
+\dtabwend
+
+\paragraph{Reported, not criteria.}
+\emph{Years.} Table~\ref{tab:d10year} gives the mean by year. Only 2022 (\djYC{}) and 2026 (\djYG{}) are positive; the five other years give \djYA{}, \djYB{}, \djYD{}, \djYE{} and \djYF{}. In 2022 and 2026 the long rule loses (\djYCLong{} and \djYGLong{}); in the other years it gains. The short does earn when the long loses, but not enough to help over all years, and entries from 2022 give \djLateMean{}, interval [\djLateLo{}, \djLateHi{}]. \emph{Bitcoin gate.} With Bitcoin below its 50-day average the short gives \djBelowMean{} (\djBelowN{} trades) and above it \djAboveMean{} (\djAboveN{}); the difference below minus above is \djGateDiff{}, interval [\djGateLo{}, \djGateHi{}], $p=\djGateP$: not separated from zero. \emph{Cost.} At \djFeeHigh{} per side the mean is \djFeeMean{} (5th percentile \djFeeLo{}). \emph{Correlation.} The weekly sums of the short and of the long trades have a correlation of \djCorr{}. \emph{Portfolio.} The equal-weight portfolio of the short trades has a Sharpe ratio of \djSharpeShort{} and a maximum drawdown of \djShortDD{}; the long portfolio has \djSharpeLong{} and the long plus short portfolio \djSharpeBoth{}. The short side halves the Sharpe ratio of the long rule instead of diversifying it, although the correlation is near zero. The sum of the short trade returns is \djCumEnd{} points after funding (\djCumBeforeEnd{} before).
+
+\dtabw{By year of entry: the short rule (trades, mean before funding, mean funding per trade, mean after funding, all in \% or points as stated), the long rule after funding (D04, trades and mean), and the share of short trades entered with Bitcoin below its 50-day average (post hoc, from the trade file).}{lrrrrrrr}{Year & Short trades & Short before funding (\%) & Funding (points) & Short after funding (\%) & Long trades & Long after funding (\%) & BTC below average}\label{tab:d10year}
+\rows{tables_detail/D_sh_year.tex}
+\dtabwend
+
+\begin{figure}[H]\centering\includegraphics[width=.9\linewidth]{fig_d10}
+\caption{Top: mean net return per trade by year of entry after funding, for the short mirror rule and for the long frozen rule on the same universe. Bottom: cumulative sum of the net returns of the short trades, in points, by entry date, after and before funding. No dual axis; the two panels have different quantities.}\label{fig:d10}
+\end{figure}
+
+\paragraph{Doubts and controls.}
+\emph{Is the result only the long result with the sign changed?} No. The long rule gains \djLongBefore{} per trade before funding and the mirror short loses \djBefore{}; the two are not mirror images. The log reads this as the short squeezes and fast recoveries of crypto after a fall; we did not test that reading, the numbers above only show that the short is below random entries.
+\emph{Does it earn in bear markets?} Only in two years out of seven. In Table~\ref{tab:d10year} the share of short entries with Bitcoin below its 50-day average is \djYCBelow{} in 2022 and \djYGBelow{} in 2026, but also \djYDBelow{} in 2023 and \djYFBelow{} in 2025, years in which the short loses; so this gate does not explain why 2022 and 2026 are positive. We do not have a rule that separates them, and the gate difference is not significant. The positive years are market direction, not a timing property of the rule (a reading, not measured).
+\emph{Funding or fee?} Neither explains the result: before funding the mean is already \djBefore{}, with interval containing zero [\djBeforeLo{}, \djBeforeHi{}]. The loss comes from the entries.
+\emph{Is the sample enough?} Yes for the criterion (\djN{} trades against \djNeed{} required); the interval still contains zero, so the result is ``no gain found'' and not ``a loss proved''.
+\emph{Missing and absent data.} \djMiss{} of the \djN{} trades have no funding and count zero; \djAbsent{} files were absent on the archive (HTTP 404) and \djLost{} were lost to network errors.
+\emph{Not modelled.} Borrowing cost and margin of a real short, forced liquidation during a squeeze, liquidity of small coins when the price falls fast, and the size limit of the order book. All of them would lower the result of the short, not raise it.
+\emph{One mirror only.} A single run with the mirror of the frozen parameters; this says nothing about another breakdown rule. We did not try others, since each trial would be a new test.
+
+\paragraph{What we got wrong.}
+Nothing in the numbers. The prior of the idea file was negative (earlier long and short tests worse than long only) and the result agrees with it; the study was kept because those tests were not the same signal. No post hoc computation changes the verdict; the year shares of Bitcoin below its average in Table~\ref{tab:d10year} are the only post hoc item.
+
+\paragraph{Decision.}
+Verdict ``not confirmed'' (pre-registered). Idea closed; no forward test, nothing frozen, the five forward freezes unchanged, no rule or threshold changed. Files: \texttt{results/short\_breakdown.json}, \texttt{results/short\_breakdown\_trades.csv}, \texttt{results/pit\_universe\_trades.csv} (long trades); figure \texttt{fig\_d10.pdf}.
+
+\paragraph{Open.}
+Whether a short rule with a different signal (not a mirror of the breakout) has any gain would be a new hypothesis and a new pre-registration; this record gives no reason to start one. A cost model of a real short account (borrow, margin, squeeze liquidation) is not needed since the gross result is already negative.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Forward tests and the forward procedure}\label{st:D06-forward}
 \verdictcard{What do the six frozen forward tests show after the first \dgDays{} days, and is the procedure that downloads the data and scores them correct?}
 {Frozen, no information yet (the pre-registered verdict of each rule is ``inconclusive, keep collecting''). Forward trades on \dgRunDate{}: breakout on 8 coins \dgBoN{} of \dgBoNeed{}, gate \dgGaKept{} kept of \dgGaNeed{}, the three sizing rules 0 of \dgSizeNeed{} each, top 50 0 of \dgPitNeed{}. A review of the procedure found four errors; all were fixed before any forward trade on the new universes and no baseline changed.}

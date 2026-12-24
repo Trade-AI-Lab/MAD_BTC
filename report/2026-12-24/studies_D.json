@@ -127,6 +127,51 @@
   "open": "A second price source for the same coins and years; a Bitfinex ticker list that does not come from memory; costs measured from order books of the period; whether a minimum liquidity level removes the 2017 gain."
  },
  {
+  "id": "D09-forward-power",
+  "title": "Power of the frozen forward tests",
+  "date": "2026-12-25",
+  "question": "If the frozen breakout has a true mean edge of D points per trade, what is the probability that its forward test accepts it at the pre-registered size (100 trades for the 8 coins, 200 for the top 50), and what is the smallest D detected with probability 0.8?",
+  "data": "The 2502 survivorship-free trades of D01 (pit_universe_trades.csv), centred, give the dispersion (327 weeks) and the weekly clustering; whole weeks are drawn with replacement until n trades, an effect D is added, and the bootstrap part of the frozen ACCEPT rule is applied; n 100, 200, 400, 800; D 0 to 3 points; 1000 samples per cell; seed 20261225. The random-entry condition is not simulated.",
+  "criteria": "Decisions P1 to P4 written in the header of run_forward_power.py before any computation (commit 3efd3d4). P1: report tables of ACCEPT and REJECT, MDE80 and months needed. P2: if ACCEPT at D=0, n=200 is above 0.10, the bootstrap rule is too lenient. P3: if ACCEPT at D=1, n=200 is below 0.8, every report of the frozen_pit verdict must state the MDE. P4: if MDE80 at n=200 is above 1 point, a second-look file is written before the sample reaches 100 trades. The normal approximation, the history check and the extrapolation to the size needed at D=1 are post hoc.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "run_forward_power.py",
+   "report/2026-12-24/build_detail_D.py"
+  ],
+  "result_files": [
+   "forward_power.json",
+   "pit_universe_trades.csv"
+  ],
+  "verdict": "no information",
+  "verdict_line": "A measurement, not a pass or fail test: at n = 200 the probability of ACCEPT is 0.036 for a zero edge, 0.076 for one point and 0.144 for the historical +1.94 points; the smallest edge detected with probability 0.8 is above 5 points at n = 100 and 200, 4.4 at n = 400 and 3.2 at n = 800. P2 false, P3 true; P4 triggered but not applicable (estimate: about 8900 trades, 24 years). Power is an upper bound.",
+  "decision": "Nothing frozen, no rule changed; every report of the frozen_pit verdict at n = 200 must say that a non-accept does not exclude an edge of one point per trade (P3); no second-look file is written (P4 not applicable).",
+  "open": "Power with the random-entry condition (needs a bar simulation); the 8-coin test simulated on its own coins; a forward measure that does not need about 8900 trades, with its own pre-registration."
+ },
+ {
+  "id": "D10-short-breakdown",
+  "title": "Mirror short rule (breakdown) on the point-in-time perpetuals",
+  "date": "2026-12-25",
+  "question": "Does the exact mirror of the frozen breakout rule (short after a volume-confirmed fall), run unchanged on the point-in-time Binance perpetuals with real funding, earn a net gain per trade that is not chance?",
+  "data": "Point-in-time top 50 Binance USDT perpetuals of D01 (delisted coins included), 2020-02 to 2026-11, 4-hour bars; mirror rule with no new parameter (zb below -2, volume spike 1.5, short for 24 bars, fee 0.1 percent per side); funding received by the short from new files fundshort-*.pkl (526 files asked, 517 received, 7 absent, 2 lost to network errors; 20 trades without funding count zero); nothing refitted.",
+  "criteria": "Written in the header of run_short_breakdown.py before any computation (commit 3efd3d4). S1: mean net after funding above zero with week-block 5th percentile above zero and at least 500 trades. S2: random short entries, observed mean above the 95th percentile (p below 5 percent). S3: NEW coins only, mean above zero with 5th percentile above zero. Verdict confirmed if S1, S2 and S3; weakened if S1 and S2; not confirmed otherwise. The year shares of Bitcoin below its average are post hoc.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "run_short_breakdown.py",
+   "fetch_funding_short.py",
+   "report/2026-12-24/build_detail_D.py"
+  ],
+  "result_files": [
+   "short_breakdown.json",
+   "short_breakdown_trades.csv",
+   "pit_universe_trades.csv",
+   "pit_funding.json"
+  ],
+  "verdict": "negative",
+  "verdict_line": "Pre-registered verdict not confirmed (S1, S2, S3 false): 2262 trades, mean -0.84 percent after funding, interval [-2.49, +0.69]; random short entries give -0.33 percent and the rule is below them (p 0.915); NEW coins -0.52 percent. Funding costs the short 0.15 points per trade. Only 2022 and 2026 are positive. Portfolio Sharpe: short -0.05, long 0.90, long plus short 0.41.",
+  "decision": "Idea closed; nothing frozen, no forward test, no rule changed. The short side does not add to the long rule on these trades.",
+  "open": "None planned; a short rule with another signal would be a new hypothesis with its own pre-registration."
+ },
+ {
   "id": "D06-forward",
   "title": "Forward tests and the forward procedure",
   "date": "2026-12-24",

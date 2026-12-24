@@ -4,7 +4,8 @@ Computes: counts of the universe (manifest, exchangeInfo), group / year summarie
 post-hoc OLD-minus-NEW difference with a week-block bootstrap (fixed seed). Nothing is downloaded or refitted.
 Also (D06, D07): forward_summary.csv, frozen_*.json, frozen_*_history.csv, curves_vs_btc.csv/json, perp_pit_live/exchange_info.csv, ended_done.csv, perp4h/flat_extended.csv; writes figures/fig_d07.pdf.
 Also (D08, idea 03): old_venues.json, old_venues_trades.csv, old_venues_posthoc.json, spot_old.json, data/old_venues, data/spot_old (read-only; imports run_old_venues.py for the random control); writes figures/fig_d08.pdf and tables_detail/D_ov_*.tex (prefix df).
-Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh, df; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
+Also (D09, idea 08): forward_power.json; (D10, idea 04): short_breakdown.json, short_breakdown_trades.csv; writes figures/fig_d09.pdf, fig_d10.pdf, tables_detail/D_pw_*.tex, D_sh_*.tex (prefixes di, dj).
+Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh, df, di, dj; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
 Only macros used in part_D.tex are written; names used but not defined are listed.
 Run from the repository root:  .venv/bin/python report/2026-12-24/build_detail_D.py
 """
@@ -715,6 +716,144 @@ S("dfCumEnd", sgn(cs[-1], 0)); S("dfCumYear", sgn(100 * pt["2017"].ret.sum(), 0)
 S("dfCumNoTopEnd", sgn(cs2[-1], 0))
 
 # =====================================================================================================================
+# D09 power of the frozen forward tests (idea 08): forward_power.json (run_forward_power.py; header = pre-registration, commit 3efd3d4), pit_universe_trades.csv, pit_universe.json.
+# Macro prefix "di" followed by a capital letter. Suffixes of the sample sizes: A = 100, B = 200, C = 400, E = 800.
+from scipy.stats import norm
+PJ = json.load(open(f"{R}/forward_power.json")); PNS = [100, 200, 400, 800]; PTAG = {100: "A", 200: "B", 400: "C", 800: "E"}
+PDS = [0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0]; PC = {(c["n"], c["D"]): c for c in PJ["cells"]}
+assert len(PC) == 28 and PJ["n_trades_source"] == len(T) == 2502
+wkp = T.t_in.dt.to_period("W"); assert wkp.nunique() == PJ["weeks_source"]
+sd_ = 100 * T.ret.std(ddof=0); assert abs(sd_ - PJ["sd_trade_pts"]) < 1e-9
+rate_ = len(T) / ((T.t_in.max() - T.t_in.min()).days / 30.44); assert abs(rate_ - PJ["rate_pit_per_month"]) < 1e-9
+S("diSrcN", big(len(T))); S("diWeeks", str(PJ["weeks_source"])); S("diSd", num(sd_, 1)); S("diRate", num(rate_, 1)); S("diRateEight", num(PJ["rate_8coins_per_month"], 0))
+assert J["groups"][0]["group"] == "ALL"; S("diMeanPit", spctv(J["groups"][0]["mean_pct"])); S("diEffAll", sgn(J["groups"][0]["mean_pct"])); S("diEffOld", num(3.2, 1)); S("diEffOther", sgn(1.66)); S("diEffNew", sgn(0.06))
+# constants of the script header (design, not results)
+S("diSamples", "1\\,000"); S("diBootDraws", "500"); S("diSeed", "20261225"); S("diGridMax", "5"); S("diFineStep", "0.1"); S("diNeedBo", "100"); S("diNeedPit", "200")
+S("diLenient", "0.10"); S("diAcceptLevel", "0.8"); S("diAlphaPct", "5\\,\\%")
+# table P(accept) and P(reject): rows = D, columns = n
+table("pw_power", [[num(D_, 2)] + [num(PC[(n_, D_)]["p_accept"], 3) for n_ in PNS] + [num(PC[(n_, D_)]["p_reject"], 3) for n_ in PNS] for D_ in PDS])
+for n_ in PNS:
+    t_ = PTAG[n_]
+    S(f"diAccZero{t_}", num(PC[(n_, 0)]["p_accept"], 3)); S(f"diRejZero{t_}", num(PC[(n_, 0)]["p_reject"], 2)); S(f"diAccOne{t_}", num(PC[(n_, 1.0)]["p_accept"], 3))
+    S(f"diAccThree{t_}", num(PC[(n_, 3.0)]["p_accept"], 3)); S(f"diSe{t_}", num(PJ["se_mean_pts"][str(n_)], 2))
+    rp = PJ["ref_power"][str(n_)]; S(f"diRefAll{t_}", num(rp["ALL point-in-time"], 3)); S(f"diRefOld{t_}", num(rp["OLD coin list"], 3)); S(f"diRefOth{t_}", num(rp["other exchanges 2018-2019"], 3))
+    S(f"diMonths{t_}", num(n_ / rate_, 1)); S(f"diMonthsEight{t_}", num(n_ / PJ["rate_8coins_per_month"], 0)); S(f"diYearsEight{t_}", num(n_ / PJ["rate_8coins_per_month"] / 12, 1))
+S("diMdeC", num(PJ["mde80"]["400"], 1)); S("diMdeE", num(PJ["mde80"]["800"], 1)); assert PJ["mde80"]["100"] is None and PJ["mde80"]["200"] is None
+# reference effects of the header (values of earlier result files, rounded in the header)
+REFP = [("NEW coins (D01)", "NEW coins", 0.06), ("Binance spot 2018-2019 (D05)", "Binance spot 2018-2019", 0.50), ("Other exchanges 2018-2019 (D08)", "other exchanges 2018-2019", 1.66),
+        ("All point-in-time coins (D01)", "ALL point-in-time", 1.94), ("Earlier coin list, OLD (D02)", "OLD coin list", 3.2)]
+table("pw_ref", [[lab_, sgn(v_)] + [num(PJ["ref_power"][str(n_)][k_], 3) for n_ in PNS] for lab_, k_, v_ in REFP])
+# MDE80 and standard error by n; history check and normal approximation (POST HOC: computed after the result)
+se_hist = (J["groups"][0]["boot95"] - J["groups"][0]["boot5"]) / (2 * norm.ppf(0.95)); z80 = norm.ppf(0.95) + norm.ppf(0.80)
+S("diSeHist", num(se_hist, 2)); S("diSeHistN", big(len(T))); S("diZEight", num(z80, 2))
+rows_m = []
+for n_ in PNS:
+    sh_ = se_hist * np.sqrt(len(T) / n_); S(f"diSeHist{PTAG[n_]}", num(sh_, 2)); mde_ = PJ["mde80"][str(n_)]
+    rows_m.append([str(n_), num(PJ["se_mean_pts"][str(n_)], 2), num(sh_, 2), f"above {num(5, 0)}" if mde_ is None else num(mde_, 1), num(z80 * PJ["se_mean_pts"][str(n_)], 1), num(n_ / rate_, 1), num(n_ / PJ["rate_8coins_per_month"], 0)])
+    S(f"diMdeNorm{PTAG[n_]}", num(z80 * PJ["se_mean_pts"][str(n_)], 1))
+table("pw_mde", rows_m)
+# P4 extrapolation by sqrt(n) scaling of the standard error, ESTIMATE (not simulated)
+se8 = PJ["se_mean_pts"]["800"]; n_need = 800 * (se8 * z80 / 1.0) ** 2; mo_need = n_need / rate_
+S("diExtN", big(round(n_need, -2))); S("diExtMonths", big(round(mo_need, 0))); S("diExtYears", num(mo_need / 12, 0)); S("diExtSe", num(1.0 / z80, 2))
+# decisions
+P2 = PC[(200, 0)]["p_accept"] > 0.10; P3 = PC[(200, 1.0)]["p_accept"] < 0.8; mde200 = PJ["mde80"]["200"]; P4 = (mde200 is None) or mde200 > 1.0
+ext_ = [n_ for n_ in PNS if PC[(n_, 1.0)]["p_accept"] >= 0.8]
+assert (P2, P3, P4, bool(ext_)) == (PJ["P2_too_lenient"], PJ["P3_must_state_mde"], PJ["P4_extension"], PJ["P4_extension_n"] is not None) == (False, True, True, False)
+# figure: P(accept) against D, one line per n
+with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e1", "grid.linewidth": 0.5, "axes.edgecolor": "#888", "figure.dpi": 150, "legend.frameon": False}):
+    fig, ax = plt.subplots(figsize=(6.5, 3.9)); colp = {100: "#85857f", 200: "#2a6fdb", 400: "#1b9e77", 800: "#e8643a"}
+    for n_ in PNS: ax.plot(PDS, [PC[(n_, D_)]["p_accept"] for D_ in PDS], marker="o", ms=3.5, lw=1.5, color=colp[n_], label=f"n = {n_}")
+    ax.axhline(0.8, color="#555", lw=0.8, ls="--"); ax.text(3.38, 0.815, "0.8", fontsize=7, color="#555", ha="right")
+    for i_, (lab_, k_, v_) in enumerate(REFP):
+        ax.axvline(v_, color="#bbb", lw=0.8, ls=":"); ax.text(v_ - 0.03 if i_ == 4 else v_ + 0.03, 0.99 - 0.07 * (i_ % 2), lab_.split(" (")[0], fontsize=6.3, color="#666", va="top", ha="right" if i_ == 4 else "left")
+    ax.set_xlim(0, 3.4); ax.set_ylim(0, 1.0); ax.set_xlabel("true mean edge D (points per trade)"); ax.set_ylabel("probability of ACCEPT"); ax.legend(loc="center left", bbox_to_anchor=(0.0, 0.55))
+    fig.savefig(f"{OUT}/figures/fig_d09.pdf", bbox_inches="tight"); plt.close(fig)
+
+# =====================================================================================================================
+# D10 mirror short rule (idea 04): short_breakdown.json, short_breakdown_trades.csv (run_short_breakdown.py; header = pre-registration, commit 3efd3d4), pit_universe_trades.csv, pit_funding.json.
+# Macro prefix "dj" followed by a capital letter.
+HJ = json.load(open(f"{R}/short_breakdown.json")); HT = pd.read_csv(f"{R}/short_breakdown_trades.csv", parse_dates=["t_in"]); HG = {g["group"]: g for g in HJ["groups"]}
+assert len(HT) == HJ["n"] and HT.asset.nunique() == HJ["coins"] and int(HT.miss.sum()) == HJ["missing_funding"] and np.allclose(HT.retf, HT.ret + HT.fund)
+assert abs(100 * HT.retf.mean() - HG["ALL"]["mean_pct"]) < 1e-9 and abs(100 * HT.ret.mean() - HG["ALL before funding"]["mean_pct"]) < 1e-9 and abs(100 * HT.fund.mean() - HJ["fund_mean_pct"]) < 1e-9
+assert abs((HT.retf > 0).mean() - HG["ALL"]["win"]) < 1e-12
+rgH = np.random.default_rng(SEED)
+def boot_h(r_, t_, B=B):
+    a = r_.groupby(t_.dt.to_period("W")).agg(["sum", "count"]); s = rgH.integers(0, len(a), (B, len(a))); return 100 * np.percentile(a["sum"].values[s].sum(1) / a["count"].values[s].sum(1), [5, 95])
+rbh = boot_h(HT.retf, HT.t_in); assert abs(rbh[0] - HG["ALL"]["boot5"]) < 0.4 and abs(rbh[1] - HG["ALL"]["boot95"]) < 0.4, (rbh, HG["ALL"])
+# subset rows checked against the trade file
+subs_h = {"ALL": HT, "ALL before funding": HT, "NEW coins": HT[HT.new], "OLD coins": HT[~HT.new], "ALIVE": HT[HT.grp == "ALIVE"], "DEAD": HT[HT.grp == "DEAD"], "ALL 2022+": HT[HT.t_in >= "2022-01-01"],
+          "BTC above SMA50d": HT[HT.btc50 == 1], "BTC below SMA50d": HT[HT.btc50 == 0]}
+for k_, e_ in subs_h.items():
+    g = HG[k_]; col_ = "ret" if k_ == "ALL before funding" else "retf"
+    assert len(e_) == g["n"] and e_.asset.nunique() == g["coins"] and abs(100 * e_[col_].mean() - g["mean_pct"]) < 1e-9, k_
+e02 = HT.retf - 0.002; assert abs(100 * e02.mean() - HJ["fee02"]["mean_pct"]) < 1e-9
+def cellh(g, k): return sgn(g[k])
+S("djN", big(HJ["n"])); S("djCoins", str(HJ["coins"])); S("djMiss", str(HJ["missing_funding"])); S("djMean", spctv(HG["ALL"]["mean_pct"])); S("djBefore", spctv(HG["ALL before funding"]["mean_pct"]))
+S("djFund", sgn(HJ["fund_mean_pct"])); S("djWin", pctv(100 * HG["ALL"]["win"], 0)); S("djLo", sgn(HG["ALL"]["boot5"])); S("djHi", sgn(HG["ALL"]["boot95"])); S("djLoRec", sgn(rbh[0])); S("djHiRec", sgn(rbh[1]))
+S("djBeforeLo", sgn(HG["ALL before funding"]["boot5"])); S("djBeforeHi", sgn(HG["ALL before funding"]["boot95"]))
+S("djFundNeg", pctv(100 * (HT.fund[~HT.miss] < 0).mean(), 0)); S("djFundPos", pctv(100 * (HT.fund[~HT.miss] > 0).mean(), 0))
+RH = HJ["random"]; assert abs(RH["obs"] - HG["ALL"]["mean_pct"]) < 1e-9
+S("djRndMean", spctv(RH["mean"])); S("djRndNinetyFive", spctv(RH["p95"])); S("djRndP", pv(RH["p"], 3)); S("djRndGap", num(abs(RH["obs"] - RH["mean"]))); S("djRndShare", pctv(100 * RH["p"], 1))
+S("djNewN", str(HG["NEW coins"]["n"])); S("djNewCoins", str(HG["NEW coins"]["coins"])); S("djNewMean", spctv(HG["NEW coins"]["mean_pct"])); S("djNewLo", sgn(HG["NEW coins"]["boot5"])); S("djNewHi", sgn(HG["NEW coins"]["boot95"]))
+S("djOldMean", spctv(HG["OLD coins"]["mean_pct"])); S("djOldN", str(HG["OLD coins"]["n"])); S("djOldCoins", str(HG["OLD coins"]["coins"]))
+S("djAliveMean", spctv(HG["ALIVE"]["mean_pct"])); S("djDeadMean", spctv(HG["DEAD"]["mean_pct"])); S("djDeadN", str(HG["DEAD"]["n"]))
+S("djLateN", str(HG["ALL 2022+"]["n"])); S("djLateMean", spctv(HG["ALL 2022+"]["mean_pct"])); S("djLateLo", sgn(HG["ALL 2022+"]["boot5"])); S("djLateHi", sgn(HG["ALL 2022+"]["boot95"]))
+S("djAboveN", str(HG["BTC above SMA50d"]["n"])); S("djAboveMean", spctv(HG["BTC above SMA50d"]["mean_pct"])); S("djBelowN", str(HG["BTC below SMA50d"]["n"])); S("djBelowMean", spctv(HG["BTC below SMA50d"]["mean_pct"]))
+S("djAboveHi", sgn(HG["BTC above SMA50d"]["boot95"])); S("djGateLo", sgn(HJ["gate_diff"]["lo"])); S("djGateHi", sgn(HJ["gate_diff"]["hi"])); S("djGateP", num(HJ["gate_diff"]["p"], 2))
+S("djGateDiff", sgn(HG["BTC below SMA50d"]["mean_pct"] - HG["BTC above SMA50d"]["mean_pct"]))
+S("djFeeHigh", "0.2\\,\\%"); S("djFeeMean", spctv(HJ["fee02"]["mean_pct"])); S("djFeeLo", sgn(HJ["fee02"]["boot5"])); S("djFeeHi", sgn(HJ["fee02"]["boot95"]))
+S("djNeed", "500"); S("djAlpha", "5\\,\\%"); S("djSeed", "20261225"); S("djBootDraws", "2\\,000"); S("djRndDraws", "1\\,000"); S("djFeeSide", "0.1\\,\\%")
+S("djNoTradeFrom", "2026-10-25"); S("djNoTradeTo", "2026-12-14"); S("djFallLo", "37\\,\\%"); S("djFallHi", "46\\,\\%")   # header of run_short_breakdown.py
+S("djZb", "2.0"); S("djSpike", "1.5"); S("djHold", "24"); S("djK", "12")
+# weekly correlation with the long trades (same definition as the script: weekly sums of returns, 0 for a missing week), recomputed
+wl_ = T.assign(w=T.t_in.dt.to_period("W")).groupby("w").ret.sum(); ws_ = HT.assign(w=HT.t_in.dt.to_period("W")).groupby("w").retf.sum(); wi_ = wl_.index.union(ws_.index)
+corr_ = float(np.corrcoef(wl_.reindex(wi_, fill_value=0), ws_.reindex(wi_, fill_value=0))[0, 1]); assert abs(corr_ - HJ["corr_weekly_long"]) < 1e-9
+S("djCorr", sgn(corr_)); PH = HJ["portfolio"]; assert abs(PH["long"] - J["portfolio"]["sharpe"]) < 1e-9
+S("djSharpeShort", num(PH["short"])); S("djSharpeLong", num(PH["long"])); S("djSharpeBoth", num(PH["long_plus_short"])); S("djShortDD", pctv(100 * PH["short_maxdd"], 0))
+# download facts: the counts of files asked, received, absent and lost come from RESEARCH_LOG.md (the download log is not kept); the new files are counted here
+nfs = len(glob.glob(f"{PIT}/fundshort-*.pkl")); assert nfs == 291
+S("djAsked", "526"); S("djGot", "517"); S("djAbsent", "7"); S("djLost", "2"); assert 517 + 7 + 2 == 526
+S("djNewFiles", str(nfs)); S("djThreads", "3"); S("djPause", "0.25")
+# comparison long / short on the same universe (long: pit_universe.json and pit_funding.json, D01 and D04)
+LG = {g["group"]: g for g in FJ["groups"]}; LB = {g["group"]: g for g in J["groups"]}
+S("djLongN", big(FJ["n"])); S("djLongBefore", spctv(FJ["before"]["all"])); S("djLongAfter", spctv(LG["ALL"]["mean_pct"])); S("djLongFund", sgn(LG["ALL"]["mean_pct"] - FJ["before"]["all"], 3))
+S("djLongLo", sgn(LG["ALL"]["boot5"])); S("djLongHi", sgn(LG["ALL"]["boot95"])); S("djLongNewAfter", spctv(LG["NEW coins"]["mean_pct"])); S("djLongWin", pctv(100 * LG["ALL"]["win"], 0))
+cmp_h = [["Trades (coins)", f"{FJ['n']:,} ({LB['ALL']['coins']})".replace(",", "\\,"), f"{HJ['n']:,} ({HJ['coins']})".replace(",", "\\,")],
+         ["Mean before funding (\\%)", sgn(FJ["before"]["all"]), sgn(HG["ALL before funding"]["mean_pct"])],
+         ["Funding effect per trade (points)", sgn(LG["ALL"]["mean_pct"] - FJ["before"]["all"], 3), sgn(HJ["fund_mean_pct"], 3)],
+         ["Mean after funding (\\%)", sgn(LG["ALL"]["mean_pct"]), sgn(HG["ALL"]["mean_pct"])],
+         ["Interval, 5th to 95th percentile", f"[{sgn(LG['ALL']['boot5'])}, {sgn(LG['ALL']['boot95'])}]", f"[{sgn(HG['ALL']['boot5'])}, {sgn(HG['ALL']['boot95'])}]"],
+         ["Win rate", pctv(100 * LG["ALL"]["win"], 0), pctv(100 * HG["ALL"]["win"], 0)],
+         ["NEW coins, after funding (\\%)", sgn(LG["NEW coins"]["mean_pct"]), sgn(HG["NEW coins"]["mean_pct"])],
+         ["Random entries, $p$", "not computed", num(RH["p"], 3)],
+         ["Portfolio Sharpe ratio", num(PH["long"]), num(PH["short"])]]
+table("sh_cmp", cmp_h)
+lab_h = {"ALL": "All trades, after funding", "ALL before funding": "All trades, before funding", "NEW coins": "NEW coins (never used before)", "OLD coins": "OLD coins", "ALIVE": "Coins still listed", "DEAD": "Delisted coins",
+         "ALL 2022+": "Entries from 2022-01", "BTC above SMA50d": "BTC above its 50-day average", "BTC below SMA50d": "BTC below its 50-day average"}
+rows_h = [[lab_h[k_], str(HG[k_]["n"]), str(HG[k_]["coins"]), sgn(HG[k_]["mean_pct"]), pctv(100 * HG[k_]["win"], 0), sgn(HG[k_]["boot5"]), sgn(HG[k_]["boot95"])] for k_ in lab_h]
+f2 = HJ["fee02"]; rows_h.append(["Cost of 0.2 \\% per side, after funding", str(f2["n"]), str(f2["coins"]), sgn(f2["mean_pct"]), pctv(100 * f2["win"], 0), sgn(f2["boot5"]), sgn(f2["boot95"])])
+table("sh_sub", rows_h)
+# by year: short (file) against long (pit_funding.json, after funding); share of short trades with BTC below its 50-day average (POST HOC, from the trade file)
+LY = {int(r["y"]): r for r in FJ["by_year"]}; rows_y = []; HT["yr"] = HT.t_in.dt.year
+for r in HJ["by_year"]:
+    y_ = int(r["y"]); e_ = HT[HT.yr == y_]; assert len(e_) == r["n"] and abs(100 * e_.retf.mean() - r["mean_pct"]) < 1e-9 and abs(100 * e_.fund.mean() - r["fund"]) < 1e-9
+    rows_y.append([str(y_), str(int(r["n"])), sgn(r["before_fund"]), sgn(r["fund"], 3), sgn(r["mean_pct"]), str(int(LY[y_]["n"])), sgn(LY[y_]["after"]), pctv(100 * (e_.btc50 == 0).mean(), 0)])
+    yt_ = "ABCDEFG"[y_ - 2020]; S(f"djY{yt_}", spctv(r["mean_pct"])); S(f"djY{yt_}N", str(int(r["n"]))); S(f"djY{yt_}Fund", sgn(r["fund"], 2)); S(f"djY{yt_}Long", spctv(LY[y_]["after"])); S(f"djY{yt_}Below", pctv(100 * (e_.btc50 == 0).mean(), 0))
+table("sh_year", rows_y); S("djYearsPos", "2"); assert [int(r["y"]) for r in HJ["by_year"] if r["mean_pct"] > 0] == [2022, 2026]
+S("djCumEnd", sgn(100 * HT.retf.sum(), 0)); S("djCumBeforeEnd", sgn(100 * HT.ret.sum(), 0))
+# figure: mean per trade by year, short against long (top); cumulative sum of the short trades (bottom)
+with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e1", "grid.linewidth": 0.5, "axes.edgecolor": "#888", "figure.dpi": 150, "legend.frameon": False}):
+    fig, ax = plt.subplots(2, 1, figsize=(6.5, 5.2), gridspec_kw={"height_ratios": [1, 1], "hspace": 0.5})
+    ys = [int(r["y"]) for r in HJ["by_year"]]; xs = np.arange(len(ys)); w_ = 0.38
+    ax[0].bar(xs - w_ / 2, [r["mean_pct"] for r in HJ["by_year"]], w_, color="#e8643a", label="short (mirror rule)"); ax[0].bar(xs + w_ / 2, [LY[y_]["after"] for y_ in ys], w_, color="#2a6fdb", label="long (frozen rule)")
+    ax[0].axhline(0, color="#555", lw=0.8); ax[0].set_xticks(xs); ax[0].set_xticklabels([str(y_) for y_ in ys]); ax[0].set_ylabel("mean per trade after funding (%)"); ax[0].legend(loc="upper left", ncol=2)
+    ax[0].set_title("Mean net return per trade by year of entry", fontsize=8, loc="left")
+    s_ = HT.sort_values("t_in"); ax[1].plot(s_.t_in, 100 * s_.retf.cumsum().values, color="#e8643a", lw=1.5, label="after funding"); ax[1].plot(s_.t_in, 100 * s_.ret.cumsum().values, color="#85857f", lw=1.2, ls="--", label="before funding")
+    ax[1].axhline(0, color="#555", lw=0.8); ax[1].set_ylabel("sum of trade returns (points)"); ax[1].set_xlabel("entry date"); ax[1].legend(loc="lower left")
+    ax[1].set_title("Cumulative sum of the net returns of the short trades, by entry date", fontsize=8, loc="left")
+    fig.savefig(f"{OUT}/figures/fig_d10.pdf", bbox_inches="tight"); plt.close(fig)
+
+# =====================================================================================================================
 # constants written in the script header or in RESEARCH_LOG.md (parameters, not results)
 S("ddAlpha", "5\\,\\%")
 S("ddCI", "90\\,\\%")           # level of the two-sided bootstrap intervals (5th to 95th percentile)
@@ -726,8 +865,8 @@ S("ddFeeSide", "0.1\\,\\%")
 # =====================================================================================================================
 # write only the macros used in part_D.tex
 txt = open(f"{OUT}/part_D.tex").read() if os.path.exists(f"{OUT}/part_D.tex") else ""
-used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*)", txt))
-bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*", k)]
+used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*)", txt))
+bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*", k)]
 assert not bad, bad
 undefined = sorted(used - set(mac))
 unused = sorted(set(mac) - used)
