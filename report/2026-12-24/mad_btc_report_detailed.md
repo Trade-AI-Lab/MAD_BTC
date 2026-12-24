@@ -50,7 +50,7 @@ This chapter follows one signal, the moving-average distance (MAD), from its fir
 
 ## First optimised runs and bugs of the baseline
 
-**Verdict card.** Question: Do the first optimised runs of plain MAD, the ratio of two moving averages crossing one, say anything about its edge? Verdict: No information. Bugs made the first results unreadable: a daily study printed an information ratio of and a Sharpe of . The values then called “sane” (from to ) used a wrong annualisation (study A03), so they are void too. Decision: Results discarded. Code repaired, and the optimisation restarted on the full period in study A02.
+**Verdict card.** Question: Do the first optimised runs of plain MAD, the ratio of two moving averages crossing one, say anything about its edge? Verdict: No information. Bugs made the first results unreadable: a daily study printed an information ratio of 26 946 and a Sharpe of 1 142. The values then called “sane” (from 1.11 to 1.63) used a wrong annualisation (study A03), so they are void too. Decision: Results discarded. Code repaired, and the optimisation restarted on the full period in study A02.
 
 #### Question and why now.
 
@@ -58,7 +58,7 @@ The project asked whether the MAD signal of Avramov, Kaplanski and Subrahmanyam 
 
 #### Data and protocol.
 
-Daily, 4-hour and 1-hour bars of 6 coins, from 2018. MAD is the ratio of a short to a long moving average, computed on the open price, with parameters \(x\), \(y\), a ratio method and a TEMA smoothing, chosen by Optuna with a walk-forward score (information ratio against buy-and-hold). First repairs: the recorded Sharpe was a constant NaN in the walk-forward branch; the “envelop” strategy used the buy price on its sell side and crashed when saving; the price column of MAD was made explicit (open, to avoid look-ahead). Then 18 studies were launched (6 coins \(\times\) 3 timeframes), with trials each, 5 folds, 12 months of training and 3 of validation. The Optuna files kept in `study/` (not versioned) are a later run of the same grid: studies of trials, the daily timeframe having been dropped (A02).
+Daily, 4-hour and 1-hour bars of 6 coins, from 2018. MAD is the ratio of a short to a long moving average, computed on the open price, with parameters \(x\), \(y\), a ratio method and a TEMA smoothing, chosen by Optuna with a walk-forward score (information ratio against buy-and-hold). First repairs: the recorded Sharpe was a constant NaN in the walk-forward branch; the “envelop” strategy used the buy price on its sell side and crashed when saving; the price column of MAD was made explicit (open, to avoid look-ahead). Then 18 studies were launched (6 coins \(\times\) 3 timeframes), with 300 trials each, 5 folds, 12 months of training and 3 of validation. The Optuna files kept in `study/` (not versioned) are a later run of the same grid: 12 studies of 300 trials, the daily timeframe having been dropped (A02).
 
 #### Pre-registered criteria.
 
@@ -66,7 +66,7 @@ None. This was a repair of the tool, with no hypothesis and no threshold written
 
 #### Results.
 
-The 18 studies finished without error, but the daily studies gave absurd values: the information ratio of DOT daily was about and its Sharpe about . Folds had two or three trades and almost no variance, so the denominator of the ratio collapsed. The first reading called “trustworthy” five studies with a Sharpe from to (ADA daily, BTC daily, DOT 4 hours, ADA 4 hours, ADA 1 hour; values from the research log, no result file kept).
+The 18 studies finished without error, but the daily studies gave absurd values: the information ratio of DOT daily was about 26 946 and its Sharpe about 1 142. Folds had two or three trades and almost no variance, so the denominator of the ratio collapsed. The first reading called “trustworthy” five studies with a Sharpe from 1.11 to 1.63 (ADA daily, BTC daily, DOT 4 hours, ADA 4 hours, ADA 1 hour; values from the research log, no result file kept).
 
 #### Doubts and controls.
 
@@ -86,7 +86,7 @@ No result file of this run exists. It cannot be re-run on the same code, because
 
 ## Walk-forward on the full period, windows per timeframe
 
-**Verdict card.** Question: Does the walk-forward optimisation of study A01 cover the whole history, and are its windows long enough to give a trustworthy score? Verdict: No on both counts. It covered only months of about 8 years. After the repair, 1-hour windows give folds, of them with enough trades; the daily timeframe gives none and is dropped. Decision: Method kept: full period, windows per timeframe, minimum of trades per fold, information ratio clipped at . Daily bars dropped.
+**Verdict card.** Question: Does the walk-forward optimisation of study A01 cover the whole history, and are its windows long enough to give a trustworthy score? Verdict: No on both counts. It covered only 15 months of about 8 years. After the repair, 1-hour windows give 27 folds, 26 of them with enough trades; the daily timeframe gives none and is dropped. Decision: Method kept: full period, windows per timeframe, minimum of 5 trades per fold, information ratio clipped at 3. Daily bars dropped.
 
 #### Question and why now.
 
@@ -94,35 +94,35 @@ The numbers of A01 came from a very short evaluation window. If the score used o
 
 #### Data and protocol.
 
-The optimiser used 5 folds of 3 months of validation, which is months from 2019-04 to 2020-07, in a history of about 8 years. The number of folds was removed so that folds roll to the end of the data. We measured, on BTC with \(x=10\), \(y=80\) and a TEMA, how many folds have at least trades, for several window sizes (the fold counts below). The values are measured on this one parameter set only.
+The optimiser used 5 folds of 3 months of validation, which is 15 months from 2019-04 to 2020-07, in a history of about 8 years. The number of folds was removed so that folds roll to the end of the data. We measured, on BTC with \(x=10\), \(y=80\) and a TEMA, how many folds have at least 5 trades, for several window sizes (the fold counts below). The values are measured on this one parameter set only.
 
 #### Pre-registered criteria.
 
-None. The windows (12/3 months for 1 hour, 18/6 for 4 hours) were chosen after seeing the fold counts, so this is a design choice made on the data, not a test. The hardening of the objective (a fold with fewer than trades is rejected, the information ratio is clipped at ) was added after the absurd values of A01.
+None. The windows (12/3 months for 1 hour, 18/6 for 4 hours) were chosen after seeing the fold counts, so this is a design choice made on the data, not a test. The hardening of the objective (a fold with fewer than 5 trades is rejected, the information ratio is clipped at 3) was added after the absurd values of A01.
 
 #### Results.
 
-On 1 hour almost all folds are usable. On 4 hours, the first windows gave only folds with enough trades. A longer window (18/6) gives of , with a median of trades per fold. Daily MAD crosses one about once per fold or less whatever the window, because its long average is too smooth.
+On 1 hour almost all folds are usable. On 4 hours, the first windows gave only 3 folds with enough trades. A longer window (18/6) gives 8 of 12, with a median of 5 trades per fold. Daily MAD crosses one about once per fold or less whatever the window, because its long average is too smooth.
 
 #### Doubts and controls.
 
-One coin and one parameter set decide the window sizes of all coins. A median of trades per fold on 4 hours is at the limit of the rule, so the 4-hour scores stay noisy. No control against random signals exists yet.
+One coin and one parameter set decide the window sizes of all coins. A median of 5 trades per fold on 4 hours is at the limit of the rule, so the 4-hour scores stay noisy. No control against random signals exists yet.
 
 #### What we got wrong.
 
-Before this repair, all walk-forward scores of the project were computed on months. Nobody had compared the covered period to the length of the data. Any statement made from those scores was about a short, thin early period.
+Before this repair, all walk-forward scores of the project were computed on 15 months. Nobody had compared the covered period to the length of the data. Any statement made from those scores was about a short, thin early period.
 
 #### Decision.
 
-Kept. Full period ( folds on 1 hour), windows per timeframe, minimum trades and clipping in the objective. Daily bars are dropped from the grid.
+Kept. Full period (27 folds on 1 hour), windows per timeframe, minimum trades and clipping in the objective. Daily bars are dropped from the grid.
 
 #### Open.
 
-The windows are fitted to BTC and not tested on other coins. A fold needs at least trades, but that number was chosen by hand.
+The windows are fitted to BTC and not tested on other coins. A fold needs at least 5 trades, but that number was chosen by hand.
 
 ## Trend gate (ADX), Sharpe bug and Merton stress test
 
-**Verdict card.** Question: Does a trend-strength gate (ADX above 25) improve MAD, and does the best configuration of the walk-forward survive synthetic price paths? Verdict: Negative as a stand-alone strategy. The gate improves the median Sharpe of the search in of 6 studies and the top decile in of 6, but the best configurations beat buy-and-hold on a fraction of synthetic paths between and , and a first table of Sharpe values was retracted. Decision: Gate kept as an improvement component. Merton test demoted from a selection gate to an optional tail-risk tool. Consistency-penalised objective adopted.
+**Verdict card.** Question: Does a trend-strength gate (ADX above 25) improve MAD, and does the best configuration of the walk-forward survive synthetic price paths? Verdict: Negative as a stand-alone strategy. The gate improves the median Sharpe of the search in 5 of 6 studies and the top decile in 6 of 6, but the best configurations beat buy-and-hold on a fraction of synthetic paths between 0.17 and 0.49, and a first table of Sharpe values was retracted. Decision: Gate kept as an improvement component. Merton test demoted from a selection gate to an optional tail-risk tool. Consistency-penalised objective adopted.
 
 #### Question and why now.
 
@@ -130,7 +130,7 @@ Plain MAD crosses one all the time in a sideways market and loses fees. A gate t
 
 #### Data and protocol.
 
-The gate adds two parameters (ADX window and threshold). A sanity check on BTC 4 hours from 2022-01 to 2023-06 (a hard window) used fixed parameters. Then plain and gated MAD were optimised with the walk-forward of A02 on BTC, ETH and BNB, in 1 hour and 4 hours, with trials per study. We compare the median and the 90th percentile of the out-of-sample Sharpe over all finite trials of a study. The Merton jump-diffusion test simulates price paths and records the share of paths on which the strategy beats buy-and-hold (robustness), for the 10 best trials of each 4-hour gated study (the files of `study/` are not versioned).
+The gate adds two parameters (ADX window and threshold). A sanity check on BTC 4 hours from 2022-01 to 2023-06 (a hard window) used fixed parameters. Then plain and gated MAD were optimised with the walk-forward of A02 on BTC, ETH and BNB, in 1 hour and 4 hours, with 300 trials per study. We compare the median and the 90th percentile of the out-of-sample Sharpe over all finite trials of a study. The Merton jump-diffusion test simulates price paths and records the share of paths on which the strategy beats buy-and-hold (robustness), for the 10 best trials of each 4-hour gated study (the files of `study/` are not versioned).
 
 #### Pre-registered criteria.
 
@@ -138,7 +138,7 @@ None. The comparison of medians was chosen after a first table was retracted. Th
 
 #### Results.
 
-On the sanity window the gate removed some whipsaw trades. On the full period the gate gives a higher median Sharpe than plain MAD in of 6 studies and a higher 90th percentile in of 6 (Table [1](#tab:a03reg)); most medians stay close to zero. On Merton paths the best robustness of the top trials is (BNB), (BTC) and (ETH). The Spearman correlation between the walk-forward score and the robustness over the 30 trials is : the best configurations on real history are not the best on synthetic paths.
+On the sanity window the gate removed some whipsaw trades. On the full period the gate gives a higher median Sharpe than plain MAD in 5 of 6 studies and a higher 90th percentile in 6 of 6 (Table [1](#tab:a03reg)); most medians stay close to zero. On Merton paths the best robustness of the top trials is 0.49 (BNB), 0.23 (BTC) and 0.17 (ETH). The Spearman correlation between the walk-forward score and the robustness over the 30 trials is \(-\)0.72: the best configurations on real history are not the best on synthetic paths.
 
 <div id="tab:a03reg">
 
@@ -151,15 +151,15 @@ Median and 90th percentile of the out-of-sample Sharpe over the trials of each s
 
 #### Doubts and controls.
 
-Medians and top deciles over trials are properties of a search, not performance of a strategy. Merton paths have independent increments, so a trend rule should score near one half by construction; part of the low robustness is a model artefact, not overfitting. Among the 10 best trials, , and (BNB, BTC, ETH) had a walk-forward score at the cap, and the best robustness among them is . The plain 1-day studies of the same folder have robustness near one half (BTC , ETH ) but with scores of or more, which are the degenerate values of A01.
+Medians and top deciles over trials are properties of a search, not performance of a strategy. Merton paths have independent increments, so a trend rule should score near one half by construction; part of the low robustness is a model artefact, not overfitting. Among the 10 best trials, 5, 5 and 10 (BNB, BTC, ETH) had a walk-forward score at the cap, and the best robustness among them is 0.17. The plain 1-day studies of the same folder have robustness near one half (BTC 0.46, ETH 0.52) but with scores of 13 or more, which are the degenerate values of A01.
 
 #### What we got wrong.
 
-The first version of the gate-against-plain table was retracted: the Sharpe function annualised with \(\sqrt{365}\) although the table has one row per trade, spaced by weeks. Values ran from \(-\) to \(+\); a BTC 4-hour fold read \(-\) and reads between \(-\) and \(+\) after the repair, which annualises with the mean spacing of the trades. The information ratio used for the optimisation was not affected. The “sane Sharpe” values of A01 were affected.
+The first version of the gate-against-plain table was retracted: the Sharpe function annualised with \(\sqrt{365}\) although the table has one row per trade, spaced by weeks. Values ran from \(-\)16 to \(+\)14; a BTC 4-hour fold read \(-\)13.5 and reads between \(-\)3 and \(+\)1 after the repair, which annualises with the mean spacing of the trades. The information ratio used for the optimisation was not affected. The “sane Sharpe” values of A01 were affected.
 
 #### Decision.
 
-The gate is an improvement component, not an edge. Merton is no longer a selection gate (model mismatch, and the walk-forward folds give the same warning more cheaply). The walk-forward objective is now the mean information ratio times the share of folds that beat buy-and-hold, with at least valid folds; the best objective fell from the cap to about .
+The gate is an improvement component, not an edge. Merton is no longer a selection gate (model mismatch, and the walk-forward folds give the same warning more cheaply). The walk-forward objective is now the mean information ratio times the share of folds that beat buy-and-hold, with at least 3 valid folds; the best objective fell from the cap to about 0.0 to 0.5.
 
 #### Open.
 
@@ -167,7 +167,7 @@ No stress test fits a trend rule (a bootstrap of blocks of real returns would). 
 
 ## Neutral band: three-way comparison
 
-**Verdict card.** Question: Does a neutral band around one (buy above one plus \(\delta\), sell below one minus \(\delta\)) remove the whipsaw of plain MAD, and which of plain, band and gate is best? Verdict: Negative. The band improves the median Sharpe of the search in of 6 studies against for the gate, but the medians stay small: a median above zero in (plain), (band) and (gate) studies of 6. The band cuts trades and drawdown and lowers the final return. Decision: MAD declared nearly dead as a stand-alone strategy. Stop tuning variants; keep it only as a weak component of a combination.
+**Verdict card.** Question: Does a neutral band around one (buy above one plus \(\delta\), sell below one minus \(\delta\)) remove the whipsaw of plain MAD, and which of plain, band and gate is best? Verdict: Negative. The band improves the median Sharpe of the search in 4 of 6 studies against 5 for the gate, but the medians stay small: a median above zero in 1 (plain), 2 (band) and 3 (gate) studies of 6. The band cuts trades and drawdown and lowers the final return. Decision: MAD declared nearly dead as a stand-alone strategy. Stop tuning variants; keep it only as a weak component of a combination.
 
 #### Question and why now.
 
@@ -175,7 +175,7 @@ Plain MAD flips when the ratio wobbles around one. The band adds one parameter \
 
 #### Data and protocol.
 
-Same coins, timeframes and walk-forward as A03 (BTC, ETH, BNB; 1 hour and 4 hours). Studies of the band have trials, studies of plain and gate have . The statistic is again the median and the 90th percentile of the out-of-sample Sharpe over trials. A mechanical check on ETH 4 hours with fixed parameters measured trades and drawdown.
+Same coins, timeframes and walk-forward as A03 (BTC, ETH, BNB; 1 hour and 4 hours). Studies of the band have 100 trials, studies of plain and gate have 300. The statistic is again the median and the 90th percentile of the out-of-sample Sharpe over trials. A mechanical check on ETH 4 hours with fixed parameters measured trades and drawdown.
 
 #### Pre-registered criteria.
 
@@ -183,7 +183,7 @@ None written. The tally of wins against plain MAD was defined while looking at t
 
 #### Results.
 
-Mechanically the band does its job: on ETH 4 hours trades fall from to between and and the maximum drawdown from to about , but the final return falls. Table [2](#tab:a04three) gives the three variants. The best median over all studies is (band), (plain) and (gate); all are small.
+Mechanically the band does its job: on ETH 4 hours trades fall from 93 to between 51 and 65 and the maximum drawdown from 41.5 % to about 36 %, but the final return falls. Table [2](#tab:a04three) gives the three variants. The best median over all studies is 0.48 (band), 0.39 (plain) and 0.33 (gate); all are small.
 
 <div id="tab:a04three">
 
@@ -196,7 +196,7 @@ Out-of-sample Sharpe over the trials of each study: median and 90th percentile, 
 
 #### Doubts and controls.
 
-The budgets differ ( trials for the band, for the others), so a median over trials is not comparable. A median over trials measures how good a random configuration is, not what the optimiser would deliver. The count of positive medians for the gate is from the table as typed; the log gives 4 because it counts the ETH 1-hour median, which is zero at two decimals, as positive.
+The budgets differ (100 trials for the band, 300 for the others), so a median over trials is not comparable. A median over trials measures how good a random configuration is, not what the optimiser would deliver. The count of positive medians for the gate is 3 from the table as typed; the log gives 4 because it counts the ETH 1-hour median, which is zero at two decimals, as positive.
 
 #### What we got wrong.
 
@@ -212,7 +212,7 @@ Equal budgets and a test against random signals were not run. The idea to use MA
 
 ## Volatility-normalised MAD and the Deflated Sharpe Ratio
 
-**Verdict card.** Question: Does a MAD with one parameter, normalised by volatility so that one rule transfers across coins, pass the Deflated Sharpe test? Verdict: Negative. The best configuration of every study has a Deflated Sharpe Ratio of at most , against a bar of ; the best lookback varies from to across studies. Decision: Project closed on 2026-06-06 with a negative answer. Volatility normalisation kept as the right form of any later momentum signal.
+**Verdict card.** Question: Does a MAD with one parameter, normalised by volatility so that one rule transfers across coins, pass the Deflated Sharpe test? Verdict: Negative. The best configuration of every study has a Deflated Sharpe Ratio of at most 0.36, against a bar of 0.95; the best lookback varies from 18 to 59 across studies. Decision: Project closed on 2026-06-06 with a negative answer. Volatility normalisation kept as the right form of any later momentum signal.
 
 #### Question and why now.
 
@@ -220,23 +220,23 @@ The raw MAD ratio is not scale-invariant, so the optimiser refits noise for ever
 
 #### Data and protocol.
 
-The signal is \(z=(\mathrm{EMA}_L/\mathrm{EMA}_{4L}-1)/\sigma\), where \(\sigma\) is the standard deviation of the log returns over \(4L\) bars. Long when \(z\) crosses above \(+1\), exit when it crosses below \(-1\); the threshold of one is fixed. One parameter (\(L\)) is optimised, with trials on studies (BTC, ETH, BNB; 1 hour and 4 hours). The DSR counts trials. Fee: per side.
+The signal is \(z=(\mathrm{EMA}_L/\mathrm{EMA}_{4L}-1)/\sigma\), where \(\sigma\) is the standard deviation of the log returns over \(4L\) bars. Long when \(z\) crosses above \(+1\), exit when it crosses below \(-1\); the threshold of one is fixed. One parameter (\(L\)) is optimised, with 100 trials on 6 studies (BTC, ETH, BNB; 1 hour and 4 hours). The DSR counts 100 trials. Fee: 0.1 % per side.
 
 #### Pre-registered criteria.
 
-The bar of is the usual level. The log does not show it written before the run, so this study is treated as not pre-registered. The trial count of is the number of trials of each study.
+The bar of 0.95 is the usual level. The log does not show it written before the run, so this study is treated as not pre-registered. The trial count of 100 is the number of trials of each study.
 
 #### Results.
 
-In-sample, the same lookback (15) on all coins gave a Sharpe between and : the scale-invariance works mechanically. On the walk-forward distribution, studies of 6 have a positive median and the best median is . The text gives the DSR of the best configuration of each study: the maximum is and the smallest are near zero.
+In-sample, the same lookback (15) on all coins gave a Sharpe between 0.60 and 0.78: the scale-invariance works mechanically. On the walk-forward distribution, 2 studies of 6 have a positive median and the best median is 0.32. The text gives the DSR of the best configuration of each study: the maximum is 0.36 and the smallest are near zero.
 
 #### Doubts and controls.
 
-The DSR here is computed on trade rows. Overlapping trades make it too high (see A09), so the true values are not higher than the ones shown and the negative answer is, if anything, conservative. The number of trials does not include the earlier variants (plain, band, gate), so selection bias is under-counted.
+The DSR here is computed on trade rows. Overlapping trades make it too high (see A09), so the true values are not higher than the ones shown and the negative answer is, if anything, conservative. The number of 100 trials does not include the earlier variants (plain, band, gate), so selection bias is under-counted.
 
 #### What we got wrong.
 
-The in-sample result of one lookback on all coins looked like progress. Only the walk-forward and the DSR showed that it is not: the winning lookback still moves from to between studies.
+The in-sample result of one lookback on all coins looked like progress. Only the walk-forward and the DSR showed that it is not: the winning lookback still moves from 18 to 59 between studies.
 
 #### Decision.
 
@@ -248,7 +248,7 @@ Whether a model or a rule on the trades of this MAD can add information (A06 onw
 
 ## Meta-labeling of MAD trades: first model
 
-**Verdict card.** Question: Can a model that predicts, from the entry features, whether a MAD trade will pay veto the bad trades? Verdict: Negative. The best Deflated Sharpe Ratio of the cells is against a bar of ; the cells with a higher mean owe it to a few outliers (kurtosis to ). Decision: Model veto dropped for this first version. The sequence model was not run, because the simple models do not beat the rule.
+**Verdict card.** Question: Can a model that predicts, from the entry features, whether a MAD trade will pay veto the bad trades? Verdict: Negative. The best Deflated Sharpe Ratio of the 48 cells is 0.20 against a bar of 0.95; the cells with a higher mean owe it to a few outliers (kurtosis 40 to 62). Decision: Model veto dropped for this first version. The sequence model was not run, because the simple models do not beat the rule.
 
 #### Question and why now.
 
@@ -256,15 +256,15 @@ After the closure of June, the question was changed: MAD gives many trades, and 
 
 #### Data and protocol.
 
-`run_meta.py`: BTC, ETH and BNB pooled, 1 hour and 4 hours. Primary rule: long when \(z\) crosses above zero, exit when it crosses below, fee per side. Models: logistic regression and gradient boosting, predicting a net-profitable trade from features at entry (\(z\), its change \(dz\), ADX, realised volatility, returns, volume, hour, gap). Expanding walk-forward on trades, training trades purged if they are not closed before the first test entry, with a 10-bar embargo. Veto thresholds from to . DSR with trials per timeframe.
+`run_meta.py`: BTC, ETH and BNB pooled, 1 hour and 4 hours. Primary rule: long when \(z\) crosses above zero, exit when it crosses below, fee 0.1 % per side. Models: logistic regression and gradient boosting, predicting a net-profitable trade from features at entry (\(z\), its change \(dz\), ADX, realised volatility, returns, volume, hour, gap). Expanding walk-forward on trades, training trades purged if they are not closed before the first test entry, with a 10-bar embargo. Veto thresholds from 0.50 to 0.60. DSR with 24 trials per timeframe.
 
 #### Pre-registered criteria.
 
-The grid, the bar of and the trial count are in the code, but the log has no criterion written in an earlier entry: treat this study as not pre-registered. The rule that the sequence model earns a place only if boosting beats the unfiltered rule was written together with the result.
+The grid, the bar of 0.95 and the trial count are in the code, but the log has no criterion written in an earlier entry: treat this study as not pre-registered. The rule that the sequence model earns a place only if boosting beats the unfiltered rule was written together with the result.
 
 #### Results.
 
-cells (Table [3](#tab:a06cells)). The number of kept trades per cell goes from to in the file ( in the log). No cell is always better than the unfiltered rule. The cell with the highest mean, 4 hours, boosting, lookback 10, threshold , keeps trades with a mean of against for all trades (the log gives a nearby value), but the kurtosis is to : a handful of outlier trades.
+48 cells (Table [3](#tab:a06cells)). The number of kept trades per cell goes from 1 to 140 in the file (3–140 in the log). No cell is always better than the unfiltered rule. The cell with the highest mean, 4 hours, boosting, lookback 10, threshold 0.50, keeps trades with a mean of 7.9 % against 1.4 % for all trades (the log gives a nearby value), but the kurtosis is 40 to 62: a handful of outlier trades.
 
 <div id="tab:a06cells">
 
@@ -293,7 +293,7 @@ Pool more assets to get more trades, and add a permutation control (study A07).
 
 ## Pooled model with a permutation control
 
-**Verdict card.** Question: With a model trained on 5 assets pooled and a control by random veto, does the veto of MAD trades beat chance? Verdict: Negative, with one fragile lead. Of cells, have a permutation \(p\) below (about expected by chance), and the best DSR is against . The lead is 4-hour boosting, lookback 5: it keeps of trades at a mean of against . Decision: Thread ended: the filter does not rescue MAD. The lead becomes a hypothesis tested in A08 and A09.
+**Verdict card.** Question: With a model trained on 5 assets pooled and a control by random veto, does the veto of MAD trades beat chance? Verdict: Negative, with one fragile lead. Of 33 cells, 7 have a permutation \(p\) below 0.05 (about 1.7 expected by chance), and the best DSR is 0.80 against 0.95. The lead is 4-hour boosting, lookback 5: it keeps 94 of 1 185 trades at a mean of 2.6 % against 0.07 %. Decision: Thread ended: the filter does not rescue MAD. The lead becomes a hypothesis tested in A08 and A09.
 
 #### Question and why now.
 
@@ -301,32 +301,32 @@ A06 had too few trades per cell and no control. Pooling five coins gives more tr
 
 #### Data and protocol.
 
-`run_meta_pooled.py`: BTC, ETH, BNB, ADA and DOT, one model per timeframe, events pooled and ordered in time, purged by timestamp with a 2-day embargo, lookbacks 5, 10 and 20, logistic and boosting, cells. Control: a random veto with the same number of kept trades, draws. DSR with trials per timeframe. Fee per side.
+`run_meta_pooled.py`: BTC, ETH, BNB, ADA and DOT, one model per timeframe, events pooled and ordered in time, purged by timestamp with a 2-day embargo, lookbacks 5, 10 and 20, logistic and boosting, 33 cells. Control: a random veto with the same number of kept trades, 2000 draws. DSR with 18 trials per timeframe. Fee 0.1 % per side.
 
 #### Pre-registered criteria.
 
-The control, the trial count and the bar of are part of the description of the run; no earlier entry of the log fixes them, so the study is not pre-registered. The threshold of \(p\) at is the usual one. There was no criterion on the size of the effect.
+The control, the trial count and the bar of 0.95 are part of the description of the run; no earlier entry of the log fixes them, so the study is not pre-registered. The threshold of \(p\) at 0.05 is the usual one. There was no criterion on the size of the effect.
 
 #### Results.
 
-On 1 hour there is nothing: the best DSR is and the median permutation \(p\) is . On 4 hours boosting two cells stand out (Table [4](#tab:a07pool)): lookback 5 with a permutation \(p\) shown as (no draw of did better) and a DSR of , lookback 10 with a \(p\) of and a DSR of . In the file, cells with \(p<\daAlpha\) are 4-hour boosting and are 1-hour cells with very few kept trades.
+On 1 hour there is nothing: the best DSR is 0.27 and the median permutation \(p\) is 0.36. On 4 hours boosting two cells stand out (Table [4](#tab:a07pool)): lookback 5 with a permutation \(p\) shown as 0.000 (no draw of 2000 did better) and a DSR of 0.80, lookback 10 with a \(p\) of 0.015 and a DSR of 0.44. In the file, 4 cells with \(p<0.05\) are 4-hour boosting and 3 are 1-hour cells with very few kept trades.
 
 <div id="tab:a07pool">
 
 | Timeframe | Model | Lookback | Threshold | Kept trades | Mean, all | Mean, kept | \(p\) | DSR |
 | :-------- | :---- | -------: | --------: | ----------: | --------: | ---------: | ----: | --: |
 
-Pooled 4-hour boosting cells of `results_pooled.csv` (measured, out of sample, net of fees). Means are per trade: all trades and kept trades. \(p\) is the permutation \(p\)-value; the DSR bar is .
+Pooled 4-hour boosting cells of `results_pooled.csv` (measured, out of sample, net of fees). Means are per trade: all trades and kept trades. \(p\) is the permutation \(p\)-value; the DSR bar is 0.95.
 
 </div>
 
 #### Doubts and controls.
 
-The lead is fragile: the median of the kept trades is negative ( and ), the win rate is only to , and the mean falls to to without the 3 best trades (figure from the research log, no result file kept). The five assets overlap in time, so the kept trades are not independent and the DSR is optimistic. The model seems to choose high-volatility trend phases where rare large winners occur: a regime filter, not entry timing.
+The lead is fragile: the median of the kept trades is negative (\(-\)0.9 % and \(-\)1.8 %), the win rate is only 30 % to 43 %, and the mean falls to +1.0 % to +1.5 % without the 3 best trades (figure from the research log, no result file kept). The five assets overlap in time, so the kept trades are not independent and the DSR is optimistic. The model seems to choose high-volatility trend phases where rare large winners occur: a regime filter, not entry timing.
 
 #### What we got wrong.
 
-The log says that all but one significant cell are 4-hour boosting. The file shows of them in 4-hour boosting and in 1 hour (with few kept trades). The statement was a rough summary; the counts above come from the file.
+The log says that all but one significant cell are 4-hour boosting. The file shows 4 of them in 4-hour boosting and 3 in 1 hour (with few kept trades). The statement was a rough summary; the counts above come from the file.
 
 #### Decision.
 
@@ -338,7 +338,7 @@ No test on data unseen by the model, no cluster-aware inference by calendar week
 
 ## Simple regime rules against the model
 
-**Verdict card.** Question: Is the boosting filter of A07 a regime filter, so that a simple rule on trend strength or volatility reproduces it? Verdict: No. ADX above 25 and a volatility rule do not reproduce the boosting model: on 4 hours, lookback 5, the Sharpe is and , against for all trades and for boosting. The drawdown cut of boosting is mostly lower exposure. Decision: Regime hypothesis rejected for these two rules. The model uses the entry jump \(dz\): a one-parameter rule on \(dz\) is tested in A09.
+**Verdict card.** Question: Is the boosting filter of A07 a regime filter, so that a simple rule on trend strength or volatility reproduces it? Verdict: No. ADX above 25 and a volatility rule do not reproduce the boosting model: on 4 hours, lookback 5, the Sharpe is \(-\)0.41 and \(-\)0.42, against 0.04 for all trades and 0.94 for boosting. The drawdown cut of boosting is mostly lower exposure. Decision: Regime hypothesis rejected for these two rules. The model uses the entry jump \(dz\): a one-parameter rule on \(dz\) is tested in A09.
 
 #### Question and why now.
 
@@ -346,7 +346,7 @@ The log of A07 read the lead as a regime filter. If it were true, ADX or volatil
 
 #### Data and protocol.
 
-`run_regime_study.py` and `feature_importance.py`. Long entries of MAD on BTC, ETH, BNB, ADA and DOT, equal weight, fee per side, walk-forward out of sample from 2021. Rules compared: all trades, ADX above 25, a volatility rule (volatility above its long-run median), boosting (probability at least ) and boosting with ADX. Controls: random vetoes with the same number of trades (median max drawdown and Sharpe), week-block bootstrap, permutation importance of the features.
+`run_regime_study.py` and `feature_importance.py`. Long entries of MAD on BTC, ETH, BNB, ADA and DOT, equal weight, fee 0.1 % per side, walk-forward out of sample from 2021. Rules compared: all trades, ADX above 25, a volatility rule (volatility above its long-run median), boosting (probability at least 0.50) and boosting with ADX. Controls: random vetoes with the same number of trades (median max drawdown and Sharpe), week-block bootstrap, permutation importance of the features.
 
 #### Pre-registered criteria.
 
@@ -354,7 +354,7 @@ The log of A07 had written the next step before this run: “test the regime rea
 
 #### Results.
 
-Table [5](#tab:a08) shows that the two simple rules lower drawdown but not the Sharpe. Boosting reaches a Sharpe of (lookback 5) and (lookback 10) with a drawdown of and , while it is in the market only to of the time and keeps to trades. At lookback 20 it is worse than all trades ( against ). Random vetoes of the same size: boosting beats of them on the Sharpe, but only to on the drawdown. The week-block bootstrap gives a probability of to that the Sharpe is above that of all trades (figure from the research log, no result file kept). On 1 hour boosting keeps of trades and earns about zero (Sharpe and ).
+Table [5](#tab:a08) shows that the two simple rules lower drawdown but not the Sharpe. Boosting reaches a Sharpe of 0.94 (lookback 5) and 1.05 (lookback 10) with a drawdown of \(-\)14 % and \(-\)13 %, while it is in the market only 16 % to 28 % of the time and keeps 53 to 100 trades. At lookback 20 it is worse than all trades (0.58 against 0.81). Random vetoes of the same size: boosting beats 99 % of them on the Sharpe, but only 68 % to 88 % on the drawdown. The week-block bootstrap gives a probability of 0.96 to 0.99 that the Sharpe is above that of all trades (figure from the research log, no result file kept). On 1 hour boosting keeps 2 %–7 % of trades and earns about zero (Sharpe 0.05 and \(-\)0.05).
 
 <div id="tab:a08">
 
@@ -369,7 +369,7 @@ Equal-weight portfolio of 5 assets, 4 hours, out of sample from 2021, net of fee
 
 #### Doubts and controls.
 
-One out-of-sample path, assets overlapping in time, and a headline cell chosen after A07. The AUC of the model is only to on the last part of the sample. Permutation importance puts \(dz\) first (the jump of \(z\) on the entry bar), then the volume ratio and \(z\); ADX and realised volatility rank low. The model prefers sharp, high-volume crossings and not a trending or high-volatility regime.
+One out-of-sample path, assets overlapping in time, and a headline cell chosen after A07. The AUC of the model is only 0.59 to 0.63 on the last part of the sample. Permutation importance puts \(dz\) first (the jump of \(z\) on the entry bar), then the volume ratio and \(z\); ADX and realised volatility rank low. The model prefers sharp, high-volume crossings and not a trending or high-volatility regime.
 
 #### What we got wrong.
 
@@ -385,7 +385,7 @@ A one-parameter rule on \(dz\) (A09). A model trained up to 2023 and frozen, sco
 
 ## One-parameter rule on the entry jump \(dz\)
 
-**Verdict card.** Question: Does a one-parameter rule (keep the trade if \(dz\) is large, optionally with high volume) match the boosting model, and does it survive a correction for the number of tests and a second set of coins? Verdict: Hypothesis, not validated. On 4 hours the rule beats the model on Sharpe, but the weekly DSR is at most against a bar of , and the best rule (lookback 5, with volume) has a Sharpe of against for all trades on SOL, XRP and LINK. A trade-level DSR of was retracted. Decision: Rule kept as a hypothesis that works in direction on lookbacks 10 and 20. Boosting dropped: the rule gives the same result without a model.
+**Verdict card.** Question: Does a one-parameter rule (keep the trade if \(dz\) is large, optionally with high volume) match the boosting model, and does it survive a correction for the number of tests and a second set of coins? Verdict: Hypothesis, not validated. On 4 hours the rule beats the model on Sharpe, but the weekly DSR is at most 0.75 against a bar of 0.95, and the best rule (lookback 5, with volume) has a Sharpe of \(-\)0.07 against 0.43 for all trades on SOL, XRP and LINK. A trade-level DSR of 0.98 was retracted. Decision: Rule kept as a hypothesis that works in direction on lookbacks 10 and 20. Boosting dropped: the rule gives the same result without a model.
 
 #### Question and why now.
 
@@ -393,15 +393,15 @@ The pre-written criterion of A07 and A08 said: if a one-parameter rule matches b
 
 #### Data and protocol.
 
-Same equal-weight portfolio as A08. A trade is kept if \(dz\) is above the quantile \(q\) ( for the main rule) of \(dz\) over earlier closed trades, only the training trades. The variant with volume also needs the volume of the previous bar to be above its mean of 50 bars. The DSR was first computed on pooled trades with trials, an estimate by the author, then on weekly returns of the portfolio (about weeks), where trades do not overlap, with , and 300 trials. New assets: SOL, XRP and LINK, with 4-hour bars rebuilt from 1-hour bars (open exact, close within a small error, volume clearly different in the worst bar); models refit on them alone. Fee per side.
+Same equal-weight portfolio as A08. A trade is kept if \(dz\) is above the quantile \(q\) (0.67 for the main rule) of \(dz\) over earlier closed trades, only the training trades. The variant with volume also needs the volume of the previous bar to be above its mean of 50 bars. The DSR was first computed on pooled trades with 36 trials, an estimate by the author, then on weekly returns of the portfolio (about 248 weeks), where trades do not overlap, with 36, 100 and 300 trials. New assets: SOL, XRP and LINK, with 4-hour bars rebuilt from 1-hour bars (open exact, close within a small error, volume clearly different in the worst bar); models refit on them alone. Fee 0.1 % per side.
 
 #### Pre-registered criteria.
 
-The drop-the-model criterion was written before the run (A07 and A08). The quantiles and the volume variant were fixed in the code. The trial count of is the author’s own count, and the author later estimated that more configurations had been run, “more like ”. The replication on SOL, XRP and LINK was planned as a new-asset test, not a new-time test.
+The drop-the-model criterion was written before the run (A07 and A08). The quantiles and the volume variant were fixed in the code. The trial count of 36 is the author’s own count, and the author later estimated that more configurations had been run, “more like 100”. The replication on SOL, XRP and LINK was planned as a new-asset test, not a new-time test.
 
 #### Results.
 
-4 hours (Table [6](#tab:a09main)): with the quantile of , the Sharpe is , and for lookbacks 5, 10 and 20, with volume , and , against , and for boosting. The rule keeps to trades and is in the market of the time (lookback 5). The drawdown is to , worse than boosting, with more exposure. The random-veto percentile of the Sharpe is to (figure from the research log, no result file kept). On 1 hour all rules have a negative Sharpe (lookback 5: and against for all trades) except one, the highest quantile at lookback 5 ().
+4 hours (Table [6](#tab:a09main)): with the quantile of 0.67, the Sharpe is 1.11, 0.78 and 1.05 for lookbacks 5, 10 and 20, with volume 1.44, 1.07 and 0.99, against 0.94, 1.05 and 0.58 for boosting. The rule keeps 79 to 423 trades and is in the market 47 % of the time (lookback 5). The drawdown is \(-\)29 % to \(-\)30 %, worse than boosting, with more exposure. The random-veto percentile of the Sharpe is 92 % to 100 % (figure from the research log, no result file kept). On 1 hour all rules have a negative Sharpe (lookback 5: \(-\)0.17 and \(-\)0.22 against \(-\)1.06 for all trades) except one, the highest quantile at lookback 5 (0.25).
 
 <div id="tab:a09main">
 
@@ -414,14 +414,14 @@ Rule on \(dz\) against all trades, 4 hours, 5 assets, out of sample (measured, n
 
 </div>
 
-The correction (Table [7](#tab:a09dsr)): on weekly returns the best DSR is (lookback 5 with volume, trials) and falls to at 300 trials. No rule passes . Replication ((figure from the research log, no result file kept)): at lookback 5 the rule with volume is below the plain rule on the new assets ( against ) and boosting is negative; lookbacks 10 and 20 replicate in direction, and the best weekly DSR is . Per asset (`per_asset.csv`, 8 assets, lookbacks 5 and 10): the final value beats buy-and-hold on of 8 assets at each lookback, the Sharpe on of 8, with to of time invested; SOL gives at lookback 5 and at lookback 10 (final value of one dollar), a single run-up. Figure [1](#fig:a09cum) shows the growth of one dollar.
+The correction (Table [7](#tab:a09dsr)): on weekly returns the best DSR is 0.75 (lookback 5 with volume, 36 trials) and falls to 0.40 at 300 trials. No rule passes 0.95. Replication ((figure from the research log, no result file kept)): at lookback 5 the rule with volume is below the plain rule on the new assets (\(-\)0.07 against 0.43) and boosting is negative; lookbacks 10 and 20 replicate in direction, and the best weekly DSR is 0.65. Per asset (`per_asset.csv`, 8 assets, lookbacks 5 and 10): the final value beats buy-and-hold on 7 of 8 assets at each lookback, the Sharpe on 5 of 8, with 13 % to 24 % of time invested; SOL gives 0.89 at lookback 5 and 6.56 at lookback 10 (final value of one dollar), a single run-up. Figure [1](#fig:a09cum) shows the growth of one dollar.
 
 <div id="tab:a09dsr">
 
-| Lookback | Rule | Weeks | trials | trials | trials |
-| :------- | :--- | ----: | -----: | -----: | -----: |
+| Lookback | Rule | Weeks | 36 trials | 100 trials | 300 trials |
+| :------- | :--- | ----: | --------: | ---------: | ---------: |
 
-Deflated Sharpe Ratio of the rule on weekly returns of the portfolio (estimated from the series of the study; bar ), for three trial counts.
+Deflated Sharpe Ratio of the rule on weekly returns of the portfolio (estimated from the series of the study; bar 0.95), for three trial counts.
 
 </div>
 
@@ -433,7 +433,7 @@ Weeks, not trades, give the right unit for the DSR. Even so, the best rule and l
 
 #### What we got wrong.
 
-The first report said that one rule passes the DSR bar (). It treated hundreds of correlated trades as independent and used an estimated trial count. The weekly version removed that claim on the same night. The headline combination (lookback 5, volume) is also the one that failed on the new assets.
+The first report said that one rule passes the DSR bar (0.98). It treated hundreds of correlated trades as independent and used an estimated trial count. The weekly version removed that claim on the same night. The headline combination (lookback 5, volume) is also the one that failed on the new assets.
 
 #### Decision.
 
@@ -445,7 +445,7 @@ A rule fixed in advance on data after the fit (the freeze of A10). Sizing by ris
 
 ## Lookback ensemble, exposure-matched drawdown and frozen forward test
 
-**Verdict card.** Question: Does averaging the lookbacks 5, 10 and 20 stabilise the \(dz\) rule, is its drawdown cut an edge or only exposure, and does a rule frozen on 2026-02-28 hold on newer data? Verdict: Frozen, no information yet. The ensemble has a Sharpe of against for buy-and-hold, but a weekly DSR of (bar ) and a drawdown that buy-and-hold scaled to the same exposure matches ( against ). Forward, the rule ends above buy-and-hold on only of 8 coins. Decision: Drawdown claims withdrawn: they were exposure. The rule is frozen for monitoring; no edge is claimed.
+**Verdict card.** Question: Does averaging the lookbacks 5, 10 and 20 stabilise the \(dz\) rule, is its drawdown cut an edge or only exposure, and does a rule frozen on 2026-02-28 hold on newer data? Verdict: Frozen, no information yet. The ensemble has a Sharpe of 1.16 against 0.59 for buy-and-hold, but a weekly DSR of 0.70 (bar 0.95) and a drawdown that buy-and-hold scaled to the same exposure matches (\(-\)19 % against \(-\)27 %). Forward, the rule ends above buy-and-hold on only 2 of 8 coins. Decision: Drawdown claims withdrawn: they were exposure. The rule is frozen for monitoring; no edge is claimed.
 
 #### Question and why now.
 
@@ -453,7 +453,7 @@ A09 showed that no lookback wins everywhere. Averaging lookbacks should reduce t
 
 #### Data and protocol.
 
-Rule: \(dz\) above the quantile of earlier trades and volume above its mean of 50 bars, lookbacks 5, 10 and 20 as three sleeves of equal capital, 8 assets, out of sample from 2022-06, fee per side. The 4-hour files of BNB, ADA and DOT were completed with closed bars up to the date of the run (gap since 2024-05). Exposure-matched benchmarks: buy-and-hold scaled to the exposure of the rule, all trades scaled to the same exposure, and a volatility-managed buy-and-hold. Forward test: thresholds fixed on trades closed before and stored in `frozen_rule.json` (, and for the three lookbacks); trades after that date are scored.
+Rule: \(dz\) above the quantile 0.67 of earlier trades and volume above its mean of 50 bars, lookbacks 5, 10 and 20 as three sleeves of equal capital, 8 assets, out of sample from 2022-06, fee 0.1 % per side. The 4-hour files of BNB, ADA and DOT were completed with closed bars up to the date of the run (gap since 2024-05). Exposure-matched benchmarks: buy-and-hold scaled to the exposure of the rule, all trades scaled to the same exposure, and a volatility-managed buy-and-hold. Forward test: thresholds fixed on trades closed before 2026-02-28 and stored in `frozen_rule.json` (0.445, 0.303 and 0.222 for the three lookbacks); trades after that date are scored.
 
 #### Pre-registered criteria.
 
@@ -461,7 +461,7 @@ The ensemble and the exposure comparison were not pre-specified: they were done 
 
 #### Results.
 
-Table [8](#tab:a10pool). The ensemble beats buy-and-hold on the Sharpe on of 8 assets, against , and for the lookbacks alone; the spread of the Sharpe across assets falls from to . The ensemble is invested of the time. Its annual return is against for buy-and-hold at the same exposure, but its drawdown is against ; all trades at the same exposure give and a volatility-managed buy-and-hold with a Sharpe of . The value of the rule is return per unit of exposure, not lower drawdown. Forward (Table [9](#tab:a10fwd), measured from the files): buy-and-hold ends at on average (equal to the log) and the rule ends above it on only coins, above the all-trades ensemble on . For the pooled portfolio, the log gives (figure from the research log, no result file kept): Sharpe , drawdown , final value , against , , for buy-and-hold and , , for all trades. The rule keeps , and trades with a net mean of , and , while all trades average between and .
+Table [8](#tab:a10pool). The ensemble beats buy-and-hold on the Sharpe on 6 of 8 assets, against 5, 4 and 5 for the lookbacks alone; the spread of the Sharpe across assets falls from 0.67 to 0.42. The ensemble is invested 19 % of the time. Its annual return is 21.5 % against 6.6 % for buy-and-hold at the same exposure, but its drawdown is \(-\)27 % against \(-\)19 %; all trades at the same exposure give \(-\)26 % and a volatility-managed buy-and-hold \(-\)19 % with a Sharpe of 0.45. The value of the rule is return per unit of exposure, not lower drawdown. Forward (Table [9](#tab:a10fwd), measured from the files): buy-and-hold ends at 1.068 on average (equal to the log) and the rule ends above it on only 2 coins, above the all-trades ensemble on 6. For the pooled portfolio, the log gives (figure from the research log, no result file kept): Sharpe 0.13, drawdown \(-\)9.7 %, final value 1.006, against 0.45, \(-\)33.5 %, 1.068 for buy-and-hold and \(-\)0.39, \(-\)25 %, 0.90 for all trades. The rule keeps 106, 64 and 33 trades with a net mean of +0.19 %, +0.04 % and \(-\)0.15 %, while all trades average between \(-\)0.36 % and \(-\)0.23 %.
 
 <div id="tab:a10pool">
 
@@ -483,7 +483,7 @@ Forward test since the freeze (measured, one dollar at the start): buy-and-hold 
 
 #### Doubts and controls.
 
-The ensemble result is in sample for the choice of the rule (A09). The weekly DSR of counts the trials of the table and not the whole thread. The forward period is short and contains a part that was seen while choosing the rule: less than a year and a few hundred trades. The forward pooled values are not in a result file (figure from the research log, no result file kept). Funding, slippage and survivorship are not modelled.
+The ensemble result is in sample for the choice of the rule (A09). The weekly DSR of 0.70 counts the trials of the table and not the whole thread. The forward period is short and contains a part that was seen while choosing the rule: less than a year and a few hundred trades. The forward pooled values are not in a result file (figure from the research log, no result file kept). Funding, slippage and survivorship are not modelled.
 
 #### What we got wrong.
 
@@ -499,7 +499,7 @@ A numeric criterion written now for the next score. The rule is not tested on ot
 
 ## MAD-Velocity of Arrington on crypto
 
-**Verdict card.** Question: Does a MAD signal from the literature (MAD-Velocity, with its published parameters) add anything to exposure-matched buy-and-hold on crypto? Verdict: No information. The best of 6 variants has a Sharpe of and a DSR of , against for buy-and-hold; only of 6 variants has a Sharpe above buy-and-hold. Drawdowns stay between and . Decision: Closed. The breakout (a short hold after a volatility-scaled rise) remains the only signal of the project with a result above the noise.
+**Verdict card.** Question: Does a MAD signal from the literature (MAD-Velocity, with its published parameters) add anything to exposure-matched buy-and-hold on crypto? Verdict: No information. The best of 6 variants has a Sharpe of 0.74 and a DSR of 0.77, against 0.73 for buy-and-hold; only 1 of 6 variants has a Sharpe above buy-and-hold. Drawdowns stay between \(-\)58 % and \(-\)80 %. Decision: Closed. The breakout (a short hold after a volatility-scaled rise) remains the only signal of the project with a result above the noise.
 
 #### Question and why now.
 
@@ -507,7 +507,7 @@ A paper of July 2026 (L. Arrington, self-published, not peer reviewed) reports 
 
 #### Data and protocol.
 
-Reading of the paper first. Its claims are gross of costs; its per-day CAGR uses only invested days, which flatters a partly invested rule; its only significant result is a McNemar test with \(p=\daElevenMcnemar\) among about 7 variants, without correction; its index headline ( against ) comes from 4 weak sub-variants of one idea, with no out-of-sample split (read from the paper, not recomputed). Run (`run_velocity.py`): the paper parameters untouched (windows of 20, 255 and 5 days, velocity above its fixed level, exit when \(z\) falls from above 1 to 1 or below), long only, fee per side, 8 coins equal weight, daily and 4-hour bars with windows \(\times6\), DSR with 6 trials.
+Reading of the paper first. Its claims are gross of costs; its per-day CAGR uses only invested days, which flatters a partly invested rule; its only significant result is a McNemar test with \(p=0.021\) among about 7 variants, without correction; its index headline (13.4 % against 10.9 %) comes from 4 weak sub-variants of one idea, with no out-of-sample split (read from the paper, not recomputed). Run (`run_velocity.py`): the paper parameters untouched (windows of 20, 255 and 5 days, velocity above its fixed level, exit when \(z\) falls from above 1 to 1 or below), long only, fee 0.1 % per side, 8 coins equal weight, daily and 4-hour bars with windows \(\times6\), DSR with 6 trials.
 
 #### Pre-registered criteria.
 
@@ -515,7 +515,7 @@ The parameters and the trial count were fixed before the run. The comparison to 
 
 #### Results.
 
-Table [10](#tab:a11vel). Daily: the confirmed re-crossing (MAD alone) has the best Sharpe () against for buy-and-hold, whose compound annual return is . The velocity gate is the worst variant, in the same order as in the paper. The mean net trade is between and ( trades for the confirmed variant). of calendar years are positive for every variant. The 4-hour variants are worse.
+Table [10](#tab:a11vel). Daily: the confirmed re-crossing (MAD alone) has the best Sharpe (0.74) against 0.73 for buy-and-hold, whose compound annual return is 29 %. The velocity gate is the worst variant, in the same order as in the paper. The mean net trade is between 4.2 % and 7.9 % (294 trades for the confirmed variant). 5 of 8 calendar years are positive for every variant. The 4-hour variants are worse.
 
 <div id="tab:a11vel">
 
@@ -544,7 +544,7 @@ None planned. A test of the velocity gate on the paper’s own data would need t
 
 ## MAD on ETFs and futures
 
-**Verdict card.** Question: Does the volatility-normalised MAD have timing information on ETFs and futures? Verdict: No information. Of long-only rows, have a permutation \(p\) of the mean return below and have one above (worse than random timing); have a \(p\) of the Sharpe below , against about expected by chance. Decision: Closed: same conclusion as for crypto. The drawdown reduction is lower exposure.
+**Verdict card.** Question: Does the volatility-normalised MAD have timing information on 35 ETFs and 40 futures? Verdict: No information. Of 70 long-only rows, 0 have a permutation \(p\) of the mean return below 0.05 and 16 have one above 0.95 (worse than random timing); 4 have a \(p\) of the Sharpe below 0.05, against about 3.5 expected by chance. Decision: Closed: same conclusion as for crypto. The drawdown reduction is lower exposure.
 
 #### Question and why now.
 
@@ -552,15 +552,15 @@ The request was to test MAD on other assets. If MAD carries timing information, 
 
 #### Data and protocol.
 
-`run_otherassets.py`: US ETFs (equities, bonds, commodities, currencies; the docstring lists one more, the log and the data have ) and continuous futures, daily bars, lookbacks of 5, 10, 20 and 40 days, same \(z\), long while \(z>0\), trade at the open. Control: circular shift of each position series (keeps exposure, trade count and durations), many draws: \(p\) for the mean return and for the Sharpe. A small \(p\) means better than random timing; a \(p\) above means worse. The grid is groups \(\times\) 5 specifications (4 lookbacks and an ensemble), long-only and long/short.
+`run_otherassets.py`: 35 US ETFs (equities, bonds, commodities, currencies; the docstring lists one more, the log and the data have 35) and 40 continuous futures, daily bars, lookbacks of 5, 10, 20 and 40 days, same \(z\), long while \(z>0\), trade at the open. Control: circular shift of each position series (keeps exposure, trade count and durations), many draws: \(p\) for the mean return and for the Sharpe. A small \(p\) means better than random timing; a \(p\) above 0.95 means worse. The grid is 14 groups \(\times\) 5 specifications (4 lookbacks and an ensemble), long-only and long/short.
 
 #### Pre-registered criteria.
 
-The grid, the control and the two \(p\)-values were fixed before the run, and the number of rows expected below by chance was computed ().
+The grid, the control and the two \(p\)-values were fixed before the run, and the number of rows expected below 0.05 by chance was computed (3.5).
 
 #### Results.
 
-Table [11](#tab:a12groups): lookback 20, long-only. For all ETFs, the Sharpe is against for buy-and-hold, with an exposure of and a drawdown of against ; the gross annual return of the rule is against for random timing (\(p\) of the mean , \(p\) of the Sharpe ). The weekly DSR is , which only tests that the Sharpe is above zero. For all futures the Sharpe is against and \(p=\daTwelveFutPMean\). The rows with \(p\) of the Sharpe below are equity-index futures and one bond ETF. Per asset, of assets at lookback 20 and for the ensemble have \(p<\daAlpha\), against expected. Long/short is worse (ETFs , futures ).
+Table [11](#tab:a12groups): lookback 20, long-only. For all ETFs, the Sharpe is 0.71 against 0.60 for buy-and-hold, with an exposure of 62 % and a drawdown of \(-\)11 % against \(-\)37 %; the gross annual return of the rule is 4.5 % against 4.8 % for random timing (\(p\) of the mean 0.77, \(p\) of the Sharpe 0.07). The weekly DSR is 0.95, which only tests that the Sharpe is above zero. For all futures the Sharpe is 0.49 against 0.79 and \(p=0.98\). The rows with \(p\) of the Sharpe below 0.05 are 3 equity-index futures and one bond ETF. Per asset, 0 of 75 assets at lookback 20 and 2 for the ensemble have \(p<0.05\), against 3.8 expected. Long/short is worse (ETFs 0.21, futures \(-\)0.19).
 
 <div id="tab:a12groups">
 
@@ -571,15 +571,15 @@ Lookback 20, long-only, by group (measured): number of assets, Sharpe of the rul
 
 </div>
 
-Costs (ensemble specification, not lookback 20; table `A_oa_costs` of the build script): the Sharpe of all ETFs goes from without cost to at per side.
+Costs (ensemble specification, not lookback 20; table `A_oa_costs` of the build script): the Sharpe of all ETFs goes from 0.70 without cost to 0.50 at 0.1 % per side.
 
 #### Doubts and controls.
 
-Rows overlap (the groups share assets and the specifications are correlated), so the count of significant rows is not a count of independent tests. A \(p\) above in rows is itself informative: MAD is worse than random timing with the same exposure in many classes. Survivorship of the ETF and futures lists was not examined. The dz rule and the model veto were not run on these assets.
+Rows overlap (the groups share assets and the specifications are correlated), so the count of significant rows is not a count of independent tests. A \(p\) above 0.95 in 16 rows is itself informative: MAD is worse than random timing with the same exposure in many classes. Survivorship of the ETF and futures lists was not examined. The dz rule and the model veto were not run on these assets.
 
 #### What we got wrong.
 
-The log gives for all ETFs at lookback 20 a Sharpe one hundredth higher than the result file (). We use the file. The docstring of the script lists one more ETF than the data ().
+The log gives for all ETFs at lookback 20 a Sharpe one hundredth higher than the result file (0.71). We use the file. The docstring of the script lists one more ETF than the data (35).
 
 #### Decision.
 
@@ -591,15 +591,15 @@ The dz rule and meta-labeling on other assets. A longer signal (A13).
 
 ## Literature review and long-horizon trend with volatility targeting
 
-**Verdict card.** Question: Does a 12-month trend signal with volatility targeting, the form that the literature supports, show timing information on the same assets? Verdict: Hypothesis. For all assets the 12-month signal has a Sharpe of against for the volatility-targeted buy-and-hold, with a drawdown of against , but \(p\) of the mean is and \(p\) of the Sharpe : borderline, with a risk gain only. Decision: Not an edge to rely on. Kept as a risk tool. MAD is the weakest of the signals tested.
+**Verdict card.** Question: Does a 12-month trend signal with volatility targeting, the form that the literature supports, show timing information on the same 75 assets? Verdict: Hypothesis. For all assets the 12-month signal has a Sharpe of 0.97 against 0.89 for the volatility-targeted buy-and-hold, with a drawdown of \(-\)6 % against \(-\)15 %, but \(p\) of the mean is 0.047 and \(p\) of the Sharpe 0.066: borderline, with a risk gain only. Decision: Not an edge to rely on. Kept as a risk tool. MAD is the weakest of the signals tested.
 
 #### Question and why now.
 
-A literature review followed the negative results. The MAD of Avramov, Kaplanski and Subrahmanyam is a cross-sectional predictor on equities (distance of averages over days), not a time-series signal. Time-series momentum (Moskowitz, Ooi and Pedersen; Hurst, Ooi and Pedersen) works with a 12-month signal and volatility-scaled positions. The review used search extracts only; the papers were not read in full.
+A literature review followed the negative results. The MAD of Avramov, Kaplanski and Subrahmanyam is a cross-sectional predictor on equities (distance of averages over 21 / 200 days), not a time-series signal. Time-series momentum (Moskowitz, Ooi and Pedersen; Hurst, Ooi and Pedersen) works with a 12-month signal and volatility-scaled positions. The review used search extracts only; the papers were not read in full.
 
 #### Data and protocol.
 
-`run_tsmom.py`: the ETFs and futures of A12. Signals: sign of the 252-day return (12 months), of the 126-day return, MAD with a lookback of 63 days, and the mean of the three signs. Long-only and long/short. Size: a fixed annual-volatility target divided by the 60-day volatility, capped, updated every 5 bars. Fee per side in the main table, shown. Benchmark: the same sizing with the signal fixed to long. Control: one common circular shift of the position series.
+`run_tsmom.py`: the 35 ETFs and 40 futures of A12. Signals: sign of the 252-day return (12 months), of the 126-day return, MAD with a lookback of 63 days, and the mean of the three signs. Long-only and long/short. Size: a fixed annual-volatility target divided by the 60-day volatility, capped, updated every 5 bars. Fee 0.05 % per side in the main table, 0.1 % shown. Benchmark: the same sizing with the signal fixed to long. Control: one common circular shift of the position series.
 
 #### Pre-registered criteria.
 
@@ -607,24 +607,24 @@ Written in the log before the run: the four signals, the sizing, the fee, the be
 
 #### Results.
 
-Table [12](#tab:a13): the 12-month signal on all assets has a Sharpe of and the other signals are lower; the MAD signal reaches with \(p=\daThirteenMadP\) for the Sharpe. The weekly DSR of is high because it only tests the Sharpe against zero, and the benchmark has a Sharpe of . For long-only rows, have \(p<\daAlpha\) for the mean and for the Sharpe, against about expected (rows overlap). In separate classes ( classes) the Sharpe is above the benchmark in and the drawdown is smaller in . For futures alone, the Sharpe is against , with \(p\) of and . Long/short is below long-only ( for all assets).
+Table [12](#tab:a13): the 12-month signal on all assets has a Sharpe of 0.97 and the other signals are lower; the MAD signal reaches 0.83 with \(p=0.33\) for the Sharpe. The weekly DSR of 0.997 is high because it only tests the Sharpe against zero, and the benchmark has a Sharpe of 0.89. For 60 long-only rows, 5 have \(p<0.05\) for the mean and 1 for the Sharpe, against about 3 expected (rows overlap). In separate classes (12 classes) the Sharpe is above the benchmark in 6 and the drawdown is smaller in 12. For futures alone, the Sharpe is 0.83 against 0.76, with \(p\) of 0.025 and 0.041. Long/short is below long-only (0.64 for all assets).
 
 <div id="tab:a13">
 
 | Signal | Sharpe | Benchmark | Max DD | Benchmark DD | Volatility | \(p\) mean | \(p\) Sharpe | DSR |
 | :----- | -----: | --------: | -----: | -----------: | ---------: | ---------: | -----------: | --: |
 
-All assets, long-only, by signal (measured, fee per side): Sharpe of the rule and of the benchmark, maximum drawdown of both, annual volatility of the portfolio, permutation \(p\) of the mean and of the Sharpe, weekly DSR.
+All 75 assets, long-only, by signal (measured, fee 0.05 % per side): Sharpe of the rule and of the benchmark, maximum drawdown of both, annual volatility of the portfolio, permutation \(p\) of the mean and of the Sharpe, weekly DSR.
 
 </div>
 
 #### Doubts and controls.
 
-The benchmark carries most of the Sharpe: constant volatility already lifts the ETF Sharpe, so the gain from the signal is small. The two \(p\)-values near come after many rows. At a fee of the Sharpe is , so costs do not change the reading. The futures group alone has \(p\) of and , below , but the count of such rows over the grid is near chance.
+The benchmark carries most of the Sharpe: constant volatility already lifts the ETF Sharpe, so the gain from the signal is small. The two \(p\)-values near 0.05 come after many rows. At a fee of 0.1 % the Sharpe is 0.91, so costs do not change the reading. The futures group alone has \(p\) of 0.025 and 0.041, below 0.05, but the count of such rows over the grid is near chance.
 
 #### What we got wrong.
 
-Reading the weekly DSR of alone would suggest a strong result; it only says that the Sharpe is positive, which the benchmark also achieves.
+Reading the weekly DSR of 0.997 alone would suggest a strong result; it only says that the Sharpe is positive, which the benchmark also achieves.
 
 #### Decision.
 
@@ -636,7 +636,7 @@ Same signal on crypto (A14).
 
 ## 12-month trend with volatility targeting on crypto
 
-**Verdict card.** Question: Does the 12-month signal with volatility targeting show timing information on crypto? Verdict: No information. None of the long-only rows has \(p<\daAlpha\) (smallest \(p\) of the mean: ). The 12-month rule on 8 coins has a Sharpe of against (with \(p=\daFourteenEightP\)), and fails on 50 perpetuals ( against ). Decision: Closed. Same conclusion as for ETFs and futures: lower drawdown at about the same return, no timing evidence.
+**Verdict card.** Question: Does the 12-month signal with volatility targeting show timing information on crypto? Verdict: No information. None of the 12 long-only rows has \(p<0.05\) (smallest \(p\) of the mean: 0.17). The 12-month rule on 8 coins has a Sharpe of 0.86 against 0.65 (with \(p=0.19\)), and fails on 50 perpetuals (0.33 against 0.36). Decision: Closed. Same conclusion as for ETFs and futures: lower drawdown at about the same return, no timing evidence.
 
 #### Question and why now.
 
@@ -644,7 +644,7 @@ A13 left a borderline result on traditional assets. Crypto is the market of the 
 
 #### Data and protocol.
 
-`run_tsmom_crypto.py`: same specification as A13 with windows in calendar days (365, 182 and 91), 365 bars per year, signal and size updated every 7 bars, the same volatility target per coin, fee per side ( shown). Groups: BTC, the 8 coins, and 50 perpetuals; daily bars from complete 4-hour bars. The results of A13 were checked unchanged after the code was generalised.
+`run_tsmom_crypto.py`: same specification as A13 with windows in calendar days (365, 182 and 91), 365 bars per year, signal and size updated every 7 bars, the same volatility target per coin, fee 0.1 % per side (0.05 % shown). Groups: BTC, the 8 coins, and 50 perpetuals; daily bars from complete 4-hour bars. The results of A13 were checked unchanged after the code was generalised.
 
 #### Pre-registered criteria.
 
@@ -652,14 +652,14 @@ The specification of A13 was reused unchanged; the groups and the two \(p\)-valu
 
 #### Results.
 
-Table [13](#tab:a14). Bitcoin: Sharpe against , drawdown against , with \(p=\daFourteenBtcP\). 8 coins: Sharpe against , drawdown against , annual return against , DSR , \(p\) of and . 50 perpetuals: the 12-month rule gives against , the 6-month , MAD , with \(p\) near ; the two halves of the sample give and . Long/short is worse on 8 coins (). The turnover is about times the capital per year, so the Sharpe changes little between () and ().
+Table [13](#tab:a14). Bitcoin: Sharpe 0.76 against 0.61, drawdown \(-\)13 % against \(-\)24 %, with \(p=0.23\). 8 coins: Sharpe 0.86 against 0.65, drawdown \(-\)9 % against \(-\)17 %, annual return 4.8 % against 5.7 %, DSR 0.86, \(p\) of 0.19 and 0.18. 50 perpetuals: the 12-month rule gives 0.33 against 0.36, the 6-month 0.18, MAD 0.08, with \(p\) near 0.72; the two halves of the sample give 0.02 and 0.56. Long/short is worse on 8 coins (0.59). The turnover is about 0.5 times the capital per year, so the Sharpe changes little between 0.05 % (0.87) and 0.1 % (0.86).
 
 <div id="tab:a14">
 
 | Group | Signal | Sharpe | Benchmark | Max DD | Benchmark DD | \(p\) mean | \(p\) Sharpe |
 | :---- | :----- | -----: | --------: | -----: | -----------: | ---------: | -----------: |
 
-12-month, 6-month, MAD and average signals on crypto, long-only (measured, fee per side): Sharpe of the rule and of the benchmark, maximum drawdown of both, permutation \(p\) of the mean and of the Sharpe.
+12-month, 6-month, MAD and average signals on crypto, long-only (measured, fee 0.1 % per side): Sharpe of the rule and of the benchmark, maximum drawdown of both, permutation \(p\) of the mean and of the Sharpe.
 
 </div>
 

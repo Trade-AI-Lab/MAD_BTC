@@ -27,7 +27,7 @@ tab = re.sub(r"\\ref\{st:([^}]+)\}", lambda m: "\\hyperref[st:%s]{%s}" % (m.grou
 errs = []; warns = []
 macros = {}
 for f in ["mad_btc_macros.tex"] + [f"detail_{c}_macros.tex" for c in "ABC"]:
-    for m in re.finditer(r"\\newcommand\{\\([A-Za-z]+)\}\{(.*)\}\s*$", (D / f).read_text(), re.M):
+    for m in re.finditer(r"\\newcommand\{\\([A-Za-z]+)\}\{(.*)\}\s*(?:%.*)?$", (D / f).read_text(), re.M):
         macros[m.group(1)] = m.group(2)
 prose = ""
 for c in "ABC":
