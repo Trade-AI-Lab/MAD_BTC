@@ -378,6 +378,21 @@ yr = PIT["by_year"]; ax[1].bar(["'" + str(r["y"])[2:] for r in yr], [r["mean_pct
 ax[1].axhline(0, color="black", lw=0.6); ax[1].set_title("All coins, by year", fontsize=8, loc="left"); ax[1].set_ylabel("percent per trade"); ax[1].tick_params(axis="x", labelsize=7)
 fig.tight_layout(); save(fig, "fig_pit")
 
+# ---- limit-order entry (src/meta_labeling/run_limit_entry.py, pre-registered) -----------------------------------------
+LE = J("limit_entry"); LV = LE["variants"]; pp = lambda x: ("$+$" if x >= 0 else "$-$") + f"{100 * abs(x):.2f}"
+setm("leN", f"{LE['n']:,}".replace(",", "\\,")); setm("leBase", pct(LE["baseline_fee0.1"]["mean_c1"], 2)); setm("leOpen", pct(LE["baseline_fee0.1"]["mean_open"], 2))
+setm("leDelay", num(100 * (LE["baseline_fee0.1"]["mean_open"] - LE["baseline_fee0.1"]["mean_c1"]), 2))
+pv = LV[LE["primary"]]; setm("lePrimFill", pct(pv["fill"], 0)); setm("lePrimMean", pct(pv["mean"], 2)); setm("lePrimD", pp(pv["D"])); setm("lePrimLo", pp(pv["D5"])); setm("lePrimHi", pp(pv["D95"]))
+setm("leVerdict", LE["verdict"]); setm("leSharpeBase", num(LE["sharpe_baseline_c1"])); setm("leSharpePrim", num(LE["sharpe_primary"]))
+setm("leFilled", pct(pv["ret_filled"], 2)); setm("leMissed", pct(pv["ret_missed"], 2)); setm("leSkip", num(-100 * LV["c0.1_B_strict_fee0.1"]["D"], 2))
+setm("leMaker", pp(LV["c0.0_A_strict_maker_taker"]["D"]))
+rows = []
+for c in ("0.0", "0.1", "0.25"):
+    a, b = LV[f"c{c}_A_strict_fee0.1"], LV[f"c{c}_B_strict_fee0.1"]
+    rows.append([f"{float(c):g} $\\times s$" + (" (primary)" if c == "0.1" else ""), pct(a["fill"], 0), pct(a["ret_filled"], 2), pct(a["ret_missed"], 2),
+                 f"{pp(a['D'])} [{pp(a['D5'])}, {pp(a['D95'])}]", f"{pp(b['D'])} [{pp(b['D5'])}, {pp(b['D95'])}]"])
+open(f"{OUT}/tables/tab_limit.tex", "w").write("".join(" & ".join(r) + "\\\\\n" for r in rows))
+
 # ---- fig_vsbtc: cumulative return of the frozen strategies against BTC, forward period included (src/meta_labeling/curves_vs_btc.py)
 V = pd.read_csv(f"{R}/curves_vs_btc.csv", index_col=0, parse_dates=True); F0 = pd.Timestamp("2026-10-26"); VJ = J("curves_vs_btc")
 VN = {"btc": "BTC buy-and-hold", "bo8": "Breakout, 8 coins", "bo8_btc50": "Breakout, 8 coins, BTC 50-day gate", "pit50": "Breakout, top 50", "pit50_gate": "Breakout, top 50, BTC 300-bar gate"}

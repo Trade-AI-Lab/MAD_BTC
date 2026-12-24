@@ -69,6 +69,26 @@
   "open": "Impact coefficient is the main uncertainty; no order book, no refill, no funding."
  },
  {
+  "id": "C15-limit-entry",
+  "title": "Entry by limit order instead of market order",
+  "date": "2026-12-25",
+  "question": "Can a limit buy placed below the open of the entry bar cut the entry cost of the frozen breakout rule without losing the best trades?",
+  "data": "1659 breakout signals of the 50 perpetuals, 2020-07-23 to 2026-12-18; 1-minute klines of the first 30 minutes of each entry bar (already downloaded for C03).",
+  "criteria": "Written in the script header and committed in 5b786f7 before the first run: primary variant (offset 0.1 times the volatility, market fallback at minute 30, strict fill, 0.1 percent fees); week-block bootstrap of the difference against the market order; helps if the 5th percentile is above zero, hurts if the 95th is below zero.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "run_limit_entry.py"
+  ],
+  "result_files": [
+   "limit_entry.json",
+   "limit_entry_trades.csv"
+  ],
+  "verdict": "negative",
+  "verdict_line": "No clear difference against the market order (primary difference -0.02 point per signal); the signals that the limit misses are the best ones, so skipping them loses 0.6 point.",
+  "decision": "Not adopted: the market order stays; a limit order must never skip a signal. Nothing frozen.",
+  "open": "No order book or queue; the spread is not charged to market orders; only 30 minutes of data; impact at large size not tested."
+ },
+ {
   "id": "C04-vol-control",
   "title": "Control: model sizing against plain volatility weighting",
   "date": "2026-12-23",
@@ -119,7 +139,6 @@
   "criteria_written_before_run": false,
   "scripts": [
    "run_volforecast.py",
-   
    "report/build_volforecast.py"
   ],
   "result_files": [

@@ -32,6 +32,7 @@ Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values 
 - `C01-meta-sizing-50coins` Model on breakout trades of 50 coins: veto and position sizing — **hypothesis**: Veto unreliable; sizing by logistic or MLP gives a small gain that survives the week-block control but not the deflated Sharpe ratio; hypothesis only. (decision: Veto dropped as on the 8 coins; the proportional logistic sizing rule is frozen in C02.)
 - `C02-freeze-size` Freeze of the model sizing rule — **frozen**: Rule 3 frozen on 2026-12-23; baseline gain in sample; no forward trade scored yet. (decision: Frozen and unchanged; no retuning before the forward verdict.)
 - `C03-exec-costs` Execution costs — **kept**: Edge survives at small and medium size; impact sets the capacity, not the rule; impact is modelled, spread and latency are measured. (decision: Kept. Net is reported beside gross; the rule is usable up to a few million dollars of capital, not beyond tens of millions.)
+- `C15-limit-entry` Entry by limit order instead of market order — **negative**: No clear difference against the market order (primary difference -0.02 point per signal); the signals that the limit misses are the best ones, so skipping them loses 0.6 point. (decision: Not adopted: the market order stays; a limit order must never skip a signal. Nothing frozen.)
 - `C04-vol-control` Control: model sizing against plain volatility weighting — **hypothesis**: Volatility alone gives a Sharpe close to the model but is less significant; the two weights are almost independent; the product is best; hypothesis only. (decision: Hypothesis; the product is frozen as rule 4 in C05.)
 - `C05-freeze-vol` Second frozen rule: model times volatility — **frozen**: Rule 4 frozen on 2026-12-23; baseline in sample; no forward trade scored yet. (decision: Frozen and unchanged.)
 - `C06-vol-forecast` Does a better volatility forecast improve the volatility factor? — **no information**: Forecast is better in error but gives no sizing gain; every difference against the frozen sigma is small and not significant. (decision: Nothing changed; rule 4 keeps its frozen sigma.)
@@ -1378,7 +1379,7 @@ Everything depends on the forward test (B01, B08), which has not produced a trad
 
 # Sizing, costs and the freezes
 
-This chapter follows one thread: the breakout rule of Part I gives a trade at each signal, and the studies below ask whether a model, a volatility estimate or an extra data source can set the *size* of each trade better than an equal weight. It also measures what real execution costs, and it records the five rules that are frozen for a forward test. The studies are in the order in which they were run, on 23 and 24 December 2026. Two warnings apply to all of them. First, the sizing gains are small, they are measured on the same trades that were used to choose the rules, and the weightings tried on these trades add up to many (see the counts in each study). Second, no forward trade exists yet: the only test that is independent of the choices is still to come (study [3.14](#st:C14-state-freezes)).
+This chapter follows one thread: the breakout rule of Part I gives a trade at each signal, and the studies below ask whether a model, a volatility estimate or an extra data source can set the *size* of each trade better than an equal weight. It also measures what real execution costs, and it records the five rules that are frozen for a forward test. The studies are in the order in which they were run, on 23 and 24 December 2026. Two warnings apply to all of them. First, the sizing gains are small, they are measured on the same trades that were used to choose the rules, and the weightings tried on these trades add up to many (see the counts in each study). Second, no forward trade exists yet: the only test that is independent of the choices is still to come (study [3.15](#st:C14-state-freezes)).
 
 ## Model on the breakout trades of 50 coins: veto and position sizing
 
@@ -1464,7 +1465,7 @@ No test on the 8 original coins and no forward test. The weight of the gate over
 
 ## Freeze of the model sizing rule
 
-**Verdict card.** Question: Can the sizing rule of C01 be fixed now so that future trades give an independent test? Verdict: Frozen on 2026-12-23 16:00 (commit 4090101). In-sample baseline: Sharpe 1.02 to 1.16, week-block \(p=0.003\). Forward trades scored on 2026-12-23: 0 of 200. Decision: Freeze 3 of 5. Wait for 200 forward trades; accept or reject by the rule written below.
+**Verdict card.** Question: Can the sizing rule of C01 be fixed now so that future trades give an independent test? Verdict: Frozen on 2026-12-23 16:00 (commit 4090101). In-sample baseline: Sharpe 1.02 to 1.16, week-block \(p=0.003\). Forward trades scored on 2026-12-24: 0 of 200. Decision: Freeze 3 of 5. Wait for 200 forward trades; accept or reject by the rule written below.
 
 #### Question and why now.
 
@@ -1480,7 +1481,7 @@ Written in `frozen_size.json` before any forward trade: at least 200 forward tra
 
 #### Results.
 
-Baseline (walk-forward 2022 to 2026, 1 404 trades, in sample for the choice): Sharpe 1.02 with equal weights, 1.16 with the rule; gain per trade 0.37 point; week-block \(p=0.003\); correlation between score and trade return 0.09. Forward: 0 trades on 2026-12-23, so the state is “inconclusive”, not “confirmed”.
+Baseline (walk-forward 2022 to 2026, 1 404 trades, in sample for the choice): Sharpe 1.02 with equal weights, 1.16 with the rule; gain per trade 0.37 point; week-block \(p=0.003\); correlation between score and trade return 0.09. Forward: 0 trades on 2026-12-24, so the state is “inconclusive”, not “confirmed”.
 
 <div id="tab:c02coef">
 
@@ -1519,7 +1520,7 @@ Code hashes stored with the freeze (first characters), to show which scripts wer
 
 #### Doubts and controls.
 
-*The baseline is in sample.* The rule was chosen after seeing C01; its baseline is therefore a hypothesis, which is why the forward test is needed. *Overlap with the gate and time concentration:* the gain comes mostly from 2025 and 2026 (Table [32](#tab:c01years) of C01) and partly from the BTC gate (C01). *Sample dependence:* this baseline stops in September 2026. On the 1 426 trades of C05 and C04, which use data to 2026-12-23, the walk-forward model Sharpe is 1.11 instead of 1.16, and the equal-weight Sharpe 0.97 instead of 1.02: three more months move the Sharpe noticeably.
+*The baseline is in sample.* The rule was chosen after seeing C01; its baseline is therefore a hypothesis, which is why the forward test is needed. *Overlap with the gate and time concentration:* the gain comes mostly from 2025 and 2026 (Table [32](#tab:c01years) of C01) and partly from the BTC gate (C01). *Sample dependence:* this baseline stops in September 2026. On the 1 426 trades of C05 and C04, which use data to 2026-12-24, the walk-forward model Sharpe is 1.11 instead of 1.16, and the equal-weight Sharpe 0.97 instead of 1.02: three more months move the Sharpe noticeably.
 
 #### What we got wrong.
 
@@ -1609,7 +1610,82 @@ Net is reported beside gross in the short report (rows at 10, 20 and 30 bps per 
 
 #### Open.
 
-No order book, so impact stays modelled. Funding payments are missing. Real fills would be the only test of both.
+No order book, so impact stays modelled. Funding payments are missing. Real fills would be the only test of both. The entry cost at small size, with a limit order instead of a market order, is tested in study C15 ([3.4](#st:C15-limit-entry)): no clear difference.
+
+## Entry by limit order instead of market order
+
+**Verdict card.** Question: Can a limit buy placed below the open of the entry bar cut the entry cost of the frozen breakout rule without losing the best trades? Verdict: No clear difference. On 1 659 signals the pre-registered primary variant (limit at 0.1 times the volatility below the open, filled for 84 % of the signals, market order at minute 30 for the others, strict fill, fee 0.1 % per side) gives \(+\)2.552 % per signal against \(+\)2.573 % for the market order of the baseline: difference \(-\)0.021 point (5th to 95th percentile \(-\)0.059 to \(+\)0.018). Portfolio Sharpe on 4-hour bars: 1.32 (study price), 1.31 (baseline), 1.30 (primary). The signals that the limit misses are the best ones (\(+\)5.05 % against \(+\)2.15 % for the filled ones), so skipping them loses \(-\)0.58 point per signal. Decision: Not adopted. The market order stays, and a limit order must never skip a signal. Nothing is frozen. The test does not address impact at large size.
+
+#### Question and why now.
+
+Study C03 measured the cost of a market order at small size: a delay of one minute costs almost nothing, and the cost that limits the capacity of the rule is the modelled impact of a large order. A limit buy below the open is the usual way to pay less. The question here is the small-size one: at the size of the earlier studies, does a limit order lower the entry cost, and what does it do to the trades that it misses? The test is the one proposed in idea 06 (file `ideas/06_limit_order_entry.md`), with the changes described below.
+
+#### Data and protocol.
+
+Script `run_limit_entry.py`; results `limit_entry.json` and `limit_entry_trades.csv`. The data are the 1-minute klines of the first 30 minutes of every entry bar, already downloaded for C03 (no new download), and the signals of the frozen breakout on the 50 perpetuals (events of `run_newdata.py`, \(k=12\), \(H=24\), volume spike). There are 1 659 signals with 1-minute data, from 2020-07-23 to 2026-12-18. Idea 06 said “2022 to 2026”: this was wrong, the cache covers every event of the script. The exit is unchanged (open of the exit bar, as in every study). Order: a limit buy at \(L=\text{open}\times(1-c\,s)\) placed at the open of the entry bar and valid for 30 minutes, where \(s\) is the standard deviation of the 100 previous 4-hour log returns of the coin (median 1.9 %) and \(c\in\{0,\,0.1,\,0.25\}\). A fill is *strict* if one minute low is below \(L\) (the price traded through the limit) and *optimistic* if a low is at most \(L\); the fill price is \(L\). If the order is not filled, variant A buys at the market at the close of minute 30 and variant B skips the signal (net return zero). Baseline: a market order at the close of the first minute (the realistic latency of C03). Net return per signal \(=\text{open}_{\text{exit}}/\text{entry price}\times(1-\text{fee})^2-1\), with a fee of 0.1 % per side as in all the studies, so the limit order gets no fee advantage in the verdict. Reported but not used for the verdict: Binance-like fees, 0.05 % for a taker order and 0.02 % for a maker order (a filled limit order). Control in the script: the baseline at the 4-hour open reproduces the study net return of every signal. Not used: any order book, any queue position, any data after minute 30.
+
+#### Pre-registered criteria.
+
+Written in the header of `run_limit_entry.py` and committed in git commit 5b786f7 before the first run (nothing was changed after the run). *Primary variant, the only one that decides:* \(c=0.1\), variant A, strict fill, 0.1 % fees. \(D\) is the mean net return per signal of the primary variant minus that of the baseline, on the same signals, with a week-block bootstrap (2 000 resamples of whole weeks of entry). Verdict: “helps” if the 5th percentile of \(D\) is above zero, “hurts” if the 95th percentile is below zero, otherwise “no clear difference”. Reported, not used for the verdict: the fill rate, the mean study return of the filled and of the missed signals (adverse selection), \(D\) for 24 combinations (6 variants \(\times\) 2 fill rules \(\times\) 2 fee sets), and the Sharpe ratio of the equal-weight portfolio. *Change against idea 06:* its offset was 0.5 times the Corwin–Schultz half-spread, computed on the same 30 minutes. That uses data after the order is placed, so it was replaced, before the run, by the volatility of the 100 previous 4-hour bars.
+
+#### Results.
+
+The baseline gives \(+\)2.573 % per signal; at the 4-hour open (the study price, which no order can obtain) it is \(+\)2.601 %, so the delay of one minute costs 0.03 point. Primary variant (\(c=0.1\)): the limit is filled for 84 % of the signals, the mean is \(+\)2.552 %, and \(D\) of \(-\)0.021 point with a 5th to 95th percentile of \(-\)0.059 to \(+\)0.018. The interval contains zero, so the verdict is *no clear difference*. The portfolio Sharpe ratio is 1.32 at the study price, 1.31 for the baseline and 1.30 for the primary variant.
+
+*Adverse selection* (Table [38](#tab:c15adv), Figure [5](#fig:c15)). At \(c=0.1\) the filled signals have a mean study return of \(+\)2.15 % and the missed ones \(+\)5.05 %; at \(c=0.25\) the figures are \(+\)1.75 % and \(+\)4.45 % (fill rate 68 %). The medians at \(c=0.1\) are \(-\)0.95 % (filled) and \(+\)1.75 % (missed), and the share of positive trades is 47 % against 55 %. The breakouts that do not come back to the limit are the best ones. Consequence: variant B, which skips the missed signals, loses \(-\)0.58 point per signal at \(c=0.1\) and \(-\)1.00 at \(c=0.25\), with a 95th percentile below zero in both cases. Variant A buys the missed signals at the close of minute 30, at a worse price than the baseline, and ends at about the same mean as the baseline.
+
+*Fees.* With maker and taker fees, the variant \(c=0\), A, strict gives \(D\) of \(+\)0.027 point (5th to 95th percentile \(+\)0.001 to \(+\)0.052): this is the fee saving of the maker order (the difference of entry fee, 0.03 point), not a gain of price. At \(c=0.1\) the same fees give \(+\)0.005 point (\(-\)0.033 to \(+\)0.044): the interval contains zero. The variant \(c=0\) with the optimistic fill is trivial: the open itself touches the limit, the fill rate is 100 %, and \(D\) of \(+\)0.029 point only reflects the delay of one minute of the baseline. Among the 24 numbers of Table [37](#tab:c15var), 5 have a 5th percentile above zero and 8 a 95th percentile below zero; none of them decides anything.
+
+<div id="tab:c15var">
+
+| \(c\)                                                            | Fallback | Fill rule  |  Fill |         Mean |      \(D\) |        5th |       95th | \(D\) (fees) |        5th |       95th |
+| :--------------------------------------------------------------- | :------- | :--------- | ----: | -----------: | ---------: | ---------: | ---------: | -----------: | ---------: | ---------: |
+| <span id="tab:c15var" label="tab:c15var">\[tab:c15var\]</span> 0 | A        | strict     |  97 % | \(+\)2.570 % | \(-\)0.003 | \(-\)0.028 | \(+\)0.022 |   \(+\)0.027 | \(+\)0.001 | \(+\)0.052 |
+|                                                                  |          | optimistic | 100 % | \(+\)2.601 % | \(+\)0.029 | \(+\)0.004 | \(+\)0.054 |   \(+\)0.060 | \(+\)0.035 | \(+\)0.085 |
+|                                                                  | B        | strict     |  97 % | \(+\)2.478 % | \(-\)0.095 | \(-\)0.246 | \(+\)0.025 |   \(-\)0.068 | \(-\)0.215 | \(+\)0.053 |
+|                                                                  |          | optimistic | 100 % | \(+\)2.601 % | \(+\)0.029 | \(+\)0.005 | \(+\)0.055 |   \(+\)0.060 | \(+\)0.034 | \(+\)0.084 |
+| 0.1                                                              | A        | strict     |  84 % | \(+\)2.552 % | \(-\)0.021 | \(-\)0.059 | \(+\)0.018 |   \(+\)0.005 | \(-\)0.033 | \(+\)0.044 |
+|                                                                  |          | optimistic |  84 % | \(+\)2.552 % | \(-\)0.021 | \(-\)0.059 | \(+\)0.019 |   \(+\)0.005 | \(-\)0.035 | \(+\)0.047 |
+|                                                                  | B        | strict     |  84 % | \(+\)1.995 % | \(-\)0.578 | \(-\)0.993 | \(-\)0.140 |   \(-\)0.568 | \(-\)0.983 | \(-\)0.158 |
+|                                                                  |          | optimistic |  84 % | \(+\)1.995 % | \(-\)0.578 | \(-\)1.012 | \(-\)0.151 |   \(-\)0.568 | \(-\)1.006 | \(-\)0.116 |
+| 0.25                                                             | A        | strict     |  68 % | \(+\)2.559 % | \(-\)0.014 | \(-\)0.127 | \(+\)0.076 |   \(+\)0.007 | \(-\)0.109 | \(+\)0.090 |
+|                                                                  |          | optimistic |  68 % | \(+\)2.559 % | \(-\)0.014 | \(-\)0.130 | \(+\)0.071 |   \(+\)0.007 | \(-\)0.103 | \(+\)0.095 |
+|                                                                  | B        | strict     |  68 % | \(+\)1.571 % | \(-\)1.002 | \(-\)1.641 | \(-\)0.381 |   \(-\)1.014 | \(-\)1.591 | \(-\)0.395 |
+|                                                                  |          | optimistic |  68 % | \(+\)1.571 % | \(-\)1.002 | \(-\)1.628 | \(-\)0.383 |   \(-\)1.014 | \(-\)1.632 | \(-\)0.388 |
+
+Reported combinations, per signal. \(c\): offset in units of \(s\); A: market order at minute 30 if not filled, B: skip. Left: fee 0.1 % per side (fill rate, mean net return, difference \(D\) against the baseline with its 5th and 95th percentile, in points). Right: maker and taker fees, same quantities. Only the first row of \(c=0.1\) decides.
+
+</div>
+
+<div id="tab:c15adv">
+
+|                                                            \(c\) | Fill | Filled signals | Study return, filled | Study return, missed | Missed minus filled |
+| ---------------------------------------------------------------: | ---: | -------------: | -------------------: | -------------------: | ------------------: |
+| <span id="tab:c15adv" label="tab:c15adv">\[tab:c15adv\]</span> 0 | 97 % |           1614 |          \(+\)2.55 % |          \(+\)4.56 % |           \(+\)2.01 |
+|                                                              0.1 | 84 % |           1399 |          \(+\)2.15 % |          \(+\)5.05 % |           \(+\)2.90 |
+|                                                             0.25 | 68 % |           1134 |          \(+\)1.75 % |          \(+\)4.45 % |           \(+\)2.70 |
+
+Adverse selection, strict fill, variant A: mean study net return (the trade of the frozen rule) of the signals filled and missed by the limit order, and the difference in points.
+
+</div>
+
+![Study net return of the signals that the limit order fills and of those that it misses, strict fill. Left: mean by offset \(c\). Right: distribution at \(c=0.1\) (returns clipped to \(-25\) and \(+40\) percent for the display only; dashed lines are the medians).](fig_c15)
+
+#### Doubts and controls.
+
+*No order book and no queue.* A 1-minute bar says that the price traded through the limit, not that our order would have been served. The strict rule is a first guard, but the true fill rate is probably lower than the one measured. *The spread is not charged to the market orders.* The baseline pays no half-spread, which favours the baseline; the limit order would earn it. A fair accounting would move \(D\) up, by an amount that is uncertain (C03 judged its spread estimate to be overstated). *Only 30 minutes of 1-minute data.* A limit valid for longer could not be tested. *Many numbers, one decision.* 24 differences are reported; the pre-registration fixes one of them as the verdict, and the others are descriptive. *Impact at large size is not tested.* The test has the size of the earlier studies. The cost that limits the capacity of the rule is the impact of a large order (C03), and this record says nothing about it. *What does the adverse selection say about the rule?* The rule enters on a strong breakout with a volume spike. If strong breakouts continue at once, a limit below the open is filled mostly by the weaker ones. This is a reading and not a test: these data do not separate it from other explanations.
+
+#### What we got wrong.
+
+Idea 06 had two errors: its offset used data of the same 30 minutes (a look-ahead), which was replaced in the pre-registration before the first run, and its period (2022 to 2026) was wrong, the data start in July 2020. The expected gain of a limit order also did not appear: the entry cost at small size was already small.
+
+#### Decision.
+
+Not adopted. The market order of the frozen rule stays. If a limit order is used for another reason (a maker fee, a large order split in time), it must fall back to the market and never skip a signal. Nothing is frozen; no rule or script of the freezes is changed.
+
+#### Open.
+
+A test with the order book or with real fills, which would give the queue position and the spread. A limit valid for longer than 30 minutes. A limit order split in time at a size large enough for impact (C03).
 
 ## Control: model sizing against a plain volatility weighting
 
@@ -1629,7 +1705,7 @@ None. The test was designed after C01 as a control, and the product was formed a
 
 #### Results.
 
-Table [37](#tab:c04main). Sharpe: equal 0.97, volatility 1.11 (gain \(+\)0.36 point per trade), model 1.11 (\(+\)0.39), product 1.23 (\(+\)0.70). The mean trade return by volatility tercile is \(+\)3.2 % (low volatility), \(+\)2.3 % and \(+\)0.6 % (high), which is why a volatility weight helps. With the $5 M costs of C03 the Sharpe is 0.79 to 0.73 (equal) and 1.08 to 1.01 (product), so the order is unchanged.
+Table [39](#tab:c04main). Sharpe: equal 0.97, volatility 1.11 (gain \(+\)0.36 point per trade), model 1.11 (\(+\)0.39), product 1.23 (\(+\)0.70). The mean trade return by volatility tercile is \(+\)3.2 % (low volatility), \(+\)2.3 % and \(+\)0.6 % (high), which is why a volatility weight helps. With the $5 M costs of C03 the Sharpe is 0.79 to 0.73 (equal) and 1.08 to 1.01 (product), so the order is unchanged.
 
 <div id="tab:c04main">
 
@@ -1660,7 +1736,7 @@ Gain per trade (points) by year for the volatility weight, the model weight and 
 
 #### Doubts and controls.
 
-*Is the model a volatility proxy?* The correlation between the model weight and the volatility weight is 0.02, and the score correlates with the volatility at \(-\)0.08. Inside each volatility tercile the model keeps a gain of \(+\)0.37 point (week-block \(p=0.002\)): not a proxy. *Trade-level control too optimistic:* the volatility weight has shuffle \(p=0.029\) but week-block \(p=0.097\), so the volatility weight alone is not significant at 0.05 once the week structure is respected. *Time concentration:* the gain is positive in each year for the three weights (5 years of 5, Table [38](#tab:c04years)), with the product between \(+\)0.34 and \(+\)1.12 point.
+*Is the model a volatility proxy?* The correlation between the model weight and the volatility weight is 0.02, and the score correlates with the volatility at \(-\)0.08. Inside each volatility tercile the model keeps a gain of \(+\)0.37 point (week-block \(p=0.002\)): not a proxy. *Trade-level control too optimistic:* the volatility weight has shuffle \(p=0.029\) but week-block \(p=0.097\), so the volatility weight alone is not significant at 0.05 once the week structure is respected. *Time concentration:* the gain is positive in each year for the three weights (5 years of 5, Table [40](#tab:c04years)), with the product between \(+\)0.34 and \(+\)1.12 point.
 
 #### What we got wrong.
 
@@ -1692,11 +1768,11 @@ Written in `frozen_size_vol.json` before any forward trade: at least 200 forward
 
 #### Results.
 
-Baseline on 1 426 walk-forward trades (in sample for the choice of the product): Sharpe 0.97 (equal), 1.11 (model) and 1.23 (product); gain per trade 0.70 against 0.37 point. Forward: 0 trades on 2026-12-23, inconclusive. The scoring path was run on trades since 2025 (528 trades; figure from the research log) to see that it works; it is in sample and is not evidence.
+Baseline on 1 426 walk-forward trades (in sample for the choice of the product): Sharpe 0.97 (equal), 1.11 (model) and 1.23 (product); gain per trade 0.70 against 0.37 point. Forward: 0 trades on 2026-12-24, inconclusive. The scoring path was run on trades since 2025 (528 trades; figure from the research log) to see that it works; it is in sample and is not evidence.
 
 #### Doubts and controls.
 
-*Selection:* the product is the fourth weighting tried on these trades and was chosen after seeing its parts, so the baseline is optimistic. The control is the forward rule: product against model alone on the same trades. *Different baselines:* the baseline of rule 3 uses 1 404 trades (data to September 2026) and this one 1 426 (data to 2026-12-23); the forward test compares both on identical trades, so the verdict is not affected.
+*Selection:* the product is the fourth weighting tried on these trades and was chosen after seeing its parts, so the baseline is optimistic. The control is the forward rule: product against model alone on the same trades. *Different baselines:* the baseline of rule 3 uses 1 404 trades (data to September 2026) and this one 1 426 (data to 2026-12-24); the forward test compares both on identical trades, so the verdict is not affected.
 
 #### What we got wrong.
 
@@ -1728,7 +1804,7 @@ None for the sizing. The forecast comparison was set up in the script header (er
 
 #### Results.
 
-Error of the log volatility, relative to the best EWMA (positive means better): frozen \(\sigma\) \(-\)10.0 %, HAR 5.6 %, HAR with range 7.5 %, with volume and BTC 7.8 %; volume dispersion adds only 0.3 point. The rank correlation rises from 0.640 (EWMA) to 0.660–0.672. Sizing (Table [40](#tab:c06sizing)): Sharpe of the product 1.23 with the frozen \(\sigma\), 1.24 to 1.26 with the other estimates; gain per trade 0.70 against 0.68 to 0.76 point. At $5 M costs the frozen rule has 1.01 to 1.08 and the others 1.01 to 1.11.
+Error of the log volatility, relative to the best EWMA (positive means better): frozen \(\sigma\) \(-\)10.0 %, HAR 5.6 %, HAR with range 7.5 %, with volume and BTC 7.8 %; volume dispersion adds only 0.3 point. The rank correlation rises from 0.640 (EWMA) to 0.660–0.672. Sizing (Table [42](#tab:c06sizing)): Sharpe of the product 1.23 with the frozen \(\sigma\), 1.24 to 1.26 with the other estimates; gain per trade 0.70 against 0.68 to 0.76 point. At $5 M costs the frozen rule has 1.01 to 1.08 and the others 1.01 to 1.11.
 
 <div id="tab:c06skill">
 
@@ -1830,7 +1906,7 @@ The features, the model and the three controls were written in the script header
 
 #### Results.
 
-Table [41](#tab:c08main). Sharpe of the model 1.11 falls to 1.10; the gain per trade falls from 0.39 to 0.37 point, a change of \(-\)0.02 (week-block \(p=0.68\)) and \(-\)0.03 with the lag (0.92). With the volatility product the change is \(-\)0.02 (\(p=0.63\)). The random control has a mean change of \(-\)0.00 point and a standard deviation of 0.04, and 70 % of the draws give a change at least as large as the observed one. Univariate rank correlation with the trade return: 0.001 (signal bar), 0.008 (6 bars) and \(-\)0.016 (flow); Table [42](#tab:c08uni).
+Table [43](#tab:c08main). Sharpe of the model 1.11 falls to 1.10; the gain per trade falls from 0.39 to 0.37 point, a change of \(-\)0.02 (week-block \(p=0.68\)) and \(-\)0.03 with the lag (0.92). With the volatility product the change is \(-\)0.02 (\(p=0.63\)). The random control has a mean change of \(-\)0.00 point and a standard deviation of 0.04, and 70 % of the draws give a change at least as large as the observed one. Univariate rank correlation with the trade return: 0.001 (signal bar), 0.008 (6 bars) and \(-\)0.016 (flow); Table [44](#tab:c08uni).
 
 <div id="tab:c08main">
 
@@ -1862,7 +1938,7 @@ One feature at a time: rank correlation with the trade return, same by year, and
 
 #### Doubts and controls.
 
-*Could the logistic miss a non-linear effect?* The terciles are flat (2.0 % to 2.1 % for the signal bar), so there is nothing for a non-linear model to find in this single variable. *Is a null result chance?* The signs of the yearly correlation change over the years (Table [42](#tab:c08uni)). *Do the coefficients show anything?* They are small (\(-\)0.10, 0.11 and \(-\)0.08), compared with 0.30 for `ret_1`.
+*Could the logistic miss a non-linear effect?* The terciles are flat (2.0 % to 2.1 % for the signal bar), so there is nothing for a non-linear model to find in this single variable. *Is a null result chance?* The signs of the yearly correlation change over the years (Table [44](#tab:c08uni)). *Do the coefficients show anything?* They are small (\(-\)0.10, 0.11 and \(-\)0.08), compared with 0.30 for `ret_1`.
 
 #### What we got wrong.
 
@@ -1894,7 +1970,7 @@ The features, the model and the controls were written before the run. The tilt (
 
 #### Results.
 
-Table [43](#tab:c09main). Model Sharpe 1.11 (reference), with funding 1.11, with OI 1.09, with both 1.09 and with the lag 1.10. Change of gain: funding \(-\)0.02 (week-block \(p=0.56\)), OI \(-\)0.01 (\(p=0.54\)), both \(-\)0.01 (\(p=0.52\)). The share of random draws doing better than the model with the added features is 65 % for funding, 47 % for OI and 58 % for both. For the product with volatility it is 43 %, 5 % and 14 %. Univariate: OI change over 24 hours has a rank correlation of \(-\)0.15 with the trade return (12 bars: \(-\)0.14, level: \(-\)0.15), negative in each year from 2023 to 2026 (\(-\)0.15, \(-\)0.11, \(-\)0.23, \(-\)0.17); mean trade return by tercile 3.4 %, 2.2 % and 1.2 % (Table [44](#tab:c09uni)). Funding has correlations of 0.06, \(-\)0.01 and \(-\)0.03, with signs that change. Post hoc tilt: gain 0.32 point for the model (week-block \(p=0.11\)) and 0.33 for the product (\(p=0.05\)); Sharpe 1.13 and 1.23, almost unchanged; at $5 M costs 1.05 to 1.11.
+Table [45](#tab:c09main). Model Sharpe 1.11 (reference), with funding 1.11, with OI 1.09, with both 1.09 and with the lag 1.10. Change of gain: funding \(-\)0.02 (week-block \(p=0.56\)), OI \(-\)0.01 (\(p=0.54\)), both \(-\)0.01 (\(p=0.52\)). The share of random draws doing better than the model with the added features is 65 % for funding, 47 % for OI and 58 % for both. For the product with volatility it is 43 %, 5 % and 14 %. Univariate: OI change over 24 hours has a rank correlation of \(-\)0.15 with the trade return (12 bars: \(-\)0.14, level: \(-\)0.15), negative in each year from 2023 to 2026 (\(-\)0.15, \(-\)0.11, \(-\)0.23, \(-\)0.17); mean trade return by tercile 3.4 %, 2.2 % and 1.2 % (Table [46](#tab:c09uni)). Funding has correlations of 0.06, \(-\)0.01 and \(-\)0.03, with signs that change. Post hoc tilt: gain 0.32 point for the model (week-block \(p=0.11\)) and 0.33 for the product (\(p=0.05\)); Sharpe 1.13 and 1.23, almost unchanged; at $5 M costs 1.05 to 1.11.
 
 <div id="tab:c09main">
 
@@ -1962,7 +2038,7 @@ Written in `frozen_size_oi.json`: at least 200 forward trades; accept if the gai
 
 #### Results.
 
-Baseline on 1 213 trades (walk-forward 2023 to 2026, events with OI): Sharpe 0.96, 1.23, 1.23 (1.24 with fixed cuts); gain 0.70 for rule 4 and 1.03 for rule 5 (1.06 fixed cuts), week-block 5th percentile 0.16 and \(p=0.026\). The tilt shares are 34 %, 34 % and 32 %. The Sharpe does not change between rule 4 and rule 5; the gain does, so it comes from few large trades. Forward: 0 trades. The scoring path was run on trades since June 2026 (155 trades, in sample, not evidence; figure from the research log). Figure [5](#fig:c10size) shows the three rules and the inputs tested.
+Baseline on 1 213 trades (walk-forward 2023 to 2026, events with OI): Sharpe 0.96, 1.23, 1.23 (1.24 with fixed cuts); gain 0.70 for rule 4 and 1.03 for rule 5 (1.06 fixed cuts), week-block 5th percentile 0.16 and \(p=0.026\). The tilt shares are 34 %, 34 % and 32 %. The Sharpe does not change between rule 4 and rule 5; the gain does, so it comes from few large trades. Forward: 0 trades. The scoring path was run on trades since June 2026 (155 trades, in sample, not evidence; figure from the research log). Figure [6](#fig:c10size) shows the three rules and the inputs tested.
 
 ![Left: Sharpe of the three sizing rules against equal weights, walk-forward, in sample for the rule. Right: change of gain per trade when inputs are added, against random inputs of the same number (grey band).](fig_size)
 
@@ -2000,7 +2076,7 @@ Written in the script before the run: confirmed if the Spearman correlation of `
 
 #### Results.
 
-Rank correlation \(-\)0.016 (against \(-\)0.15); by year (\(+\)0.22, \(-\)0.09, \(-\)0.15, \(+\)0.02 and \(+\)0.20 for 2022 to 2026) the sign is not stable. Mean trade return by tercile 1.1 %, 3.0 % and 0.2 % (not monotonic). Mean trade 1.68 % with equal weights and 1.72 % with the tilt. Table [45](#tab:c11terc) and Table [46](#tab:c11year).
+Rank correlation \(-\)0.016 (against \(-\)0.15); by year (\(+\)0.22, \(-\)0.09, \(-\)0.15, \(+\)0.02 and \(+\)0.20 for 2022 to 2026) the sign is not stable. Mean trade return by tercile 1.1 %, 3.0 % and 0.2 % (not monotonic). Mean trade 1.68 % with equal weights and 1.72 % with the tilt. Table [47](#tab:c11terc) and Table [48](#tab:c11year).
 
 <div id="tab:c11terc">
 
@@ -2062,7 +2138,7 @@ Written before the run: Spearman correlation with the trade return, two-sided; t
 
 #### Results.
 
-Table [47](#tab:c12main): correlations 0.043, \(-\)0.028, \(-\)0.044 and \(-\)0.006 (in the order accounts level, positions level, accounts change, positions change) with \(p\) from 0.46 to 0.93; none is below 0.0125. With one more lag the correlations are \(+\)0.10, \(-\)0.03, \(+\)0.02 and \(-\)0.03. The terciles are not monotonic and the yearly sign changes (positions level: \(-\)0.03, \(-\)0.26 and \(+\)0.06 for 2023 to 2025).
+Table [49](#tab:c12main): correlations 0.043, \(-\)0.028, \(-\)0.044 and \(-\)0.006 (in the order accounts level, positions level, accounts change, positions change) with \(p\) from 0.46 to 0.93; none is below 0.0125. With one more lag the correlations are \(+\)0.10, \(-\)0.03, \(+\)0.02 and \(-\)0.03. The terciles are not monotonic and the yearly sign changes (positions level: \(-\)0.03, \(-\)0.26 and \(+\)0.06 for 2023 to 2025).
 
 <div id="tab:c12main">
 
@@ -2111,7 +2187,7 @@ Written in the script header *before the run*: two-sided Spearman correlation wi
 
 #### Results.
 
-Table [48](#tab:c13main). Correlations: \(-\)0.008 (all accounts, level), \(-\)0.051 (taker, level), \(-\)0.043 (all accounts, change) and \(-\)0.018 (taker, change), with \(p\) of 0.88, 0.39, 0.45 and 0.75: none passes 0.0125. With one more lag: \(+\)0.03, \(-\)0.03, \(+\)0.02 and \(-\)0.11 (the last has \(p=0.07\), not below the threshold). Terciles are not monotonic (taker level: 1.8 %, 2.2 % and 1.0 %) and the yearly sign changes (all accounts, level: \(-\)0.37 in 2022 and \(+\)0.13 in 2025).
+Table [50](#tab:c13main). Correlations: \(-\)0.008 (all accounts, level), \(-\)0.051 (taker, level), \(-\)0.043 (all accounts, change) and \(-\)0.018 (taker, change), with \(p\) of 0.88, 0.39, 0.45 and 0.75: none passes 0.0125. With one more lag: \(+\)0.03, \(-\)0.03, \(+\)0.02 and \(-\)0.11 (the last has \(p=0.07\), not below the threshold). Terciles are not monotonic (taker level: 1.8 %, 2.2 % and 1.0 %) and the yearly sign changes (all accounts, level: \(-\)0.37 in 2022 and \(+\)0.13 in 2025).
 
 <div id="tab:c13main">
 
@@ -2144,7 +2220,7 @@ Same as C12.
 
 ## State of the five freezes
 
-**Verdict card.** Question: What is frozen, since when, how many forward trades are scored, and what rule gives the verdict? Verdict: Five rules are frozen. On 2026-12-23 the forward count is 0 for the breakout (last score 2026-12-14), 0, 0 and 0 for the three sizing rules. Every verdict is therefore pending. Decision: Frozen. No rule, threshold or script is changed before the forward verdicts.
+**Verdict card.** Question: What is frozen, since when, how many forward trades are scored, and what rule gives the verdict? Verdict: Five rules are frozen. On 2026-12-24 the forward count is 1 for the breakout (last score 2026-12-24), 0, 0 and 0 for the three sizing rules. Every verdict is therefore pending. Decision: Frozen. No rule, threshold or script is changed before the forward verdicts.
 
 #### Question and why now.
 
@@ -2152,15 +2228,15 @@ Each study above ends with a hypothesis. The only test that is independent of th
 
 #### Data and protocol.
 
-Each freeze has a JSON file in `results/` with the rule, the freeze time, the git commit, the code hashes, the in-sample baseline and the verdict rule, and a history file with one row per update. Forward trades are those that open after the freeze, scored only once closed. Freeze times: breakout 2026-10-25 20:00 (commit 6478cd0), gate 2026-12-14 16:00 (02272eb), sizing rules 2026-12-23 16:00 (4090101, 79e7f97 and 4640668). Update scripts are in Table [51](#tab:c14update).
+Each freeze has a JSON file in `results/` with the rule, the freeze time, the git commit, the code hashes, the in-sample baseline and the verdict rule, and a history file with one row per update. Forward trades are those that open after the freeze, scored only once closed. Freeze times: breakout 2026-10-25 20:00 (commit 6478cd0), gate 2026-12-14 16:00 (02272eb), sizing rules 2026-12-23 16:00 (4090101, 79e7f97 and 4640668). Update scripts are in Table [53](#tab:c14update).
 
 #### Pre-registered criteria.
 
-In the files, written at the freeze. Breakout: at least 100 forward trades; accept if the mean net return is positive, the bootstrap 5th percentile is positive and the random-entry \(p<0.05\). Gate: at least 100 kept trades; accept if the kept mean is positive and above the vetoed mean. Sizing rules: at least 200 forward trades, accept if gain \(>0\), bootstrap 5th percentile \(>0\) and shuffle \(p<0.05\); rule 4 must beat rule 3 and rule 5 must beat rule 4 on the same trades. The summary table of the short report is repeated in Table [49](#tab:c14freezes).
+In the files, written at the freeze. Breakout: at least 100 forward trades; accept if the mean net return is positive, the bootstrap 5th percentile is positive and the random-entry \(p<0.05\). Gate: at least 100 kept trades; accept if the kept mean is positive and above the vetoed mean. Sizing rules: at least 200 forward trades, accept if gain \(>0\), bootstrap 5th percentile \(>0\) and shuffle \(p<0.05\); rule 4 must beat rule 3 and rule 5 must beat rule 4 on the same trades. The summary table of the short report is repeated in Table [51](#tab:c14freezes).
 
 #### Results.
 
-Forward count: 0 (breakout, last score 2026-12-14), 0, 0 and 0 (sizing rules, 2026-12-23). The gate has no history file yet. Baselines (in sample, Table [50](#tab:c14base)): breakout 529 development trades with mean 2.75 %, bootstrap 5th percentile 1.6 % and win rate 58 %, and 41 trades seen between the end of the development period and the freeze with mean 3.17 % (bootstrap 5th percentile \(-\)1.6 %, so *not* significant); gate: 321 kept of 396 trades, kept mean 3.23 %, vetoed mean \(-\)0.77 %, bootstrap 5th percentile of the kept trades 1.8 %. At the rate of the 50 perpetuals about 300 sizing trades come each year (estimated), so 200 take about 8 months; the 8-coin breakout, at about 5 trades a month, needs about 20 months for its 100 trades (estimated in the 2026-10-25 report).
+Forward count: 1 (breakout, last score 2026-12-24), 0, 0 and 0 (sizing rules, 2026-12-24). The gate has no history file yet. Baselines (in sample, Table [52](#tab:c14base)): breakout 529 development trades with mean 2.75 %, bootstrap 5th percentile 1.6 % and win rate 58 %, and 41 trades seen between the end of the development period and the freeze with mean 3.17 % (bootstrap 5th percentile \(-\)1.6 %, so *not* significant); gate: 321 kept of 396 trades, kept mean 3.23 %, vetoed mean \(-\)0.77 %, bootstrap 5th percentile of the kept trades 1.8 %. At the rate of the 50 perpetuals about 300 sizing trades come each year (estimated), so 200 take about 8 months; the 8-coin breakout, at about 5 trades a month, needs about 20 months for its 100 trades (estimated in the 2026-10-25 report).
 
 <div id="tab:c14freezes">
 
@@ -2211,11 +2287,11 @@ How to update each score.
 
 #### What we got wrong.
 
-The breakout was frozen with a baseline of seen trades that is not significant (the 5th percentile is below zero); it is recorded in the file as seen data and not as evidence. The five scores are not on the same date: the breakout history ends on 2026-12-14 and the sizing histories on 2026-12-23; each `asof` column must be read, and the update scripts must all be run again at the next score.
+The breakout was frozen with a baseline of seen trades that is not significant (the 5th percentile is below zero); it is recorded in the file as seen data and not as evidence. The five scores are not on the same date: the breakout history ends on 2026-12-24 and the sizing histories on 2026-12-24; each `asof` column must be read, and the update scripts must all be run again at the next score.
 
 #### Decision.
 
-All five rules stay frozen. Next score: run the update scripts of Table [51](#tab:c14update) (after fetching the bars) and read the history files; nothing is accepted or rejected before the stated counts.
+All five rules stay frozen. Next score: run the update scripts of Table [53](#tab:c14update) (after fetching the bars) and read the history files; nothing is accepted or rejected before the stated counts.
 
 #### Open.
 
@@ -2243,7 +2319,7 @@ The rule is the frozen breakout, unchanged (function `breakout_events` of `run_b
 
 #### Pre-registered criteria.
 
-Written in the docstring of `run_pit_universe.py` *before the first run on this universe* (the header says so and the log repeats it). No earlier commit holds the criteria: the script and its results were committed together, so the claim rests on the header and on the log, not on a commit date. Table [52](#tab:d01crit) gives the four criteria and the result of each. The verdict rule was: confirmed if C1 and C2; weakened if C1 only; not confirmed otherwise. C3 and C4 are reported whatever happens. The bootstrap resamples whole calendar weeks (2 000 draws, seed 20261226) because trades of the same week on many coins are correlated.
+Written in the docstring of `run_pit_universe.py` *before the first run on this universe* (the header says so and the log repeats it). No earlier commit holds the criteria: the script and its results were committed together, so the claim rests on the header and on the log, not on a commit date. Table [54](#tab:d01crit) gives the four criteria and the result of each. The verdict rule was: confirmed if C1 and C2; weakened if C1 only; not confirmed otherwise. C3 and C4 are reported whatever happens. The bootstrap resamples whole calendar weeks (2 000 draws, seed 20261226) because trades of the same week on many coins are correlated.
 
 <div id="tab:d01crit">
 
@@ -2261,7 +2337,7 @@ Pre-registered criteria of D01 and their result. All means are net of the fee of
 
 #### Results.
 
-Table [53](#tab:d01groups) gives the groups. All eligible coins keep a positive expectancy: \(+\)1.94 % per trade (win rate 49 %). The delisted coins are lower, \(+\)0.89 % on 275 trades, but their 5th percentile is \(-\)1.37 %, so the data cannot separate them from the alive coins (\(+\)2.07 %); this is why C3 is not material. The split that matters is NEW against OLD: the OLD coins give \(+\)3.23 % (5th percentile \(+\)2.00 %), the NEW coins \(+\)0.06 % with a median trade of \(-\)2.3 %. From 2022 on, all eligible coins give \(+\)0.95 % (5th percentile \(-\)0.53 %) and the NEW coins \(-\)0.79 %.
+Table [55](#tab:d01groups) gives the groups. All eligible coins keep a positive expectancy: \(+\)1.94 % per trade (win rate 49 %). The delisted coins are lower, \(+\)0.89 % on 275 trades, but their 5th percentile is \(-\)1.37 %, so the data cannot separate them from the alive coins (\(+\)2.07 %); this is why C3 is not material. The split that matters is NEW against OLD: the OLD coins give \(+\)3.23 % (5th percentile \(+\)2.00 %), the NEW coins \(+\)0.06 % with a median trade of \(-\)2.3 %. From 2022 on, all eligible coins give \(+\)0.95 % (5th percentile \(-\)0.53 %) and the NEW coins \(-\)0.79 %.
 
 <div id="tab:d01groups">
 
@@ -2281,7 +2357,7 @@ Groups of trades (point-in-time top 50, 2020-02 to 2026-11-30). Mean net per tra
 
 </div>
 
-Table [54](#tab:d01years) gives the years. 2 years out of 7 are negative for all coins (2022 and 2026). The DEAD column has a mean of \(-\)20.8 % in 2026 on only 6 trades: this is not interpretable. The equal-weight portfolio over the eligible coins (bar return averaged over the eligible coins, zero when flat) has a Sharpe ratio of 0.90 for the whole period and 0.38 from 2022; annual return 13 % and maximum drawdown \(-\)23 % (figures from the research log, no result file kept). The Sharpe ratio of 1.40 of the 50-coin study (chapter B) is *not comparable*: other coins, other period, no point-in-time selection.
+Table [56](#tab:d01years) gives the years. 2 years out of 7 are negative for all coins (2022 and 2026). The DEAD column has a mean of \(-\)20.8 % in 2026 on only 6 trades: this is not interpretable. The equal-weight portfolio over the eligible coins (bar return averaged over the eligible coins, zero when flat) has a Sharpe ratio of 0.90 for the whole period and 0.38 from 2022; annual return 13 % and maximum drawdown \(-\)23 % (figures from the research log, no result file kept). The Sharpe ratio of 1.40 of the 50-coin study (chapter B) is *not comparable*: other coins, other period, no point-in-time selection.
 
 <div id="tab:d01years">
 
@@ -2346,7 +2422,7 @@ None. *Written after seeing the data: the result is a hypothesis.* The control b
 
 #### Results.
 
-Table [56](#tab:d02) gives the numbers. OLD is far above NEW in the whole sample. Inside OLD, delisted coins (\(+\)3.44 %, 143 trades) are not worse than alive coins (\(+\)3.21 %); inside NEW, delisted coins are lower (\(-\)1.88 % against \(+\)0.35 %), without a test. NEW coins by year (Table [54](#tab:d01years)) are positive in some years and negative in 2 of 7, so no stable sign: no steady edge is visible on them.
+Table [58](#tab:d02) gives the numbers. OLD is far above NEW in the whole sample. Inside OLD, delisted coins (\(+\)3.44 %, 143 trades) are not worse than alive coins (\(+\)3.21 %); inside NEW, delisted coins are lower (\(-\)1.88 % against \(+\)0.35 %), without a test. NEW coins by year (Table [56](#tab:d01years)) are positive in some years and negative in 2 of 7, so no stable sign: no steady edge is visible on them.
 
 <div id="tab:d02">
 
@@ -2403,7 +2479,7 @@ Written in the docstring of the script before the first run; as for D01, the scr
 
 #### Results.
 
-Table [57](#tab:d03sum) gives the three portfolios. VW has the highest Sharpe (1.25), the highest annual return (17.1 %) and the smallest drawdown (\(-\)20 %). V1: the difference to EW is \(+\)0.33 with 5th percentile \(-\)0.10, so the verdict is “no gain”. A recomputation here (20 000 draws, seed 20261226) gives \[\(-\)0.10, \(+\)0.75\], the same conclusion. SQRT minus EW is \(+\)0.20 with interval \[\(+\)0.02, \(+\)0.37\]: the 5th percentile is just above zero. It is a secondary weighting and two comparisons were made, so we do not count it as a gain. V2: rank correlation \(-\)0.031 on 2 504 trades, \(p=0.12\): volume does not predict the trade return. The trade-level mean is 1.74 % when weighted by volume against 1.94 % plain, difference interval \[\(-\)1.19, \(+\)0.74\] points.
+Table [59](#tab:d03sum) gives the three portfolios. VW has the highest Sharpe (1.25), the highest annual return (17.1 %) and the smallest drawdown (\(-\)20 %). V1: the difference to EW is \(+\)0.33 with 5th percentile \(-\)0.10, so the verdict is “no gain”. A recomputation here (20 000 draws, seed 20261226) gives \[\(-\)0.10, \(+\)0.75\], the same conclusion. SQRT minus EW is \(+\)0.20 with interval \[\(+\)0.02, \(+\)0.37\]: the 5th percentile is just above zero. It is a secondary weighting and two comparisons were made, so we do not count it as a gain. V2: rank correlation \(-\)0.031 on 2 504 trades, \(p=0.12\): volume does not predict the trade return. The trade-level mean is 1.74 % when weighted by volume against 1.94 % plain, difference interval \[\(-\)1.19, \(+\)0.74\] points.
 
 <div id="tab:d03sum">
 
@@ -2435,7 +2511,7 @@ Sharpe ratio by calendar year of entry bar (4-hour returns, annualised).
 
 #### Doubts and controls.
 
-*Is the gain an information effect?* No: V2 is null and the volume-weighted trade mean is not higher than the plain mean. VW wins because it concentrates: on average 62 % of the weight is on the two largest coins against 5 % for EW (the log reads this as mostly BTC and ETH; not verified here). It is a different, less diversified portfolio, not a better selection. *Is it stable?* VW has the higher Sharpe in 6 of 7 years (Table [58](#tab:d03years)); the exception is 2021, the best year of EW. EW is negative in 2 years, VW in 0. From 2022 the Sharpe is 1.17 for VW, 0.74 for SQRT and 0.38 for EW. The reason is *not tested*; a hypothesis only: a lower weight on noisy small-coin trades. No extra variant was run. *Survivors.* VW puts 3.7 % of its weight on coins that are dead today, EW 11.3 %: weighting by volume reduces the exposure to delisted coins. *Volume is not capitalisation* and impact is not modelled; funding is not charged on VW (D04 does it for the trades and for EW only). The proxy and the missing impact both favour VW.
+*Is the gain an information effect?* No: V2 is null and the volume-weighted trade mean is not higher than the plain mean. VW wins because it concentrates: on average 62 % of the weight is on the two largest coins against 5 % for EW (the log reads this as mostly BTC and ETH; not verified here). It is a different, less diversified portfolio, not a better selection. *Is it stable?* VW has the higher Sharpe in 6 of 7 years (Table [60](#tab:d03years)); the exception is 2021, the best year of EW. EW is negative in 2 years, VW in 0. From 2022 the Sharpe is 1.17 for VW, 0.74 for SQRT and 0.38 for EW. The reason is *not tested*; a hypothesis only: a lower weight on noisy small-coin trades. No extra variant was run. *Survivors.* VW puts 3.7 % of its weight on coins that are dead today, EW 11.3 %: weighting by volume reduces the exposure to delisted coins. *Volume is not capitalisation* and impact is not modelled; funding is not charged on VW (D04 does it for the trades and for EW only). The proxy and the missing impact both favour VW.
 
 #### What we got wrong.
 
@@ -2459,7 +2535,7 @@ D01 and D03 left funding out. A long position in a perpetual contract pays the f
 
 #### Data and protocol.
 
-Scripts `fetch_funding_pit.py` (download) and `run_pit_funding.py` (analysis), on the 2 502 trades of D01. Funding comes from the monthly archives of data.binance.vision, downloaded only for the (coin, month) pairs spanned by trades and not already in `data/perp4h`: 895 files asked, 886 downloaded, 7 absent (HTTP 404), 0 rate-limit errors (3 threads, pause 0.25 s; the script stops on HTTP 403, 418 or 429); these three counts are figures from the research log, no result file kept. 310 coins have funding data. 11 trades (0.4 %) have none; their funding is counted as zero. Convention, fixed in the script header: a long trade, from the open of its entry bar \(t_{in}\) to the open of its exit bar \(t_{out}\), pays rate \(\times\) notional at every settlement \(s\) with \(t_{in}<s\le t_{out}\) (positive rate: longs pay); the notional is constant (the entry price); net return = return \(-\) sum of the rates. The statistics of Table [59](#tab:d04dist) were recomputed here from `pit_funding_trades.csv` (trades with funding data, as in the script) and agree with `pit_funding.json`; so do the group means, the by-year means and the trimmed mean.
+Scripts `fetch_funding_pit.py` (download) and `run_pit_funding.py` (analysis), on the 2 502 trades of D01. Funding comes from the monthly archives of data.binance.vision, downloaded only for the (coin, month) pairs spanned by trades and not already in `data/perp4h`: 895 files asked, 886 downloaded, 7 absent (HTTP 404), 0 rate-limit errors (3 threads, pause 0.25 s; the script stops on HTTP 403, 418 or 429); these three counts are figures from the research log, no result file kept. 310 coins have funding data. 11 trades (0.4 %) have none; their funding is counted as zero. Convention, fixed in the script header: a long trade, from the open of its entry bar \(t_{in}\) to the open of its exit bar \(t_{out}\), pays rate \(\times\) notional at every settlement \(s\) with \(t_{in}<s\le t_{out}\) (positive rate: longs pay); the notional is constant (the entry price); net return = return \(-\) sum of the rates. The statistics of Table [61](#tab:d04dist) were recomputed here from `pit_funding_trades.csv` (trades with funding data, as in the script) and agree with `pit_funding.json`; so do the group means, the by-year means and the trimmed mean.
 
 #### Pre-registered criteria.
 
@@ -2485,7 +2561,7 @@ Funding paid per trade, in points (a positive number is a cost). Left: constant 
 
 </div>
 
-Table [60](#tab:d04groups) shows the groups. Funding changes the means little in the first five rows. The largest changes are for the entries from 2022 (last two rows), where funding was negative on average: \(+\)1.16 % after funding for all coins, \(-\)0.40 % for new coins. New coins stay at \(+\)0.17 % (5th percentile \(-\)1.67) and old coins at \(+\)3.17 %; dead coins at \(+\)0.81 % with 5th percentile \(-\)1.37, still below zero. Portfolio: the equal-weight Sharpe ratio is 0.90 before and 0.90 after funding (from 2022: 0.38 before, 0.49 after), annual return 13 % and maximum drawdown \(-\)18 % after funding (json values, not recomputed here).
+Table [62](#tab:d04groups) shows the groups. Funding changes the means little in the first five rows. The largest changes are for the entries from 2022 (last two rows), where funding was negative on average: \(+\)1.16 % after funding for all coins, \(-\)0.40 % for new coins. New coins stay at \(+\)0.17 % (5th percentile \(-\)1.67) and old coins at \(+\)3.17 %; dead coins at \(+\)0.81 % with 5th percentile \(-\)1.37, still below zero. Portfolio: the equal-weight Sharpe ratio is 0.90 before and 0.90 after funding (from 2022: 0.38 before, 0.49 after), annual return 13 % and maximum drawdown \(-\)18 % after funding (json values, not recomputed here).
 
 <div id="tab:d04groups">
 
@@ -2594,7 +2670,7 @@ Chapters A to D do not prove an edge on past data, so the only test that cannot 
 
 #### Data and protocol.
 
-Table [63](#tab:d06rules) lists the six frozen rules (files `frozen_.json`, each written once by `frozen_.py –freeze` with the code hashes, the baselines and the verdict rule). The first two use the 8 spot coins of Part I; the three sizing rules use 50 perpetuals (study C02, C05, C10); the sixth is the frozen breakout on the point-in-time top 50 of study [4.1](#st:D01-pit-universe), with live perpetual data. In each case the rule is long only with fee 0.1 % per side and funding is not charged. A forward trade counts if its entry bar is at or after the freeze bar. The rules of acceptance and rejection are in Table [64](#tab:d06accept); for the sizing rules the gain is \(\sum (w-\bar w)\,r/n\), positive when the large weights fall on the better trades. The baselines of Table [65](#tab:d06base) were measured before each freeze and are the values the forward score is compared with.
+Table [65](#tab:d06rules) lists the six frozen rules (files `frozen_.json`, each written once by `frozen_.py –freeze` with the code hashes, the baselines and the verdict rule). The first two use the 8 spot coins of Part I; the three sizing rules use 50 perpetuals (study C02, C05, C10); the sixth is the frozen breakout on the point-in-time top 50 of study [4.1](#st:D01-pit-universe), with live perpetual data. In each case the rule is long only with fee 0.1 % per side and funding is not charged. A forward trade counts if its entry bar is at or after the freeze bar. The rules of acceptance and rejection are in Table [66](#tab:d06accept); for the sizing rules the gain is \(\sum (w-\bar w)\,r/n\), positive when the large weights fall on the better trades. The baselines of Table [67](#tab:d06base) were measured before each freeze and are the values the forward score is compared with.
 
 <div id="tab:d06rules">
 
@@ -2674,7 +2750,7 @@ Time needed at the historical rate of trades (rate = trades of the baseline divi
 
 #### Doubts and controls.
 
-*Time.* Table [66](#tab:d06time): the 8-coin breakout needs about 18 months for 100 trades (an earlier estimate of four months in the log was wrong), the gate about 23 months for 100 kept trades (52 kept trades a year), the three sizing rules 7.9 to 8.5 months and the top 50 about 6.5 months. These are rates of the past; in a falling market the rates are lower. After 60 days the 8-coin rule has 1 trade where the historical rate gives 10.8: trades come in groups in rising markets, so the count of a short period says little, but the first verdict is far away. *Overlap of the universes.* The 50 perpetuals of the sizing rules and the top 50 share 14 of 50 coins on the freeze month, so the three sizing tests and the top-50 test are not independent samples; the 8 spot coins share 7 of 8 with the top 50 (missing: DOT) and none with the 50 perpetuals. A trade on the same coin and bar can be counted in two tests, and the result of one does not confirm the other. *Funding.* No forward score charges funding. Study [4.4](#st:D04-funding) found a mean of \(-\)0.007 point and a median of \(+\)0.119 point per trade on the point-in-time universe, which is small; it does not cover the sizing perpetuals, and a trade on a crashing coin can pay much more. *Power.* The forward test of the top 50 needs the 5th percentile above zero with 200 trades. With the spread of the trade returns since 2022 (standard deviation 28.0 %, dominated by a few extreme trades) and a normal approximation with independent trades, the mean would have to exceed about 3.26 %. The week-block bootstrap is wider than this approximation when trades come in groups, so the true requirement is probably higher; this is an approximation, not the result of the script. *Delisting.* Trades on coins that end are scored at the last close, which is not always a price at which one could sell; a flat bar series for a SETTLING coin assumes the exit at the last traded price.
+*Time.* Table [68](#tab:d06time): the 8-coin breakout needs about 18 months for 100 trades (an earlier estimate of four months in the log was wrong), the gate about 23 months for 100 kept trades (52 kept trades a year), the three sizing rules 7.9 to 8.5 months and the top 50 about 6.5 months. These are rates of the past; in a falling market the rates are lower. After 60 days the 8-coin rule has 1 trade where the historical rate gives 10.8: trades come in groups in rising markets, so the count of a short period says little, but the first verdict is far away. *Overlap of the universes.* The 50 perpetuals of the sizing rules and the top 50 share 14 of 50 coins on the freeze month, so the three sizing tests and the top-50 test are not independent samples; the 8 spot coins share 7 of 8 with the top 50 (missing: DOT) and none with the 50 perpetuals. A trade on the same coin and bar can be counted in two tests, and the result of one does not confirm the other. *Funding.* No forward score charges funding. Study [4.4](#st:D04-funding) found a mean of \(-\)0.007 point and a median of \(+\)0.119 point per trade on the point-in-time universe, which is small; it does not cover the sizing perpetuals, and a trade on a crashing coin can pay much more. *Power.* The forward test of the top 50 needs the 5th percentile above zero with 200 trades. With the spread of the trade returns since 2022 (standard deviation 28.0 %, dominated by a few extreme trades) and a normal approximation with independent trades, the mean would have to exceed about 3.26 %. The week-block bootstrap is wider than this approximation when trades come in groups, so the true requirement is probably higher; this is an approximation, not the result of the script. *Delisting.* Trades on coins that end are scored at the last close, which is not always a price at which one could sell; a flat bar series for a SETTLING coin assumes the exit at the last traded price.
 
 #### What we got wrong.
 
@@ -2702,7 +2778,7 @@ Script `curves_vs_btc.py`, run after `update_forward.py`; nothing is refitted an
 
 #### Results.
 
-Table [67](#tab:d07all) gives the two long windows and Figure [6](#fig:d07) the curves. *8 coins since 2019:* Bitcoin 37.9 % a year, drawdown \(-\)77 %, Sharpe 0.84; breakout 30.5 %, \(-\)21 %, 1.79; gated breakout 24.7 %, \(-\)12 %, 1.71. The breakout has a lower CAGR and a much smaller drawdown. *Top 50 since 2020-02:* equal weight 12.6 %, \(-\)22 %, 1.05; gated 17.2 %, \(-\)13 %, 1.56; Bitcoin on the same window \(+\)26.9 %, \(-\)77 %, 0.70. *Since 2022:* Bitcoin 0.9 % a year, 8-coin breakout 16.5 %, top 50 4.1 %, top 50 gated 10.0 % (8-coin gated: 17.3 %). The gate lowers the drawdown in both pairs (\(-\)21 % to \(-\)12 % for the 8 coins, \(-\)22 % to \(-\)13 % for the top 50). It raises the Sharpe ratio for the top 50 (1.05 to 1.56) and since 2022 for the 8 coins (1.21 to 1.42), but not on all data for the 8 coins (1.79 to 1.71); the gate of the 8 coins was frozen on 2026-12-14 16:00.
+Table [69](#tab:d07all) gives the two long windows and Figure [7](#fig:d07) the curves. *8 coins since 2019:* Bitcoin 37.9 % a year, drawdown \(-\)77 %, Sharpe 0.84; breakout 30.5 %, \(-\)21 %, 1.79; gated breakout 24.7 %, \(-\)12 %, 1.71. The breakout has a lower CAGR and a much smaller drawdown. *Top 50 since 2020-02:* equal weight 12.6 %, \(-\)22 %, 1.05; gated 17.2 %, \(-\)13 %, 1.56; Bitcoin on the same window \(+\)26.9 %, \(-\)77 %, 0.70. *Since 2022:* Bitcoin 0.9 % a year, 8-coin breakout 16.5 %, top 50 4.1 %, top 50 gated 10.0 % (8-coin gated: 17.3 %). The gate lowers the drawdown in both pairs (\(-\)21 % to \(-\)12 % for the 8 coins, \(-\)22 % to \(-\)13 % for the top 50). It raises the Sharpe ratio for the top 50 (1.05 to 1.56) and since 2022 for the 8 coins (1.21 to 1.42), but not on all data for the 8 coins (1.79 to 1.71); the gate of the 8 coins was frozen on 2026-12-14 16:00.
 
 <div id="tab:d07all">
 
@@ -2726,7 +2802,7 @@ Cumulative statistics of the five series (daily net returns, fees included, fund
 
 ![Growth of 1 (log scale, top) and fall from the peak (bottom) for Bitcoin buy-and-hold (grey, dashed) and the four breakout series; the 8-coin series start in January 2019 and the top-50 series in February 2020, each at 1. Daily net returns, fees included, funding not charged. The shaded band is the forward period (from 2026-10-26).](fig_d07)
 
-Forward period (Table [68](#tab:d07fwd)): Bitcoin \(-\)39.7 % with a maximum drawdown of \(-\)47 %. The 8-coin breakout \(-\)0.3 %: it had a position on 5 of the 60 days. Its gated version and the gated top-50 version are at zero because the gate stayed closed: their Sharpe ratio is not defined. The top-50 breakout is at \(-\)6.0 %, with a position on 51 days.
+Forward period (Table [70](#tab:d07fwd)): Bitcoin \(-\)39.7 % with a maximum drawdown of \(-\)47 %. The 8-coin breakout \(-\)0.3 %: it had a position on 5 of the 60 days. Its gated version and the gated top-50 version are at zero because the gate stayed closed: their Sharpe ratio is not defined. The top-50 breakout is at \(-\)6.0 %, with a position on 51 days.
 
 <div id="tab:d07fwd">
 

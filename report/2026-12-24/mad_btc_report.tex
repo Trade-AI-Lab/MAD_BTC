@@ -248,9 +248,17 @@ Sharpe & -- & \exBase{} & \exFlatTwenty{} & \exFlatThirty{}\\\bottomrule
   \item \textbf{Net beside gross.} Every extra 10 bps per side takes about 0.2 point from the trade (Table~\ref{tab:grossnet}); a flat extra 1\,\% per side leaves the Sharpe at \exFlatOne{}.
   \item \textbf{Impact sets the capacity.} Sharpe \exHundredKLow--\exHundredKHigh{} at \$100\,000 per trade (capital about \$5 million), \exMillionLow--\exMillionHigh{} at \$1 million, \exTenMLow--\exTenMHigh{} at \$10 million (figure).
   \item \textbf{Liquidity matters.} By tercile of recent volume, the mean trade is \exTercLow{}, \exTercMid{}, \exTercHigh{} in the least, middle and most liquid third.
+  \item \textbf{A limit order does not help.} Test fixed in advance on the \leN{} entries: limit buy at the open minus $c$ times the volatility $s$ of the 100 earlier 4-hour bars, valid 30 minutes, then a market order (Table~\ref{tab:limit}). Against a market order at the close of the first minute (\leBase{} per trade; one minute of delay costs only \leDelay{} point), the main variant ($c=0.1$, fill \lePrimFill{}) gives \lePrimMean{}: difference \lePrimD{} point, 90\,\% interval \lePrimLo{} to \lePrimHi{}, Sharpe \leSharpeBase{} to \leSharpePrim{}. The orders not filled are the best trades (\leMissed{} against \leFilled{}): strong breakouts do not come back, so skipping them loses \leSkip{} point per signal. With maker fees a limit at the open gains \leMaker{} point, the fee saving only.
 \end{itemize}
-\textbf{Conclusion:} the edge exists at small and medium size and does not scale to institutional size. Impact is modelled, not measured.
+\noindent\textbf{Conclusion:} the edge exists at small and medium size and does not scale to institutional size. Impact is modelled, not measured; the entry cost at small size is already small, and a limit order does not reduce it.
 \end{analyse}
+
+\begin{table}[H]\centering\small
+\caption{Limit order at entry, 0.1\,\% per side, fill only if the price trades below the limit. Mean is the net return of the study trade; difference per signal against a market order at minute 1, in points, with the week-block 90\,\% interval. Rule fixed before the run (\code{run\_limit\_entry.py}).}\label{tab:limit}
+\begin{tabular}{lrrrll}\toprule
+Offset & Fill & Mean, filled & Mean, missed & Difference, then market & Difference, skip\\\midrule
+\rows{tables/tab_limit.tex}\bottomrule\end{tabular}
+\end{table}
 
 %==========================================================================
 \section{What is frozen, and what has the forward period shown?}\label{sec:freeze}
@@ -469,7 +477,7 @@ Class & Signal & Return/yr & Sharpe & Sharpe 0.1 & DD & $p_{\text{mean}}$ & $p_{
 \end{itemize}
 
 \subsection{Reproduce}\label{sec:repro}
-Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}, \code{frozen\_pit.py} (data from \code{fetch\_pit\_live.py}); all forward scores at once: \code{update\_forward.py}, run each week by \code{run\_forward\_weekly.sh}; the curves against Bitcoin: \code{curves\_vs\_btc.py}; the survivorship-free universe: \code{fetch\_universe.py} (stages list, download, build) then \code{run\_pit\_universe.py}, \code{run\_pit\_volweight.py}, \code{fetch\_funding\_pit.py}, \code{run\_pit\_funding.py}, \code{fetch\_spot\_old.py} and \code{run\_spot\_old.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
+Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}, \code{run\_limit\_entry.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}, \code{frozen\_pit.py} (data from \code{fetch\_pit\_live.py}); all forward scores at once: \code{update\_forward.py}, run each week by \code{run\_forward\_weekly.sh}; the curves against Bitcoin: \code{curves\_vs\_btc.py}; the survivorship-free universe: \code{fetch\_universe.py} (stages list, download, build) then \code{run\_pit\_universe.py}, \code{run\_pit\_volweight.py}, \code{fetch\_funding\_pit.py}, \code{run\_pit\_funding.py}, \code{fetch\_spot\_old.py} and \code{run\_spot\_old.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
 
 \section{State on 24 December 2026}
 \begin{itemize}

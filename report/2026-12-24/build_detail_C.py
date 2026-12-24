@@ -1,6 +1,6 @@
 """Numbers script of chapter C ("Sizing, costs and the freezes") of Part II of the 2026-12-24 detailed report.
 Reads only src/meta_labeling/results/* (csv, json); computes nothing new beyond summaries of those files (ranges, differences, counts).
-Writes report/2026-12-24/detail_C_macros.tex (macros with prefix dc, letters only) and report/2026-12-24/tables_detail/C_*.tex (rows only).
+Writes report/2026-12-24/detail_C_macros.tex (macros with prefix dc, letters only), report/2026-12-24/tables_detail/C_*.tex (rows only) and figures/fig_c15.pdf (C15).
 Only macros that are used in part_C.tex are written (so no macro is defined and never used); names used but not defined are listed.
 Run from the repository root:  .venv/bin/python report/2026-12-24/build_detail_C.py
 """
@@ -320,6 +320,58 @@ table("fz_updates", [
 
 
 # =====================================================================================================================
+# C15  entry by limit order (placed after C03 in the text)
+le = J("limit_entry"); lv = le["variants"]; lt = CSV("limit_entry_trades"); lb = le["baseline_fee0.1"]; lbm = le["baseline_maker_taker"]; lp = lv[le["primary"]]
+assert le["primary"] == "c0.1_A_strict_fee0.1" and le["verdict"] == "no clear difference" and len(lv) == 24 and len(lt) == le["n"]
+CW = {0.0: "Zero", 0.1: "Tenth", 0.25: "Quarter"}; FB = {"A": "A", "B": "B"}
+S("dcLeN", big(le["n"])); S("dcLeStart", le["start"]); S("dcLeEnd", le["end"]); S("dcLeSMed", pct(le["s_median"], 1)); S("dcLeVariants", str(len(lv)))
+S("dcLeBase", spct(lb["mean_c1"], 3)); S("dcLeOpen", spct(lb["mean_open"], 3)); S("dcLeDelay", num(100 * (lb["mean_open"] - lb["mean_c1"]), 2))
+S("dcLeFill", pct(lp["fill"], 0)); S("dcLeMean", spct(lp["mean"], 3)); S("dcLeD", spts(lp["D"], 3)); S("dcLeDLo", spts(lp["D5"], 3)); S("dcLeDHi", spts(lp["D95"], 3))
+S("dcLeDOpt", spts(lv["c0.1_A_optimistic_fee0.1"]["D"], 3)); S("dcLeVerdict", le["verdict"])
+S("dcLeSharpeStudy", num(le["sharpe_study_open"])); S("dcLeSharpeBase", num(le["sharpe_baseline_c1"])); S("dcLeSharpePrim", num(le["sharpe_primary"]))
+S("dcLeMissed", big(int(round((1 - lp["fill"]) * le["n"]))))
+for c, w in ((0.1, "Tenth"), (0.25, "Quarter"), (0.0, "Zero")):
+    v = lv[f"c{c}_A_strict_fee0.1"]; vb = lv[f"c{c}_B_strict_fee0.1"]
+    S(f"dcLe{w}Fill", pct(v["fill"], 0)); S(f"dcLe{w}Filled", spct(v["ret_filled"], 2)); S(f"dcLe{w}MissedRet", spct(v["ret_missed"], 2))
+    S(f"dcLe{w}DA", spts(v["D"], 3)); S(f"dcLe{w}DB", spts(vb["D"], 2)); S(f"dcLe{w}DBHi", spts(vb["D95"], 2)); S(f"dcLe{w}DBLo", spts(vb["D5"], 2))
+S("dcLeMissedZeroN", str(int(round((1 - lv["c0.0_A_strict_fee0.1"]["fill"]) * le["n"]))))
+S("dcLeZeroOptFill", pct(lv["c0.0_A_optimistic_fee0.1"]["fill"], 0)); S("dcLeZeroOptD", spts(lv["c0.0_A_optimistic_fee0.1"]["D"], 3))
+mt = lv["c0.0_A_strict_maker_taker"]; S("dcLeMtD", spts(mt["D"], 3)); S("dcLeMtLo", spts(mt["D5"], 3)); S("dcLeMtHi", spts(mt["D95"], 3))
+S("dcLeFeeSaving", num(100 * (0.0005 - 0.0002), 2))   # taker 0.05 % minus maker 0.02 % on the entry (run_limit_entry.py header, FEES)
+mt1 = lv["c0.1_A_strict_maker_taker"]; S("dcLeMtTenthD", spts(mt1["D"], 3)); S("dcLeMtTenthLo", spts(mt1["D5"], 3)); S("dcLeMtTenthHi", spts(mt1["D95"], 3))
+fq = lt.filled_primary.astype(bool)
+S("dcLeMedFilled", spct(lt.ret[fq].median(), 2)); S("dcLeMedMissed", spct(lt.ret[~fq].median(), 2))
+S("dcLePosFilled", pct((lt.ret[fq] > 0).mean(), 0)); S("dcLePosMissed", pct((lt.ret[~fq] > 0).mean(), 0))
+S("dcLeAllMean", spct(lt.ret.mean(), 2))
+dA = [v["D"] for v in lv.values()]; S("dcLeAnyPos", str(sum(v["D5"] > 0 for v in lv.values()))); S("dcLeAnyNeg", str(sum(v["D95"] < 0 for v in lv.values())))
+S("dcLeAnyPosFee", str(sum(v["D5"] > 0 for k, v in lv.items() if "fee0.1" in k))); S("dcLeAnyNegFee", str(sum(v["D95"] < 0 for k, v in lv.items() if "fee0.1" in k)))
+S("dcLeNegBoth", str(sum(v["D95"] < 0 for k, v in lv.items() if "_B_" in k)))
+rows = []
+for c in (0.0, 0.1, 0.25):
+    for fb in ("A", "B"):
+        for rule in ("strict", "optimistic"):
+            a = lv[f"c{c}_{fb}_{rule}_fee0.1"]; m = lv[f"c{c}_{fb}_{rule}_maker_taker"]
+            rows.append([f"{c:g}" if (fb, rule) == ("A", "strict") else "", fb if rule == "strict" else "", rule, pct(a["fill"], 0), spct(a["mean"], 3), spts(a["D"], 3), spts(a["D5"], 3), spts(a["D95"], 3), spts(m["D"], 3), spts(m["D5"], 3), spts(m["D95"], 3)])
+table("le_variants", rows)
+table("le_adverse", [[f"{c:g}", pct(lv[f"c{c}_A_strict_fee0.1"]["fill"], 0), str(int(round(lv[f"c{c}_A_strict_fee0.1"]["fill"] * le["n"]))), spct(lv[f"c{c}_A_strict_fee0.1"]["ret_filled"], 2), spct(lv[f"c{c}_A_strict_fee0.1"]["ret_missed"], 2),
+                      spts(lv[f"c{c}_A_strict_fee0.1"]["ret_missed"] - lv[f"c{c}_A_strict_fee0.1"]["ret_filled"], 2)] for c in (0.0, 0.1, 0.25)])
+# figure: study net return of filled and missed signals, by c (bars) and at c = 0.1 (histogram)
+import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e1", "grid.linewidth": 0.5, "axes.edgecolor": "#888", "figure.dpi": 150, "legend.frameon": False}):
+    fig, ax = plt.subplots(1, 2, figsize=(6.8, 2.8), gridspec_kw={"width_ratios": [1, 1.25], "wspace": 0.32})
+    cs = (0.0, 0.1, 0.25); xx = np.arange(3); w = 0.36
+    fl = [100 * lv[f"c{c}_A_strict_fee0.1"]["ret_filled"] for c in cs]; ms = [100 * lv[f"c{c}_A_strict_fee0.1"]["ret_missed"] for c in cs]
+    ax[0].bar(xx - w / 2, fl, w, color="#2a6fdb", label="filled"); ax[0].bar(xx + w / 2, ms, w, color="#e8643a", label="missed")
+    for i, c in enumerate(cs):
+        ax[0].text(i - w / 2, fl[i] + 0.1, f"{fl[i]:.1f}", ha="center", fontsize=7); ax[0].text(i + w / 2, ms[i] + 0.1, f"{ms[i]:.1f}", ha="center", fontsize=7)
+    ax[0].set_xticks(xx); ax[0].set_xticklabels([f"c = {c:g}\nfill {100 * lv[f'c{c}_A_strict_fee0.1']['fill']:.0f} %" for c in cs]); ax[0].set_ylabel("mean study net return (%)"); ax[0].set_ylim(0, 6); ax[0].legend(loc="upper left", fontsize=7)
+    bins = np.linspace(-25, 40, 66); r = 100 * lt.ret.clip(-25, 40)
+    ax[1].hist(r[fq], bins=bins, density=True, alpha=0.6, color="#2a6fdb", label=f"filled (n = {int(fq.sum())})"); ax[1].hist(r[~fq], bins=bins, density=True, alpha=0.6, color="#e8643a", label=f"missed (n = {int((~fq).sum())})")
+    ax[1].axvline(100 * lt.ret[fq].median(), color="#2a6fdb", lw=1, ls="--"); ax[1].axvline(100 * lt.ret[~fq].median(), color="#e8643a", lw=1, ls="--")
+    ax[1].set_xlabel("study net return of the signal (%)"); ax[1].set_ylabel("density"); ax[1].legend(loc="upper right", fontsize=7); ax[1].set_title("c = 0.1 (dashed: median)", fontsize=8)
+    fig.savefig(f"{OUT}/figures/fig_c15.pdf", bbox_inches="tight"); plt.close(fig)
+
+# =====================================================================================================================
 # constants written in the scripts or in RESEARCH_LOG.md (parameters, not results)
 S("dcAlpha", "0.05")                  # level of every pre-registered one-sided test (frozen_*.json preregistered_verdict, run_*.py headers)
 S("dcYLow", "0.5"); S("dcYHigh", "1")  # impact coefficient Y of run_exec_cost.py (keys 'Y=0.5' and 'Y=1.0' of exec_cost.json)
@@ -327,6 +379,7 @@ S("dcLogitC", "0.1")                  # logistic C of run_newdata_meta.py and fr
 S("dcExecRound", "0.2")               # round trip fee of the earlier studies (2 x 0.1 %): gross per trade = net + 0.2 pt (RESEARCH_LOG.md line 1022, estimated)
 S("dcMetaCombos", str(len(nm)))       # rule x model x use combinations counted for the DSR
 S("dcDrawsShuffle", "2\\,000")        # draws of the random veto / shuffled weights (RESEARCH_LOG.md line 946)
+S("dcDrawsBoot", "2\\,000")        # week-block bootstrap resamples of run_limit_entry.py (header: 2000 resamples)
 S("dcDrawsRand", "100")               # draws of random features (run_taker.py, run_oi_funding.py)
 S("dcRlD", "$-$0.136")                # from RESEARCH_LOG.md line 985 (quant_crypto RL ablation K=1, no result file kept here)
 S("dcRlGpu", "99")                    # from RESEARCH_LOG.md line 985 (about 99 h of GPU, estimated)
