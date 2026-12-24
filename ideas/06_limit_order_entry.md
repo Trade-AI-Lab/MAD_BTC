@@ -1,6 +1,6 @@
 # 06 - Entry by limit order instead of market order
 
-**Status:** proposed. **Value:** medium-high. **Cost:** medium. **Overfitting risk:** low if the offset is fixed in advance.
+**Status:** done 2026-12-25 (run_limit_entry.py, pre-registered in commit 5b786f7 before the run): no clear difference; skipping missed signals hurts (adverse selection). See RESEARCH_LOG. **Value:** medium-high. **Cost:** medium. **Overfitting risk:** low if the offset is fixed in advance.
 
 ## Question
 
