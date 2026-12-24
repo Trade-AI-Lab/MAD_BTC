@@ -1,6 +1,6 @@
 # MAD_BTC detailed record (AI twin of mad_btc_report_detailed.pdf)
 
-Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values of the macros of the PDF. Source of truth: `report/2026-12-24/build_report.py` and `build_detail_{A,B,C}.py`; `studies_*.json` hold the registry.
+Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values of the macros of the PDF. Source of truth: `report/2026-12-24/build_report.py` and `build_detail_{A,B,C,D}.py`; `studies_*.json` hold the registry.
 
 ## Study index
 
@@ -43,6 +43,8 @@ Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values 
 - `C12-top-trader` Top-trader long/short ratio on the 8 original coins — **no information**: No feature passes the corrected threshold; the largest correlation is small and not significant; no signal and no hint. (decision: Dropped; nothing frozen, no rule changed, not extended to the 50 coins.)
 - `C13-ls-others` All-accounts and taker long/short ratios on the 8 original coins — **no information**: No feature passes the corrected threshold; no signal and no hint among four features. (decision: Dropped; not extended to the 50 coins.)
 - `C14-state-freezes` State of the five freezes — **frozen**: Five rules frozen; no forward verdict can be given yet, so every verdict is pending. (decision: Frozen; no rule, threshold or script is changed before the forward verdicts.)
+- `D01-pit-universe` Point-in-time universe with delisted coins — **negative**: Weakened (pre-registered rule): C1 true, C2 false; survivorship bias alive minus dead not material; gate confirmed; nothing frozen, no rule changed. (decision: Nothing frozen and no rule changed; earlier per-trade gains are read as inflated by the choice of coins; the BTC gate is kept.)
+- `D02-selection-effect` Post hoc: coins of the earlier studies against new coins — **hypothesis**: Post hoc hypothesis: OLD coins beat NEW coins per trade with a bootstrap interval above zero, also from 2022 on (weak margin); delisting does not explain it; the mechanism is not tested. (decision: Kept as a hypothesis only; no freeze, no rule change.)
 
 # MAD and learning on MAD
 
@@ -2212,3 +2214,165 @@ All five rules stay frozen. Next score: run the update scripts of Table [51](#t
 #### Open.
 
 Five verdicts, each waiting for its count. If the sizing rules are rejected, the sizing chapter closes as a negative result; if the breakout fails, the other four rules lose their object.
+
+# Survivorship-free universe
+
+All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), and then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)). Nothing in this chapter is frozen and no rule was changed.
+
+## Point-in-time universe with delisted coins
+
+**Verdict card.** Question: Does the frozen breakout keep a positive net return per trade when it is run, with no refitting, on every liquid Binance USDT perpetual of the time, delisted coins included, and on coins that no earlier study has used? Verdict: Weakened (the verdict rule was written before the run). C1 true: all eligible coins give \(+\)1.94 % per trade net on 2 502 trades, week-block 5th percentile \(+\)0.71 % (must be above zero, with at least 1 500 trades). C2 false: on the 254 NEW coins the mean is \(+\)0.06 % and the 5th percentile \(-\)1.76 %. C3: alive minus delisted is \(+\)1.19 points, 5th percentile \(-\)0.93 (material only above 0.5): not material. C4: the BTC gate is confirmed. Decision: Nothing frozen, no rule changed. The earlier per-trade gains are read as inflated by the choice of coins; the gate stays.
+
+#### Question and why now.
+
+The 2026-10-25 report listed survivorship as a limit: seven of the eight coins were still listed and several had risen by a large factor, and the open items asked for a point-in-time universe with delisted coins (even the second universe of chapter B, with LUNA, MATIC and EOS, was a fixed list of 50 coins). The owner asked to build that universe. The fear was concrete: the breakout is long only, so trades on coins that later disappeared could have a much lower mean than trades on survivors, and the headline per-trade mean (about two to three percent net in the earlier studies) would then be too high.
+
+#### Data and protocol.
+
+Scripts `fetch_universe.py` (three stages: list, download, build) and `run_pit_universe.py`. Source: the public monthly archive of `data.binance.vision`, 4-hour klines of every USDT perpetual ever listed. The manifest holds 935 symbols and 24 050 monthly files (2020-01 to 2026-11). We removed 248 tokenised stocks and commodities (contract type `TRADIFI_PERPETUAL` in `exchange_info.csv`) and 2 further symbols with a stablecoin or metal underlying (PAXG, USDC), which leaves 685 coins and 22 650 files (185 MB, measured from the manifest sizes). The downloader uses 3 threads and a pause of 0.25 s between requests, and it stops by itself on HTTP 403, 418 or 429; the log reports 0 rate-limit errors (figure from the research log, no result file kept). 41 files belong to 5 symbols with non-ASCII names and needed URL quoting. Data end: 2026-11-30 (last complete month). The data folder `data/perp_pit` is not versioned.
+
+Status today comes from the exchange list of 24 December: of the 685 coins, 515 are alive (status trading). 170 are counted as dead: 29 are no longer in the exchange list (delisted) and 141 have status “settling”, which means a delisting is announced. Counting settling coins as dead uses information that was not known at the time of the trade (see doubts).
+
+The rule is the frozen breakout, unchanged (function `breakout_events` of `run_breakout.py`: \(k=12\), \(H=24\), volume spike filter, long only, one position per coin, fee 0.1 % per side). The universe is point in time: on the first bar of each month, a coin is eligible if it has at least 180 complete 4-hour bars before that bar (at most 6 missing) and ranks in the top 50 by mean quote volume over those bars. A trade is kept if its entry falls in a month where its coin is eligible; there are 82 such months from 2020-02. 312 coins were eligible at least once and traded. Groups: ALIVE and DEAD as above; NEW = coins never used in an earlier study (not in `data/perp4h`), OLD = the 58 traded coins of the earlier studies. Not used: funding rates, the daily 900-perpetual universe, any refit.
+
+#### Pre-registered criteria.
+
+Written in the docstring of `run_pit_universe.py` *before the first run on this universe* (the header says so and the log repeats it). No earlier commit holds the criteria: the script and its results were committed together, so the claim rests on the header and on the log, not on a commit date. Table [52](#tab:d01crit) gives the four criteria and the result of each. The verdict rule was: confirmed if C1 and C2; weakened if C1 only; not confirmed otherwise. C3 and C4 are reported whatever happens. The bootstrap resamples whole calendar weeks (2 000 draws, seed 20261226) because trades of the same week on many coins are correlated.
+
+<div id="tab:d01crit">
+
+| Id              | Rule written before the run                                             | Measured                                                                                      | Result       |
+| :-------------- | :---------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- | :----------- |
+| C1 survives     | ALL mean \(>0\), 5th percentile \(>0\), at least 1 500 trades           | \(+\)1.94 %, 5th pct \(+\)0.71 %, 2 502 trades on 312 coins                                   | true         |
+| C2 independent  | NEW coins: mean \(>0\) and 5th percentile \(>0\)                        | \(+\)0.06 %, 5th pct \(-\)1.76 %, 1 017 trades on 254 coins                                   | false        |
+| C3 survivorship | alive \(-\) dead; material if 5th percentile \(>\) 0.5 point            | \(+\)1.19 points, 90 % interval \[\(-\)0.93, \(+\)3.48\]                                      | not material |
+| C4 gate kept    | BTC above its 50-day average: kept \(-\) blocked, 5th percentile \(>0\) | kept \(+\)3.00 % (1 867), blocked \(-\)1.15 % (635); difference 5th pct \(+\)0.53, \(p=0.03\) | confirmed    |
+| Verdict         | C1 yes, C2 no                                                           |                                                                                               | weakened     |
+
+Pre-registered criteria of D01 and their result. All means are net of the fee of 0.1 % per side.
+
+</div>
+
+#### Results.
+
+Table [53](#tab:d01groups) gives the groups. All eligible coins keep a positive expectancy: \(+\)1.94 % per trade (win rate 49 %). The delisted coins are lower, \(+\)0.89 % on 275 trades, but their 5th percentile is \(-\)1.37 %, so the data cannot separate them from the alive coins (\(+\)2.07 %); this is why C3 is not material. The split that matters is NEW against OLD: the OLD coins give \(+\)3.23 % (5th percentile \(+\)2.00 %), the NEW coins \(+\)0.06 % with a median trade of \(-\)2.3 %. From 2022 on, all eligible coins give \(+\)0.95 % (5th percentile \(-\)0.53 %) and the NEW coins \(-\)0.79 %.
+
+<div id="tab:d01groups">
+
+| Group                                                                                               | Trades | Coins |      Mean |  Win |   5th pct |  95th pct |
+| :-------------------------------------------------------------------------------------------------- | -----: | ----: | --------: | ---: | --------: | --------: |
+| <span id="tab:d01groups" label="tab:d01groups">\[tab:d01groups\]</span> All eligible (criterion C1) |  2 502 |   312 | \(+\)1.94 | 49 % | \(+\)0.71 | \(+\)3.26 |
+| Alive today                                                                                         |  2 227 |   251 | \(+\)2.07 | 49 % | \(+\)0.76 | \(+\)3.45 |
+| Delisted or settling                                                                                |    275 |    61 | \(+\)0.89 | 46 % | \(-\)1.37 | \(+\)2.97 |
+| NEW: never used before (criterion C2)                                                               |  1 017 |   254 | \(+\)0.06 | 43 % | \(-\)1.76 | \(+\)2.27 |
+| NEW, alive today                                                                                    |    885 |   203 | \(+\)0.35 | 44 % | \(-\)1.62 | \(+\)2.66 |
+| NEW, delisted or settling                                                                           |    132 |    51 | \(-\)1.88 | 41 % | \(-\)4.85 | \(+\)0.77 |
+| OLD: coins of the earlier studies                                                                   |  1 485 |    58 | \(+\)3.23 | 52 % | \(+\)2.00 | \(+\)4.46 |
+| All eligible, entries from 2022                                                                     |  1 820 |   292 | \(+\)0.95 | 47 % | \(-\)0.53 | \(+\)2.47 |
+| NEW, entries from 2022                                                                              |    726 |   234 | \(-\)0.79 | 41 % | \(-\)3.05 | \(+\)1.89 |
+
+Groups of trades (point-in-time top 50, 2020-02 to 2026-11-30). Mean net per trade in percent; the 5th and 95th percentiles are week-block bootstrap limits of the mean (from `pit_universe.json`; counts and means checked against the trade file).
+
+</div>
+
+Table [54](#tab:d01years) gives the years. 2 years out of 7 are negative for all coins (2022 and 2026). The DEAD column has a mean of \(-\)20.8 % in 2026 on only 6 trades: this is not interpretable. The equal-weight portfolio over the eligible coins (bar return averaged over the eligible coins, zero when flat) has a Sharpe ratio of 0.90 for the whole period and 0.38 from 2022; annual return 13 % and maximum drawdown \(-\)23 % (figures from the research log, no result file kept). The Sharpe ratio of 1.40 of the 50-coin study (chapter B) is *not comparable*: other coins, other period, no point-in-time selection.
+
+<div id="tab:d01years">
+
+|                                                                      Year | \(n\) all |      All | \(n\) OLD |      OLD | \(n\) NEW |      NEW | \(n\) dead |      Dead |
+| ------------------------------------------------------------------------: | --------: | -------: | --------: | -------: | --------: | -------: | ---------: | --------: |
+| <span id="tab:d01years" label="tab:d01years">\[tab:d01years\]</span> 2020 |       277 | \(+\)2.7 |       161 | \(+\)2.1 |       116 | \(+\)3.6 |         32 |  \(+\)5.2 |
+|                                                                      2021 |       405 | \(+\)5.9 |       230 | \(+\)9.4 |       175 | \(+\)1.3 |         65 |  \(+\)5.4 |
+|                                                                      2022 |       296 | \(-\)1.5 |       185 | \(+\)0.4 |       111 | \(-\)4.9 |         42 |  \(-\)2.7 |
+|                                                                      2023 |       521 | \(+\)1.9 |       351 | \(+\)2.5 |       170 | \(+\)0.8 |         87 |  \(+\)0.2 |
+|                                                                      2024 |       389 | \(+\)2.0 |       227 | \(+\)2.8 |       162 | \(+\)0.8 |         27 |  \(-\)1.1 |
+|                                                                      2025 |       302 | \(+\)2.9 |       173 | \(+\)1.4 |       129 | \(+\)4.9 |         16 |  \(-\)1.4 |
+|                                                                      2026 |       312 | \(-\)1.5 |       158 | \(+\)3.1 |       154 | \(-\)6.1 |          6 | \(-\)20.8 |
+
+Mean net per trade by year of entry, in percent: all eligible coins, OLD coins, NEW coins, and coins delisted or settling. \(n\) is the number of trades.
+
+</div>
+
+<div id="tab:d01var">
+
+| Variant                                                                                          | Trades |      Mean |   5th pct |        NEW |      Dead |
+| :----------------------------------------------------------------------------------------------- | -----: | --------: | --------: | ---------: | --------: |
+| <span id="tab:d01var" label="tab:d01var">\[tab:d01var\]</span> Baseline (top 50, 0.1 % per side) |  2 502 | \(+\)1.94 | \(+\)0.71 |  \(+\)0.06 | \(+\)0.89 |
+| Top 100 instead of top 50                                                                        |  4 706 | \(+\)1.68 | \(+\)0.60 |  \(+\)0.54 | \(+\)1.35 |
+| Cost 0.2 % per side                                                                              |  2 504 | \(+\)1.74 | \(+\)0.47 |  \(-\)0.14 | \(+\)0.69 |
+| Top 10 instead of top 50                                                                         |    522 | \(+\)3.97 | \(+\)1.15 | \(+\)28.89 | \(-\)0.72 |
+
+Variants (not criteria). Same rule, other universe size or cost. NEW and Dead columns are the mean per trade in percent of those groups inside the variant.
+
+</div>
+
+#### Doubts and controls.
+
+*Is the edge only a feature of the top-50 cut?* Top 100 gives \(+\)1.68 % (5th percentile \(+\)0.60 %, 4 706 trades); the NEW coins are \(+\)0.5 % there. The edge does not disappear, but it does not appear on NEW coins either. *Costs.* With 0.1 % extra per side the mean is \(+\)1.74 % and the 5th percentile \(+\)0.47 %: the mean falls by exactly the added cost (0.20 point) and stays above zero. The variants keep 2 504 trades instead of 2 502 because they do not drop the first trades that lack a BTC 50-day average (reading of the code). *Top 10.* \(+\)3.97 % on 522 trades looks better, but the NEW coins in the top 10 give \(+\)28.9 %: a handful of trades, not interpretable, and we do not use it. *Settling counted as dead.* A settling coin is in the DEAD group although the delisting was unknown at the time; this makes the DEAD group look worse than a fair at-the-time label, and C3 is not material even so (\(+\)1.19 points, interval \[\(-\)0.93, \(+\)3.48\]). *Gate.* The gate holds on this wider universe: kept \(+\)3.00 % against blocked \(-\)1.15 %, difference of \(+\)4.15 points with 5th percentile \(+\)0.53. The lower limit is small, so it is a confirmation by a thin margin. *Is the point-in-time list really free of survivors?* Only partly: 82 % to 97 % of the point-in-time top 50 are still alive today, by year (figure from the research log, no result file kept). Most large coins survive, so the bias to remove was smaller than feared.
+
+#### What we got wrong.
+
+Nothing was corrected in this study. Two limits stay: the per-trade gains of the earlier studies should now be read with the groups above (OLD coins \(+\)3.23 %, NEW coins \(+\)0.06 %), and the ranking of coins uses quote volume, which can include wash trading and is not modelled.
+
+#### Decision.
+
+Verdict weakened; nothing is frozen, no rule changes, the five forward freezes (chapter C) are unchanged. Files: `results/pit_universe.json`, `results/pit_universe_trades.csv`. The gate is kept, because C4 is confirmed on the wider universe.
+
+#### Open.
+
+Funding is not modelled. A coin that is in a trade at delisting is not closed at a separate price (the last bar is used). Eligibility is decided monthly. The portfolio figures of the log have no result file. Why OLD and NEW differ is not answered by this study; see D02.
+
+## Post hoc: coins of the earlier studies against new coins
+
+**Verdict card.** Question: Is the difference between OLD coins and NEW coins in D01 large and stable enough to be a finding about how the coin list was chosen? Verdict: Hypothesis, written after seeing the result of D01 (not a criterion). OLD \(-\) NEW is \(+\)3.18 points per trade, 90 % interval \[\(+\)1.13, \(+\)4.95\], \(p=0.010\) (week-block bootstrap, recomputed here). From 2022 only it is \(+\)2.90 with interval \[\(+\)0.25, \(+\)5.04\], \(p=0.038\). Decision: No decision. The hypothesis must be tested forward or on a random coin list before any use.
+
+#### Question and why now.
+
+After the verdict “weakened” the OLD coins were at \(+\)3.23 % and the NEW coins at \(+\)0.06 %. The question was whether the gap is an artefact of period or of delisting, or whether it comes from how the earlier coin list was built.
+
+#### Data and protocol.
+
+Only `pit_universe_trades.csv` (columns asset, entry time, return, group, NEW flag). Difference of means OLD minus NEW per trade; weeks are resampled as in D01, 327 weeks, 20 000 draws, seed 20261226; \(p\) is the share of draws with a difference at or below zero. The research log gave \(+\)3.18 points, interval \[\(+\)1.15, \(+\)4.91\], \(p=0.008\) from a run with 2 000 draws; here the same design gives \(+\)3.18 and \[\(+\)1.13, \(+\)4.95\], \(p=0.010\). The difference in \(p\) is bootstrap noise (five other seeds give lower limits from \(+\)1.12 to \(+\)1.15, upper limits from \(+\)4.92 to \(+\)4.95, \(p\) at most 0.010).
+
+#### Pre-registered criteria.
+
+None. *Written after seeing the data: the result is a hypothesis.* The control by period (entries from 2022) was also added after the first number.
+
+#### Results.
+
+Table [56](#tab:d02) gives the numbers. OLD is far above NEW in the whole sample. Inside OLD, delisted coins (\(+\)3.44 %, 143 trades) are not worse than alive coins (\(+\)3.21 %); inside NEW, delisted coins are lower (\(-\)1.88 % against \(+\)0.35 %), without a test. NEW coins by year (Table [54](#tab:d01years)) are positive in some years and negative in 2 of 7, so no stable sign: no steady edge is visible on them.
+
+<div id="tab:d02">
+
+| Group                                                                             | Trades |      Mean |            90 % interval | \(p\) |
+| :-------------------------------------------------------------------------------- | -----: | --------: | -----------------------: | ----: |
+| <span id="tab:d02" label="tab:d02">\[tab:d02\]</span> OLD coins (earlier studies) |  1 485 | \(+\)3.23 |                          |       |
+| NEW coins                                                                         |  1 017 | \(+\)0.06 |                          |       |
+| OLD \(-\) NEW, all entries                                                        |        | \(+\)3.18 | \[\(+\)1.13, \(+\)4.95\] | 0.010 |
+| OLD coins, entries from 2022                                                      |  1 094 | \(+\)2.11 |                          |       |
+| NEW coins, entries from 2022                                                      |    726 | \(-\)0.79 |                          |       |
+| OLD \(-\) NEW, entries from 2022                                                  |        | \(+\)2.90 | \[\(+\)0.25, \(+\)5.04\] | 0.038 |
+| OLD, alive today                                                                  |  1 342 | \(+\)3.21 |                          |       |
+| OLD, delisted or settling                                                         |    143 | \(+\)3.44 |                          |       |
+| NEW, alive today                                                                  |    885 | \(+\)0.35 |                          |       |
+| NEW, delisted or settling                                                         |    132 | \(-\)1.88 |                          |       |
+
+OLD against NEW coins. Mean net per trade in percent; interval is the 90 % week-block bootstrap interval of the difference (points); \(p\) one-sided. Rows after the first block are controls added after the result.
+
+</div>
+
+#### Doubts and controls.
+
+*Period.* The OLD coins have their best year in 2021 (mean \(+\)9.4 %); but the share of entries before 2022 is 26 % for OLD and 29 % for NEW, and the gap from 2022 on is still \(+\)2.90 points (OLD \(+\)2.11 % on 1 094 trades, NEW \(-\)0.79 % on 726). The lower limit of that control is only \(+\)0.25, so it is a weak control. *Delisting.* It does not explain the gap, because OLD coins that were delisted do as well as OLD coins alive. *Multiple tests.* This is one comparison chosen after the result, with several readings tried (period, alive or dead): the \(p\) values are not corrected for that and are descriptive.
+
+#### What we got wrong.
+
+Nothing found. The log gave \(p=0.008\) and this recomputation gives 0.010: the figure moved with the bootstrap draws.
+
+#### Decision.
+
+Kept as a hypothesis only. Reading, not proof: the edge sits on the coins chosen earlier (popular, still listed, picked with hindsight), and the choice of the coin list matters more than delisting. The mechanism (hindsight in the 50-coin list, or luck on 58 coins) is not tested here. Nothing is frozen.
+
+#### Open.
+
+How the earlier 50-coin list was built is recorded only as “50 coins without the 8 of the main study” in the log; its criterion is not documented here. A test would draw coin lists at random from the point-in-time universe and compare, or score the forward trades of the NEW coins. Wash trading in the volume of new listings could also inflate their rank: not tested.

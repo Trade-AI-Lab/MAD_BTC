@@ -324,6 +324,29 @@ table("tab_freezes", [
     ["4. Sizing: model $\\times$ volatility", "23 Dec 2026", f"{int(hist['frozen_size_vol_history'].n.iloc[-1])} / 200", "as rule 3; volatility kept only if it adds to rule 3"],
     ["5. Sizing: + open-interest tilt", "23 Dec 2026", f"{int(hist['frozen_size_oi_history'].n.iloc[-1])} / 200", "as rule 3; tilt kept only if it adds to rule 4"]])
 
+# ---- survivorship-free universe (point-in-time top 50 by volume) -----------------------------------------------------------
+PIT = J("pit_universe"); G = {g["group"]: g for g in PIT["groups"]}
+p1 = lambda x: pct(x / 100, 1)
+setm("pitCoins", str(PIT["coins"])); setm("pitDead", str(PIT["dead"])); setm("pitDataEnd", f"{pd.Timestamp(PIT['data_end']):%B %Y}")
+setm("pitAllN", f"{G['ALL']['n']:,}".replace(",", "\\,")); setm("pitAllCoins", str(G["ALL"]["coins"]))
+for key, g in (("All", "ALL"), ("Alive", "ALIVE"), ("Dead", "DEAD"), ("New", "NEW coins"), ("Old", "OLD coins"), ("AllTwo", "ALL 2022+"), ("NewTwo", "NEW 2022+")):
+    setm(f"pit{key}Mean", p1(G[g]["mean_pct"])); setm(f"pit{key}Low", p1(G[g]["boot5"])); setm(f"pit{key}High", p1(G[g]["boot95"]))
+    setm(f"pit{key}N", f"{G[g]['n']:,}".replace(",", "\\,")); setm(f"pit{key}Coins", str(G[g]["coins"]))
+setm("pitBias", pts(PIT["bias"]["pts"] / 100, 1)); setm("pitBiasLow", pts(PIT["bias"]["lo"] / 100, 1)); setm("pitBiasHigh", pts(PIT["bias"]["hi"] / 100, 1))
+setm("pitGateKept", p1(PIT["gate"]["kept"])); setm("pitGateBlocked", p1(PIT["gate"]["blocked"])); setm("pitGateP", f"{PIT['gate']['p']:.3f}")
+setm("pitSharpe", num(PIT["portfolio"]["sharpe"])); setm("pitSharpeTwo", num(PIT["portfolio"]["sharpe22"]))
+setm("pitOldNew", pts((G["OLD coins"]["mean_pct"] - G["NEW coins"]["mean_pct"]) / 100, 1))
+fig, ax = plt.subplots(1, 2, figsize=(6.5, 2.9), gridspec_kw=dict(width_ratios=[1.35, 1]))
+rows = [("All coins", "ALL", BLUE), ("Still trading", "ALIVE", BLUE), ("Delisted", "DEAD", ORANGE), ("Earlier coin list", "OLD coins", GRAY), ("New coins", "NEW coins", ORANGE), ("All, 2022 on", "ALL 2022+", BLUE), ("New coins, 2022 on", "NEW 2022+", ORANGE)][::-1]
+for i, (lab, g, c) in enumerate(rows):
+    m = G[g]["mean_pct"]; ax[0].barh(i, m, color=c, height=0.6); ax[0].plot([G[g]["boot5"], G[g]["boot95"]], [i, i], color="black", lw=1)
+    ax[0].text(max(G[g]["boot95"], m) + 0.15, i, f"{m:.1f} % (n={G[g]['n']})", va="center", fontsize=6.5)
+ax[0].set_yticks(range(len(rows))); ax[0].set_yticklabels([r[0] for r in rows], fontsize=7); ax[0].axvline(0, color="black", lw=0.6); ax[0].set_xlim(-4, 9.5)
+ax[0].set_title("Mean net gain per trade, 90 % interval", fontsize=8, loc="left"); ax[0].set_xlabel("percent per trade")
+yr = PIT["by_year"]; ax[1].bar(["'" + str(r["y"])[2:] for r in yr], [r["mean_pct"] for r in yr], color=[BLUE if r["mean_pct"] >= 0 else ORANGE for r in yr], width=0.6)
+ax[1].axhline(0, color="black", lw=0.6); ax[1].set_title("All coins, by year", fontsize=8, loc="left"); ax[1].set_ylabel("percent per trade"); ax[1].tick_params(axis="x", labelsize=7)
+fig.tight_layout(); save(fig, "fig_pit")
+
 with open(f"{OUT}/mad_btc_macros.tex", "w") as f:
     f.write("% written by build_report.py: do not edit\n")
     for k, v in mac.items(): f.write(f"\\newcommand{{\\{k}}}{{{v}}}\n")

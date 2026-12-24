@@ -1,0 +1,108 @@
+\section{Survivorship-free universe}\label{ch:D}
+% Chapter D of Part II. Every number is a macro of mad_btc_macros.tex (short report) or of detail_D_macros.tex (build_detail_D.py).
+% Tables of tables_detail/D_*.tex come from build_detail_D.py.
+\newsavebox{\dtabbox}
+\newcommand{\dtabw}[3]{\begin{table}[H]\centering\small\caption{#1}\begin{lrbox}{\dtabbox}\begin{tabular}{#2}\toprule #3 \\ \midrule}
+\newcommand{\dtabwend}{\bottomrule\end{tabular}\end{lrbox}\ifdim\wd\dtabbox>\textwidth\resizebox{\textwidth}{!}{\usebox{\dtabbox}}\else\usebox{\dtabbox}\fi\end{table}}
+
+All earlier studies of Part~I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study~\ref{st:D01-pit-universe}), and then records one finding that was not planned and was written after seeing the result (study~\ref{st:D02-selection-effect}). Nothing in this chapter is frozen and no rule was changed.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Point-in-time universe with delisted coins}\label{st:D01-pit-universe}
+\verdictcard{Does the frozen breakout keep a positive net return per trade when it is run, with no refitting, on every liquid Binance USDT perpetual of the time, delisted coins included, and on coins that no earlier study has used?}
+{Weakened (the verdict rule was written before the run). C1 true: all eligible coins give \ddGAllMean{} per trade net on \ddGAllN{} trades, week-block 5th percentile \ddGAllBoot{} (must be above zero, with at least \ddMinTrades{} trades). C2 false: on the \ddGNewCoins{} NEW coins the mean is \ddGNewMean{} and the 5th percentile \ddGNewBoot{}. C3: alive minus delisted is \ddBias{} points, 5th percentile \ddBiasLo{} (material only above \ddMaterial): not material. C4: the BTC gate is confirmed.}
+{Nothing frozen, no rule changed. The earlier per-trade gains are read as inflated by the choice of coins; the gate stays.}
+
+\paragraph{Question and why now.}
+The 2026-10-25 report listed survivorship as a limit: seven of the eight coins were still listed and several had risen by a large factor, and the open items asked for a point-in-time universe with delisted coins (even the second universe of chapter~B, with LUNA, MATIC and EOS, was a fixed list of 50 coins). The owner asked to build that universe. The fear was concrete: the breakout is long only, so trades on coins that later disappeared could have a much lower mean than trades on survivors, and the headline per-trade mean (about two to three percent net in the earlier studies) would then be too high.
+
+\paragraph{Data and protocol.}
+Scripts \texttt{fetch\_universe.py} (three stages: list, download, build) and \texttt{run\_pit\_universe.py}. Source: the public monthly archive of \texttt{data.binance.vision}, 4-hour klines of every USDT perpetual ever listed. The manifest holds \ddListed{} symbols and \ddFilesAll{} monthly files (\ddFirstMonth{} to \ddLastMonth{}). We removed \ddTradifi{} tokenised stocks and commodities (contract type \texttt{TRADIFI\_PERPETUAL} in \texttt{exchange\_info.csv}) and \ddOtherExcl{} further symbols with a stablecoin or metal underlying (PAXG, USDC), which leaves \ddKept{} coins and \ddFiles{} files (\ddMB{} MB, measured from the manifest sizes). The downloader uses \ddThreads{} threads and a pause of \ddPause{} s between requests, and it stops by itself on HTTP 403, 418 or 429; the log reports \ddRateErrors{} rate-limit errors (figure from the research log, no result file kept). \ddNonAsciiFiles{} files belong to \ddNonAsciiSymbols{} symbols with non-ASCII names and needed URL quoting. Data end: \ddDataEnd{} (last complete month). The data folder \texttt{data/perp\_pit} is not versioned.
+
+Status today comes from the exchange list of 24 December: of the \ddKept{} coins, \ddAlive{} are alive (status trading). \ddDead{} are counted as dead: \ddAbsent{} are no longer in the exchange list (delisted) and \ddSettling{} have status ``settling'', which means a delisting is announced. Counting settling coins as dead uses information that was not known at the time of the trade (see doubts).
+
+The rule is the frozen breakout, unchanged (function \texttt{breakout\_events} of \texttt{run\_breakout.py}: $k=12$, $H=24$, volume spike filter, long only, one position per coin, fee \ddFeeSide{} per side). The universe is point in time: on the first bar of each month, a coin is eligible if it has at least \ddBars{} complete 4-hour bars before that bar (at most 6 missing) and ranks in the top \ddTopN{} by mean quote volume over those bars. A trade is kept if its entry falls in a month where its coin is eligible; there are \ddMonths{} such months from 2020-02. \ddEverEligible{} coins were eligible at least once and traded. Groups: ALIVE and DEAD as above; NEW = coins never used in an earlier study (not in \texttt{data/perp4h}), OLD = the \ddOldCoins{} traded coins of the earlier studies. Not used: funding rates, the daily 900-perpetual universe, any refit.
+
+\paragraph{Pre-registered criteria.}
+Written in the docstring of \texttt{run\_pit\_universe.py} \emph{before the first run on this universe} (the header says so and the log repeats it). No earlier commit holds the criteria: the script and its results were committed together, so the claim rests on the header and on the log, not on a commit date. Table~\ref{tab:d01crit} gives the four criteria and the result of each. The verdict rule was: confirmed if C1 and C2; weakened if C1 only; not confirmed otherwise. C3 and C4 are reported whatever happens. The bootstrap resamples whole calendar weeks (\ddBoot{} draws, seed \ddSeedRun) because trades of the same week on many coins are correlated.
+
+\begin{table}[H]\centering\small\caption{Pre-registered criteria of D01 and their result. All means are net of the fee of \ddFeeSide{} per side.}\label{tab:d01crit}
+{\begin{tabular}{@{}p{2.7cm}p{4.2cm}p{5.8cm}p{1.9cm}@{}}\toprule
+Id & Rule written before the run & Measured & Result \\\midrule
+C1 survives & ALL mean $>0$, 5th percentile $>0$, at least \ddMinTrades{} trades & \ddGAllMean{}, 5th pct \ddGAllBoot{}, \ddGAllN{} trades on \ddGAllCoins{} coins & true \\
+C2 independent & NEW coins: mean $>0$ and 5th percentile $>0$ & \ddGNewMean{}, 5th pct \ddGNewBoot{}, \ddGNewN{} trades on \ddGNewCoins{} coins & false \\
+C3 survivorship & alive $-$ dead; material if 5th percentile $>$ \ddMaterial{} point & \ddBias{} points, \ddCI{} interval [\ddBiasLo{}, \ddBiasHi{}] & not material \\
+C4 gate kept & BTC above its 50-day average: kept $-$ blocked, 5th percentile $>0$ & kept \ddGateKept{} (\ddGateKeptN{}), blocked \ddGateBlocked{} (\ddGateBlockedN{}); difference 5th pct \ddGateDiffLo{}, $p=\ddGateP$ & confirmed \\\midrule
+Verdict & C1 yes, C2 no & & weakened \\\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Results.}
+Table~\ref{tab:d01groups} gives the groups. All eligible coins keep a positive expectancy: \ddGAllMean{} per trade (win rate \ddGAllWin{}). The delisted coins are lower, \ddGDeadMean{} on \ddGDeadN{} trades, but their 5th percentile is \ddGDeadBoot{}, so the data cannot separate them from the alive coins (\ddGAliveMean{}); this is why C3 is not material. The split that matters is NEW against OLD: the OLD coins give \ddGOldMean{} (5th percentile \ddGOldBoot{}), the NEW coins \ddGNewMean{} with a median trade of \ddNewMedian{}. From 2022 on, all eligible coins give \ddGAllLateMean{} (5th percentile \ddGAllLateBoot{}) and the NEW coins \ddGNewLateMean{}.
+
+\dtabw{Groups of trades (point-in-time top \ddTopN{}, 2020-02 to \ddDataEnd{}). Mean net per trade in percent; the 5th and 95th percentiles are week-block bootstrap limits of the mean (from \texttt{pit\_universe.json}; counts and means checked against the trade file).}{lrrrrrr}{Group & Trades & Coins & Mean & Win & 5th pct & 95th pct}\label{tab:d01groups}
+\rows{tables_detail/D_groups.tex}
+\dtabwend
+
+Table~\ref{tab:d01years} gives the years. \ddYearsAllNeg{} years out of 7 are negative for all coins (2022 and 2026). The DEAD column has a mean of \ddYTwentySixDead{} in 2026 on only \ddYTwentySixDeadN{} trades: this is not interpretable. The equal-weight portfolio over the eligible coins (bar return averaged over the eligible coins, zero when flat) has a Sharpe ratio of \ddSharpe{} for the whole period and \ddSharpeLate{} from 2022; annual return \ddPortAnn{} and maximum drawdown \ddPortDD{} (figures from the research log, no result file kept). The Sharpe ratio of \ndFrozenSharpe{} of the 50-coin study (chapter~B) is \emph{not comparable}: other coins, other period, no point-in-time selection.
+
+\dtabw{Mean net per trade by year of entry, in percent: all eligible coins, OLD coins, NEW coins, and coins delisted or settling. $n$ is the number of trades.}{rrrrrrrrr}{Year & $n$ all & All & $n$ OLD & OLD & $n$ NEW & NEW & $n$ dead & Dead}\label{tab:d01years}
+\rows{tables_detail/D_years.tex}
+\dtabwend
+
+\dtabw{Variants (not criteria). Same rule, other universe size or cost. NEW and Dead columns are the mean per trade in percent of those groups inside the variant.}{lrrrrr}{Variant & Trades & Mean & 5th pct & NEW & Dead}\label{tab:d01var}
+\rows{tables_detail/D_variants.tex}
+\dtabwend
+
+\paragraph{Doubts and controls.}
+\emph{Is the edge only a feature of the top-50 cut?} Top 100 gives \ddVHundredMean{} (5th percentile \ddVHundredBoot{}, \ddVHundredN{} trades); the NEW coins are \ddVHundredNew{} there. The edge does not disappear, but it does not appear on NEW coins either.
+\emph{Costs.} With \ddFeeSide{} extra per side the mean is \ddVFeeMean{} and the 5th percentile \ddVFeeBoot{}: the mean falls by exactly the added cost (\ddFeeGap{} point) and stays above zero. The variants keep \ddVFeeN{} trades instead of \ddGAllN{} because they do not drop the first trades that lack a BTC 50-day average (reading of the code).
+\emph{Top 10.} \ddVTenMean{} on \ddVTenN{} trades looks better, but the NEW coins in the top 10 give \ddVTenNew{}: a handful of trades, not interpretable, and we do not use it.
+\emph{Settling counted as dead.} A settling coin is in the DEAD group although the delisting was unknown at the time; this makes the DEAD group look worse than a fair at-the-time label, and C3 is not material even so (\ddBias{} points, interval [\ddBiasLo{}, \ddBiasHi{}]).
+\emph{Gate.} The gate holds on this wider universe: kept \ddGateKept{} against blocked \ddGateBlocked{}, difference of \ddGateDiffPoint{} points with 5th percentile \ddGateDiffLo{}. The lower limit is small, so it is a confirmation by a thin margin.
+\emph{Is the point-in-time list really free of survivors?} Only partly: \ddAliveLo{} to \ddAliveHi{} of the point-in-time top \ddTopN{} are still alive today, by year (figure from the research log, no result file kept). Most large coins survive, so the bias to remove was smaller than feared.
+
+\paragraph{What we got wrong.}
+Nothing was corrected in this study. Two limits stay: the per-trade gains of the earlier studies should now be read with the groups above (OLD coins \ddGOldMean{}, NEW coins \ddGNewMean{}), and the ranking of coins uses quote volume, which can include wash trading and is not modelled.
+
+\paragraph{Decision.}
+Verdict weakened; nothing is frozen, no rule changes, the five forward freezes (chapter~C) are unchanged. Files: \texttt{results/pit\_universe.json}, \texttt{results/pit\_universe\_trades.csv}. The gate is kept, because C4 is confirmed on the wider universe.
+
+\paragraph{Open.}
+Funding is not modelled. A coin that is in a trade at delisting is not closed at a separate price (the last bar is used). Eligibility is decided monthly. The portfolio figures of the log have no result file. Why OLD and NEW differ is not answered by this study; see D02.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Post hoc: coins of the earlier studies against new coins}\label{st:D02-selection-effect}
+\verdictcard{Is the difference between OLD coins and NEW coins in D01 large and stable enough to be a finding about how the coin list was chosen?}
+{Hypothesis, written after seeing the result of D01 (not a criterion). OLD $-$ NEW is \ddPhDiff{} points per trade, \ddCI{} interval [\ddPhLo{}, \ddPhHi{}], $p=\ddPhP$ (week-block bootstrap, recomputed here). From 2022 only it is \ddPhLateDiff{} with interval [\ddPhLateLo{}, \ddPhLateHi{}], $p=\ddPhLateP$.}
+{No decision. The hypothesis must be tested forward or on a random coin list before any use.}
+
+\paragraph{Question and why now.}
+After the verdict ``weakened'' the OLD coins were at \ddGOldMean{} and the NEW coins at \ddGNewMean{}. The question was whether the gap is an artefact of period or of delisting, or whether it comes from how the earlier coin list was built.
+
+\paragraph{Data and protocol.}
+Only \texttt{pit\_universe\_trades.csv} (columns asset, entry time, return, group, NEW flag). Difference of means OLD minus NEW per trade; weeks are resampled as in D01, \ddPhWeeks{} weeks, \ddPhDraws{} draws, seed \ddPhSeed{}; $p$ is the share of draws with a difference at or below zero. The research log gave \ddLogDiff{} points, interval [\ddLogLo{}, \ddLogHi{}], $p=\ddLogP$ from a run with \ddBoot{} draws; here the same design gives \ddPhDiff{} and [\ddPhLo{}, \ddPhHi{}], $p=\ddPhP$. The difference in $p$ is bootstrap noise (five other seeds give lower limits from \ddPhSeedLoMin{} to \ddPhSeedLoMax{}, upper limits from \ddPhSeedHiMin{} to \ddPhSeedHiMax{}, $p$ at most \ddPhPMax{}).
+
+\paragraph{Pre-registered criteria.}
+None. \emph{Written after seeing the data: the result is a hypothesis.} The control by period (entries from 2022) was also added after the first number.
+
+\paragraph{Results.}
+Table~\ref{tab:d02} gives the numbers. OLD is far above NEW in the whole sample. Inside OLD, delisted coins (\ddPhOldDeadMean{}, \ddPhOldDeadN{} trades) are not worse than alive coins (\ddPhOldAliveMean{}); inside NEW, delisted coins are lower (\ddPhNewDeadMean{} against \ddPhNewAliveMean{}), without a test. NEW coins by year (Table~\ref{tab:d01years}) are positive in some years and negative in \ddYearsNewNeg{} of 7, so no stable sign: no steady edge is visible on them.
+
+\dtabw{OLD against NEW coins. Mean net per trade in percent; interval is the \ddCI{} week-block bootstrap interval of the difference (points); $p$ one-sided. Rows after the first block are controls added after the result.}{lrrrr}{Group & Trades & Mean & \ddCI{} interval & $p$}\label{tab:d02}
+\rows{tables_detail/D_posthoc.tex}
+\dtabwend
+
+\paragraph{Doubts and controls.}
+\emph{Period.} The OLD coins have their best year in 2021 (mean \ddYTwentyOneOld{}); but the share of entries before 2022 is \ddOldShareEarly{} for OLD and \ddNewShareEarly{} for NEW, and the gap from 2022 on is still \ddPhLateDiff{} points (OLD \ddPhLateOld{} on \ddPhLateOldN{} trades, NEW \ddPhLateNew{} on \ddPhLateNewN{}). The lower limit of that control is only \ddPhLateLo{}, so it is a weak control.
+\emph{Delisting.} It does not explain the gap, because OLD coins that were delisted do as well as OLD coins alive.
+\emph{Multiple tests.} This is one comparison chosen after the result, with several readings tried (period, alive or dead): the $p$ values are not corrected for that and are descriptive.
+
+\paragraph{What we got wrong.}
+Nothing found. The log gave $p=\ddLogP$ and this recomputation gives \ddPhP{}: the figure moved with the bootstrap draws.
+
+\paragraph{Decision.}
+Kept as a hypothesis only. Reading, not proof: the edge sits on the coins chosen earlier (popular, still listed, picked with hindsight), and the choice of the coin list matters more than delisting. The mechanism (hindsight in the 50-coin list, or luck on 58 coins) is not tested here. Nothing is frozen.
+
+\paragraph{Open.}
+How the earlier 50-coin list was built is recorded only as ``50 coins without the 8 of the main study'' in the log; its criterion is not documented here. A test would draw coin lists at random from the point-in-time universe and compare, or score the forward trades of the NEW coins. Wash trading in the volume of new listings could also inflate their rank: not tested.

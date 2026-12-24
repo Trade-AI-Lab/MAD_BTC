@@ -1,0 +1,32 @@
+[
+ {
+  "id": "D01-pit-universe",
+  "title": "Point-in-time universe with delisted coins",
+  "date": "2026-12-24",
+  "question": "Does the frozen breakout keep a positive net return per trade when it runs, without refitting, on every liquid Binance USDT perpetual of the time, delisted coins included, and on coins no earlier study used?",
+  "data": "Monthly 4-hour klines from data.binance.vision of every USDT perpetual ever listed, minus tokenised stocks and commodities and stablecoin or metal underlyings; trades from 2020-02 to 2026-11-30; point-in-time top 50 by mean quote volume of the 180 bars before each month; status (alive, delisted or settling) from exchangeInfo of 2026-12-24; groups alive, dead, NEW (never used in an earlier study) and OLD.",
+  "criteria": "C1 all eligible coins: mean net per trade above zero and week-block bootstrap 5th percentile above zero with at least 1500 trades. C2 NEW coins: same test. C3 survivorship: alive minus dead, material if the 5th percentile exceeds half a point. C4 BTC above its 50-day average gate: kept minus blocked, 5th percentile above zero. Verdict: confirmed if C1 and C2, weakened if C1 only, not confirmed otherwise.",
+  "criteria_written_before_run": true,
+  "scripts": ["fetch_universe.py", "run_pit_universe.py"],
+  "result_files": ["pit_universe.json", "pit_universe_trades.csv"],
+  "verdict": "negative",
+  "verdict_line": "Weakened (pre-registered rule): C1 true, C2 false; survivorship bias alive minus dead not material; gate confirmed; nothing frozen, no rule changed.",
+  "decision": "Nothing frozen and no rule changed; earlier per-trade gains are read as inflated by the choice of coins; the BTC gate is kept.",
+  "open": "Funding not modelled; settling coins counted as dead with hindsight; wash volume in the ranking not modelled; a coin in a trade at delisting uses the last bar; the reason for the OLD against NEW gap is not answered (see D02)."
+ },
+ {
+  "id": "D02-selection-effect",
+  "title": "Post hoc: coins of the earlier studies against new coins",
+  "date": "2026-12-24",
+  "question": "Is the gap between OLD coins and NEW coins in D01 large and stable enough to be a finding about how the earlier coin list was chosen?",
+  "data": "pit_universe_trades.csv only; week-block bootstrap of the difference of means, fixed seed; control on entries from 2022; split of each group into alive and delisted.",
+  "criteria": "None. Written after seeing the result of D01: the result is a hypothesis.",
+  "criteria_written_before_run": false,
+  "scripts": ["run_pit_universe.py", "report/2026-12-24/build_detail_D.py"],
+  "result_files": ["pit_universe_trades.csv"],
+  "verdict": "hypothesis",
+  "verdict_line": "Post hoc hypothesis: OLD coins beat NEW coins per trade with a bootstrap interval above zero, also from 2022 on (weak margin); delisting does not explain it; the mechanism is not tested.",
+  "decision": "Kept as a hypothesis only; no freeze, no rule change.",
+  "open": "How the earlier 50-coin list was built is not documented; a test would draw random coin lists from the point-in-time universe or score forward trades on NEW coins; wash volume of new listings not tested."
+ }
+]

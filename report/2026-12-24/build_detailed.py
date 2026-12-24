@@ -1,13 +1,13 @@
 """Assemble Part II of the detailed report from the three chapters, lint it, write the AI twin.
 Run from the repo root:  .venv/bin/python report/2026-12-24/build_detailed.py
-Reads  studies_{A,B,C}.json, part_{A,B,C}.tex, mad_btc_macros.tex, detail_{A,B,C}_macros.tex
+Reads  studies_{A,B,C,D}.json, part_{A,B,C,D}.tex, mad_btc_macros.tex, detail_{A,B,C,D}_macros.tex
 Writes part_verdicts.tex (verdict table), mad_btc_report_detailed.md (twin for AI readers), lint report on stdout.
 Exit code 1 if a blocking lint rule fails."""
 import json, re, subprocess, sys, pathlib
 D = pathlib.Path(__file__).parent
 ROOT = D.parent.parent
 studies = []
-for c in "ABC":
+for c in "ABCD":
     studies += json.load(open(D / f"studies_{c}.json"))
 
 def esc(t): return t.replace("&", r"\&").replace("%", r"\%").replace("_", r"\_").replace("#", r"\#")
@@ -26,16 +26,16 @@ tab = re.sub(r"\\ref\{st:([^}]+)\}", lambda m: "\\hyperref[st:%s]{%s}" % (m.grou
 # 2. lint
 errs = []; warns = []
 macros = {}
-for f in ["mad_btc_macros.tex"] + [f"detail_{c}_macros.tex" for c in "ABC"]:
+for f in ["mad_btc_macros.tex"] + [f"detail_{c}_macros.tex" for c in "ABCD"]:
     for m in re.finditer(r"\\newcommand\{\\([A-Za-z]+)\}\{(.*)\}\s*(?:%.*)?$", (D / f).read_text(), re.M):
         macros[m.group(1)] = m.group(2)
 prose = ""
-for c in "ABC":
+for c in "ABCD":
     t = (D / f"part_{c}.tex").read_text()
     t = re.sub(r"(?<!\\)%.*", "", t)
     prose += t
 used = set(re.findall(r"\\([A-Za-z]+)", prose + (D / "mad_btc_report.tex").read_text() + (D / "part_verdicts.tex").read_text()))
-for c in "ABC":
+for c in "ABCD":
     for m in re.finditer(r"\\newcommand\{\\(d%s[A-Za-z]+)\}" % c.lower(), (D / f"detail_{c}_macros.tex").read_text()):
         if m.group(1) not in used: warns.append(f"macro defined, never used: {m.group(1)}")
 strip = re.sub(r"\\(includegraphics|label|ref|hyperref|input|rows|texttt|code|resizebox|cite|begin|end)(\[[^\]]*\])?(\{[^}]*\})+", " ", prose)
@@ -77,7 +77,7 @@ res = subprocess.run(["pandoc", "-f", "latex", "-t", "gfm", "--wrap=none", str(t
 tmp.unlink()
 head = ("# MAD_BTC detailed record (AI twin of mad_btc_report_detailed.pdf)\n\n"
         "Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values of the macros of the PDF. "
-        "Source of truth: `report/2026-12-24/build_report.py` and `build_detail_{A,B,C}.py`; `studies_*.json` hold the registry.\n\n"
+        "Source of truth: `report/2026-12-24/build_report.py` and `build_detail_{A,B,C,D}.py`; `studies_*.json` hold the registry.\n\n"
         "## Study index\n\n" + "\n".join(f"- `{s['id']}` {s['title']} — **{s['verdict']}**: {s['verdict_line']} (decision: {s.get('decision','')})" for s in studies) + "\n\n")
 (D / "mad_btc_report_detailed.md").write_text(head + res.stdout)
 if res.returncode: print("pandoc:", res.stderr[:300])

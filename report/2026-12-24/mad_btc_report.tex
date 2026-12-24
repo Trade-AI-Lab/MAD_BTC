@@ -17,21 +17,22 @@
 \maketitle
 
 \begin{resume}
-A moving-average signal (MAD) has no edge of its own. A different rule, buying after a fast, large and high-volume rise and holding 24 bars of 4 hours (the \emph{breakout}), looked better, but it was found after many tests, so luck is a real risk. Does it survive our controls? Measured over \froStart{} to \seriesEnd{} on 8 coins, it earns \froCagr{} a year (Sharpe \froSharpe{}, worst drawdown \froDD{}) against \btcCagr{} and \btcSharpe{} (\btcDD{}) for Bitcoin held. When each setting is picked with past data only (walk-forward), the Sharpe stays at \wfoTwelveSharpe{}; on 50 unseen coins it keeps Sharpe \ndFrozenSharpe{}. A sizing model helps only in sample. Trading costs cut the Sharpe to \exHundredKLow--\exHundredKHigh{} at \$100\,000 per trade. Five rules are fixed in writing; none has results on new trades yet.
+A moving-average signal (MAD) has no edge of its own. A different rule, buying after a fast, large and high-volume rise and holding 24 bars of 4 hours (the \emph{breakout}), looked better, but it was found after many tests, so luck is a real risk. Does it survive our controls? Measured over \froStart{} to \seriesEnd{} on 8 coins, it earns \froCagr{} a year (Sharpe \froSharpe{}, worst drawdown \froDD{}) against \btcCagr{} and \btcSharpe{} (\btcDD{}) for Bitcoin held. When each setting is picked with past data only (walk-forward), the Sharpe stays at \wfoTwelveSharpe{}; on 50 unseen coins it keeps Sharpe \ndFrozenSharpe{}. A sizing model helps only in sample. Trading costs cut the Sharpe to \exHundredKLow--\exHundredKHigh{} at \$100\,000 per trade. In a survivorship-free universe the per-trade gain falls to \pitAllMean{} and is weak on new coins. Five rules are fixed in writing; none has results on new trades yet.
 \end{resume}
 
 \begin{modeemploi}
-Seven questions, one per section:
+Eight questions, one per section:
 \begin{itemize}[leftmargin=*]
   \item \textbf{Does the MAD signal have an edge?} Section~\ref{sec:mad}.
   \item \textbf{Does the breakout beat buy-and-hold, and a control at the same risk?} Section~\ref{sec:fin}.
   \item \textbf{Does it survive choosing the variant in advance?} Section~\ref{sec:wfo}.
   \item \textbf{Does it hold on 50 unseen coins, and does a market gate help?} Section~\ref{sec:gate}.
+  \item \textbf{Does it survive a universe without survivorship bias?} Section~\ref{sec:pit}.
   \item \textbf{Can a model size the trades?} Section~\ref{sec:size}.
   \item \textbf{Does it survive real trading costs?} Section~\ref{sec:exec}.
   \item \textbf{What is frozen, and when will we know?} Section~\ref{sec:freeze}.
 \end{itemize}
-\textbf{Five minutes only? Read the conclusion (Section~\ref{sec:concl}) and its ten points.}
+\textbf{Five minutes only? Read the conclusion (Section~\ref{sec:concl}) and its eleven points.}
 
 \smallskip
 \legendecouleurs
@@ -53,12 +54,13 @@ Seven questions, one per section:
   \item MAD has no timing edge on crypto, ETFs or futures (Section~\ref{sec:mad}).
   \item The breakout beats a buy-and-hold control scaled to the same risk (Section~\ref{sec:fin}) and survives walk-forward choice (Section~\ref{sec:wfo}).
   \item It holds on 50 other coins; a BTC trend gate helps only after the fact (Section~\ref{sec:gate}).
+  \item In a universe rebuilt for each date, without survivorship bias, the gain per trade falls and is weak on coins never used before (Section~\ref{sec:pit}).
   \item A model that sizes trades works only on the data used to build it; extra inputs add nothing and one adjustment fails on new data (Section~\ref{sec:size}).
   \item Costs set the capacity: Sharpe \exHundredKLow--\exHundredKHigh{} at \$100\,000 per trade, negative at \$10 million (Section~\ref{sec:exec}).
   \item Five rules are frozen with a written verdict (Section~\ref{sec:freeze}).
 \end{enumerate}
 
-\paragraph{Plan.} Sections~\ref{sec:mad} to~\ref{sec:exec} each answer one question with one figure. Section~\ref{sec:freeze} lists what is frozen. The conclusion gives ten points, the limits and the next step. The appendix holds the definitions, a worked example, the secondary tables and the list of errors found on the way.
+\paragraph{Plan.} Sections~\ref{sec:mad} to~\ref{sec:exec} each answer one question with one figure. Section~\ref{sec:freeze} lists what is frozen. The conclusion gives eleven points, the limits and the next step. The appendix holds the definitions, a worked example, the secondary tables and the list of errors found on the way.
 
 %==========================================================================
 \section{Does the MAD signal have an edge?}\label{sec:mad}
@@ -163,6 +165,31 @@ The rule is invested only \froExpo{} of the time, so comparing it with Bitcoin h
 \end{analyse}
 
 %==========================================================================
+\section{Does it survive a universe without survivorship bias?}\label{sec:pit}
+
+\begin{idee}{Coins as they stood on each date}
+Until now the coins were those that still trade today, and 8 of them were picked by hand in 2026. A coin that lost most of its value and was delisted never entered the tests, which flatters any rule. To remove this, we downloaded \pitCoins{} Binance USDT perpetuals, \pitDead{} of them delisted or being delisted, up to \pitDataEnd{}. Each month, only the 50 most traded coins of the 180 previous bars are eligible, as a fund that follows the liquid market would do; the choice uses volume (market capitalisation on each date is not in the data). The frozen rule is applied unchanged. Four criteria were written before the run: a positive mean with its week-block 5th percentile above 0 (C1), new coins at least as good as the earlier list (C2), a bias from delisted coins that is not material (C3), the BTC gate still helpful (C4).
+\end{idee}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_pit}
+\caption{Left: mean net gain per trade of the frozen rule in the point-in-time top 50, with a 90\,\% interval (resampled weeks). Right: all coins, by year. Measured; 0.1\,\% fee per side.}
+\label{fig:pit}
+\end{figure}
+
+\begin{analyse}
+\begin{itemize}
+  \item \textbf{The rule still earns, less than before.} \pitAllN{} trades on \pitAllCoins{} coins: \pitAllMean{} per trade, 5th percentile \pitAllLow{} (C1 met). Equal-weight portfolio: Sharpe \pitSharpe{}, \pitSharpeTwo{} from 2022.
+  \item \textbf{Delisted coins matter little.} \pitDeadMean{} per trade on delisted coins (\pitDeadN{} trades) against \pitAliveMean{} on coins still trading; the gap of \pitBias{} points has a 90\,\% interval \pitBiasLow{} to \pitBiasHigh{} (C3 met).
+  \item \textbf{The new coins do not confirm it.} \pitNewN{} trades on \pitNewCoins{} coins never used before: \pitNewMean{}, 5th percentile \pitNewLow{} (C2 not met); \pitNewTwoMean{} from 2022.
+  \item \textbf{The gain sits on the earlier list.} \pitOldMean{} on those coins, \pitOldNew{} points above the new ones. This comparison was made after the result and is a hypothesis: choosing the coin list weighed more than delistings.
+  \item \textbf{The BTC gate holds.} Kept trades \pitGateKept{}, vetoed \pitGateBlocked{} ($p=\pitGateP$).
+\end{itemize}
+\textbf{Conclusion:} verdict \emph{weakened} as written in advance. Nothing was frozen, no rule changed. The rule has a positive mean in a liquid universe free of survivorship bias, but the gain per trade is \pitOldMean{} on the earlier coin list and \pitNewMean{} on coins never used before. Funding is not modelled here and a coin being delisted counts as dead.
+\end{analyse}
+
+%==========================================================================
 \section{Can a model size the trades?}\label{sec:size}
 
 \begin{idee}{Sizing by a model}
@@ -238,7 +265,7 @@ Rule & Freeze date & Trades & Criterion\\\midrule
 \section{Conclusion}\label{sec:concl}
 The breakout rule survives the controls that can be run on past data: a control at the same risk, walk-forward choice, 50 unseen coins and moderate costs. It does not scale beyond about \$5 million of capital (orders of \$100\,000 per coin), models for sizing are not proven, and no forward result exists yet. We recommend watch-only status.
 
-\begin{retenir}{Ten points to retain}
+\begin{retenir}{Eleven points to retain}
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
   \item \textbf{MAD alone has no edge.} \oaPermSig{} of \oaCells{} other-asset cells have $p<0.05$; the best model filter has deflated Sharpe \mlBestDSR{}.
   \item \textbf{The breakout earns Bitcoin's return with less risk.} \froCagr{} against \btcCagr{}, drawdown \froDD{} against \btcDD{}, 8 coins.
@@ -247,15 +274,16 @@ The breakout rule survives the controls that can be run on past data: a control 
   \item \textbf{Walk-forward choice keeps the edge on 12 variants,} Sharpe \wfoTwelveSharpe{}, but on 96 it falls to \wfoNinetySixSharpe{} (the number counts the settings tried each year).
   \item \textbf{50 unseen coins confirm it.} Sharpe \ndFrozenSharpe{}; the funding of perpetuals does not remove it.
   \item \textbf{The BTC 50-day gate is a hypothesis.} Sharpe \ndFrozenSharpe{} to \ndFrozenGate{} on 50 coins when the gate is fixed in advance, but \ndFrozenChosen{} when it is chosen each year.
+  \item \textbf{Without survivorship bias the edge weakens.} Point-in-time top 50 by volume: \pitAllMean{} per trade, but \pitNewMean{} on coins never used before; delisted coins explain little (\pitBias{} points).
   \item \textbf{Sizing helps in sample only.} Sharpe \volSharpeEqual{} to \volSharpeBoth{}, new inputs and the open-interest tilt add nothing out of sample.
   \item \textbf{Costs limit the size.} Sharpe \exHundredKLow--\exHundredKHigh{} with orders of \$100\,000 per coin, \exTenMLow--\exTenMHigh{} with orders of \$10 million.
   \item \textbf{Nothing is proven forward.} \forwardNow{} forward trades are scored; the first verdict needs \forwardGateNeeded{} (gate) and \forwardNeeded{} (sizing).
 \end{enumerate}
 \end{retenir}
 
-\paragraph{Limits.} Results come from a period when crypto mostly rose, on coins that still trade today. Many variants and tests were tried in the whole project and their exact number is not tracked, so the best result is optimistic even after deflation. Funding is charged only in one test, and idle cash earns nothing. Sortino, Calmar and Omega ratios were not computed; the drawdowns above are the risk measure. Impact is modelled, not measured.
+\paragraph{Limits.} Results come from a period when crypto mostly rose, on coins that still trade today, except in Section~\ref{sec:pit}, where the coin list is rebuilt for each date but ranked by volume and without funding. Many variants and tests were tried in the whole project and their exact number is not tracked, so the best result is optimistic even after deflation. Funding is charged only in one test, and idle cash earns nothing. Sortino, Calmar and Omega ratios were not computed; the drawdowns above are the risk measure. Impact is modelled, not measured.
 
-\paragraph{Next.} Wait for the forward scores; stop adding tests on the same trades. A more reliable test needs more liquid coins and the list of coins as it stood on each date, including coins that stopped trading.
+\paragraph{Next.} Wait for the forward scores; stop adding tests on the same trades. The list of coins as it stood on each date is now tested (Section~\ref{sec:pit}); a more reliable test needs a longer history of liquid coins.
 
 %==========================================================================
 \begin{thebibliography}{9}
@@ -425,11 +453,12 @@ Class & Signal & Return/yr & Sharpe & Sharpe 0.1 & DD & $p_{\text{mean}}$ & $p_{
 \end{itemize}
 
 \subsection{Reproduce}\label{sec:repro}
-Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
+Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}; the survivorship-free universe: \code{fetch\_universe.py} (stages list, download, build) then \code{run\_pit\_universe.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
 
 \section{State on 24 December 2026}
 \begin{itemize}
   \item Forward trades scored: breakout \forwardBreakoutNow{} of 100 (frozen \breakoutFreezeStamp{}); gate \forwardNow{} of \forwardGateNeeded{} (frozen \gateFreezeStamp{}); three sizing rules \forwardNow{} of \forwardNeeded{} each (frozen \freezeStamp{}).
+  \item The survivorship-free universe (Section~\ref{sec:pit}) was run once on data to \pitDataEnd{}; nothing was frozen from it.
   \item No rule or test script was changed after its freeze.
   \item Next dates: update the forward scores with the four \code{frozen\_*} scripts when new 4-hour bars exist; a verdict is written only at the trade counts above.
 \end{itemize}
