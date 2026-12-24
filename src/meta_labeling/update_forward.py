@@ -4,7 +4,8 @@
 Steps
   1. fetch_pit_live.py: survivorship-free perpetual universe (data/perp_pit_live), about one light request per live USDT perpetual.
   2. data/perp4h (the 50-perp set of the sizing rules): new bars are copied from data/perp_pit_live (same endpoint, same fields; no extra request);
-     a coin absent from perp_pit_live but still trading (metal perps) is fetched with the same polite client; delisted coins get nothing.
+     a coin absent from perp_pit_live but still trading (metal perps) is fetched with the same polite client; a coin that left Binance after the sizing freeze
+     gets flat bars at its last close (see sync_perp4h), so its open trade is scored at the last price, not dropped.
   3. fetch_klines.py for the 8 spot coins of frozen_breakout.py / frozen_gate.py (8 requests).
   4. frozen_breakout.py, frozen_gate.py, frozen_size.py, frozen_size_vol.py, frozen_size_oi.py, frozen_pit.py (unchanged scripts; each appends to its own history file).
   5. results/forward_summary.csv: date of the run, rule, forward score line, verdict line; plus a 'market' line: BTC return since the first freeze (2026-10-25 20:00)
@@ -54,20 +55,46 @@ def run(args, fetch=False):
     return p
 
 
+SIZE_FREEZE = pd.Timestamp("2026-12-23 16:00")          # freeze_ts of frozen_size*.py; coins that ended before it are never extended (history unchanged)
+
+
+def flat_bars(old, until):
+    """flat zero-volume bars at the last close after the last bar, up to until (included): what Binance itself publishes for a delisted SETTLING coin"""
+    last = old.open_date.iloc[-1]; t = pd.date_range(last + pd.Timedelta(hours=4), until, freq="4h")
+    if not len(t): return old
+    c = float(old.close.iloc[-1]); f = pd.DataFrame({"open_date": t, "open": c, "high": c, "low": c, "close": c, "volume": 0.0,
+                                                     "timestamp_open": (t.asi8 // 10**6).astype("int64")})
+    return pd.concat([old, f[list(old.columns)].astype(old.dtypes.to_dict())]).reset_index(drop=True)
+
+
 def sync_perp4h():
+    """new perp4h bars from data/perp_pit_live; a perp4h coin that left exchangeInfo after SIZE_FREEZE (bars stop, case b of frozen_pit.py) gets flat bars at its last
+    close up to the last bar of the universe, so the frozen sizing scripts (breakout_events skips a trade without exit bar) score its open trade at the last price
+    instead of dropping it. The list is kept in data/perp4h/flat_extended.csv (symbol, real last bar)."""
     sys.path.insert(0, HERE); import fetch_pit_live as L
     E = pd.read_csv(f"{ROOT}/data/perp_pit_live/exchange_info.csv").set_index("symbol"); import time; now_ms = int(time.time() * 1000)
+    END = pd.read_pickle(f"{ROOT}/data/perp_pit_live/perp-BTCUSDT-4h.pkl").open_date.max()
+    FX = f"{ROOT}/data/perp4h/flat_extended.csv"; flat = pd.read_csv(FX, parse_dates=["real_last"]) if os.path.exists(FX) else pd.DataFrame(columns=["symbol", "real_last"])
     for f in sorted(glob.glob(f"{ROOT}/data/perp4h/perp-*-4h.pkl")):
         s = os.path.basename(f).split("-")[1]; old = pd.read_pickle(f).sort_values("open_date"); cols = list(old.columns); last = int(old.timestamp_open.iloc[-1])
-        g = f"{ROOT}/data/perp_pit_live/perp-{s}-4h.pkl"
-        if os.path.exists(g): new = pd.read_pickle(g)
-        elif s in E.index and E.loc[s, "status"] == "TRADING":
-            try: new = L.klines(s, last + L.H4, now_ms)
-            except L.Stop as e: print("STOP:", e, "- do not restart before checking"); sys.exit(2)
-        else: continue
-        if new is None: continue
-        new = new[new.timestamp_open > last]
-        if len(new): pd.concat([old, new[cols].astype(old.dtypes.to_dict())]).reset_index(drop=True).to_pickle(f); print(s, "+", len(new), "bars")
+        out = old
+        if s not in set(flat.symbol):
+            g = f"{ROOT}/data/perp_pit_live/perp-{s}-4h.pkl"; new = None
+            if os.path.exists(g): new = pd.read_pickle(g)
+            elif s in E.index and E.loc[s, "status"] == "TRADING":
+                try: new = L.klines(s, last + L.H4, now_ms)
+                except L.Stop as e: print("STOP:", e, "- do not restart before checking"); sys.exit(2)
+            if new is not None:
+                new = new[new.timestamp_open > last]
+                if len(new): out = pd.concat([old, new[cols].astype(old.dtypes.to_dict())]).reset_index(drop=True); print(s, "+", len(new), "bars")
+            real = out.open_date.iloc[-1]
+            if s not in E.index and SIZE_FREEZE < real < END - pd.Timedelta(days=2):          # left exchangeInfo after the freeze: ended
+                flat = pd.concat([flat, pd.DataFrame([{"symbol": s, "real_last": real}])], ignore_index=True); print(s, "ended at", real, "-> flat bars from now on")
+        if s in set(flat.symbol):
+            n0 = len(out); out = flat_bars(out, END)
+            if len(out) > n0: print(s, "+", len(out) - n0, "flat bars (ended coin)")
+        if len(out) > len(old): out.to_pickle(f)
+    flat.to_csv(FX, index=False)
 
 
 def market_line():
