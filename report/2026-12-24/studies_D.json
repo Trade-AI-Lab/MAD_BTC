@@ -104,6 +104,29 @@
   "open": "The bars of 2017 (excluded by the criteria); whether coins missing from the archive were delisted in 2018; whether the change of sign between 2018 and 2019 has a cause; one month (2018-07) has no eligible coin because of gaps in the archive."
  },
  {
+  "id": "D08-old-venues",
+  "title": "Frozen breakout on 2017-2019 data of Bitfinex, Coinbase and Bitstamp",
+  "date": "2026-12-24",
+  "question": "Does the frozen breakout rule, applied unchanged to 2017 to August 2019 data of three older exchanges (Bitfinex, Coinbase, Bitstamp), with enough trades to decide, show a gain that is not chance?",
+  "data": "4-hour bars of dollar-quoted pairs from the public candle services of Bitfinex (candidates: current pairs plus a 2017-2019 ticker list written from memory), Coinbase (delisted products listed) and Bitstamp; 125 series; point-in-time top 20 across venues, one venue per coin and month; fee of one tenth of a percent per side; frozen rule unchanged, nothing refitted; trades from 2017-01 to 2019-08.",
+  "criteria": "Same as D05, written in the header of run_old_venues.py before any download (commit acf1ba7). N: at least 200 trades, otherwise inconclusive. S1: mean net per trade above zero with week-block 5th percentile above zero. S2: random-entry control, observed mean above the 95th percentile (p below 5 percent). S3: frozen BTC gate, kept minus blocked, 5th percentile above zero. Verdict confirmed if S1 and S2, weakened if one, not confirmed otherwise, inconclusive if N fails; S3 reported in all cases. The split 2017 against 2018-2019, the median and the mean without the five largest trades are post hoc.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "fetch_old_venues.py",
+   "run_old_venues.py",
+   "run_old_venues_posthoc.py"
+  ],
+  "result_files": [
+   "old_venues.json",
+   "old_venues_trades.csv",
+   "old_venues_posthoc.json"
+  ],
+  "verdict": "no information",
+  "verdict_line": "Pre-registered verdict confirmed (373 trades, mean +4.66 percent, interval [+1.69, +7.60], random p < 0.001; gate not confirmed), but post hoc the gain is carried by 2017 (124 trades, +10.68 percent); 2018 and 2019 give +1.66 percent, interval [-1.55, +4.31], random p 0.10, the same picture as D05. Read as confirmed in 2017 and inconclusive afterwards; the median trade is +0.17 percent.",
+  "decision": "Nothing frozen, no rule or threshold changed; the pre-registered word stays confirmed. No new reason to trust the rule in a market unlike 2017.",
+  "open": "A second price source for the same coins and years; a Bitfinex ticker list that does not come from memory; costs measured from order books of the period; whether a minimum liquidity level removes the 2017 gain."
+ },
+ {
   "id": "D06-forward",
   "title": "Forward tests and the forward procedure",
   "date": "2026-12-24",

@@ -367,6 +367,15 @@ SJ = J("spot_old"); SG = SJ["groups"][0]
 setm("spotN", str(SG["n"])); setm("spotCoins", str(SG["coins"])); setm("spotMean", p1(SG["mean_pct"])); setm("spotLow", p1(SG["boot5"])); setm("spotHigh", p1(SG["boot95"]))
 setm("spotRandP", num(SJ["random"]["p"], 2)); setm("spotRandMean", p1(SJ["random"]["mean"]))
 setm("spotSharpe", num(SJ["portfolio"]["sharpe"])); setm("spotHoldSharpe", num(SJ["portfolio"]["hold_sharpe"]))
+OVJ = J("old_venues"); OVG = {g["group"]: g for g in OVJ["groups"]}; OVP = J("old_venues_posthoc")
+setm("ovN", str(OVG["ALL"]["n"])); setm("ovCoins", str(OVG["ALL"]["coins"])); setm("ovMean", p1(OVG["ALL"]["mean_pct"])); setm("ovLow", p1(OVG["ALL"]["boot5"])); setm("ovHigh", p1(OVG["ALL"]["boot95"]))
+setm("ovRandMean", p1(OVJ["random"]["mean"])); setm("ovRandP", "<0.001" if OVJ["random"]["p"] < 0.001 else "=" + num(OVJ["random"]["p"], 2)); setm("ovVerdict", OVJ["verdict"])
+setm("ovKept", p1(OVJ["gate"]["kept"])); setm("ovBlocked", p1(OVJ["gate"]["blocked"])); setm("ovSharpe", num(OVJ["portfolio"]["sharpe"])); setm("ovHoldSharpe", num(OVJ["portfolio"]["hold_sharpe"]))
+setm("ovMedian", p1(OVP["median_pct"])); setm("ovWoTop", p1(OVP["mean_wo_top5_pct"]))
+o7, o8 = OVP["parts"]["2017"], OVP["parts"]["2018-2019"]
+setm("ovSevenN", str(o7["n"])); setm("ovSevenMean", p1(o7["mean_pct"]))
+setm("ovLateN", str(o8["n"])); setm("ovLateMean", p1(o8["mean_pct"])); setm("ovLateLow", p1(o8["boot5"])); setm("ovLateHigh", p1(o8["boot95"])); setm("ovLateP", num(o8["rand_p"], 2))
+setm("ovLateKept", p1(o8["kept"])); setm("ovLateBlocked", p1(o8["blocked"]))
 fig, ax = plt.subplots(1, 2, figsize=(6.5, 2.9), gridspec_kw=dict(width_ratios=[1.35, 1]))
 rows = [("All coins", "ALL", BLUE), ("Still trading", "ALIVE", BLUE), ("Delisted", "DEAD", ORANGE), ("Earlier coin list", "OLD coins", GRAY), ("New coins", "NEW coins", ORANGE), ("All, 2022 on", "ALL 2022+", BLUE), ("New coins, 2022 on", "NEW 2022+", ORANGE)][::-1]
 for i, (lab, g, c) in enumerate(rows):

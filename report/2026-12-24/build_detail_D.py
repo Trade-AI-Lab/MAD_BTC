@@ -3,7 +3,8 @@ Reads (read-only): src/meta_labeling/results/pit_universe.json, results/pit_univ
 Computes: counts of the universe (manifest, exchangeInfo), group / year summaries from the trade file (checked against pit_universe.json), and the
 post-hoc OLD-minus-NEW difference with a week-block bootstrap (fixed seed). Nothing is downloaded or refitted.
 Also (D06, D07): forward_summary.csv, frozen_*.json, frozen_*_history.csv, curves_vs_btc.csv/json, perp_pit_live/exchange_info.csv, ended_done.csv, perp4h/flat_extended.csv; writes figures/fig_d07.pdf.
-Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
+Also (D08, idea 03): old_venues.json, old_venues_trades.csv, old_venues_posthoc.json, spot_old.json, data/old_venues, data/spot_old (read-only; imports run_old_venues.py for the random control); writes figures/fig_d08.pdf and tables_detail/D_ov_*.tex (prefix df).
+Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh, df; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
 Only macros used in part_D.tex are written; names used but not defined are listed.
 Run from the repository root:  .venv/bin/python report/2026-12-24/build_detail_D.py
 """
@@ -575,6 +576,145 @@ with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.righ
     fig.savefig(f"{OUT}/figures/fig_d07.pdf", bbox_inches="tight"); plt.close(fig)
 
 # =====================================================================================================================
+# D08 old venues 2017-2019 (idea 03): old_venues.json (run_old_venues.py), old_venues_trades.csv, old_venues_posthoc.json (run_old_venues_posthoc.py, POST HOC),
+# data/old_venues (raw json and 4h pickles, not committed, read-only), spot_old.json (D05 comparison). Macro prefix "df" followed by a capital letter.
+OVD = f"{ROOT}/data/old_venues"
+OJ = json.load(open(f"{R}/old_venues.json")); OP = json.load(open(f"{R}/old_venues_posthoc.json")); OT = pd.read_csv(f"{R}/old_venues_trades.csv", parse_dates=["t_in"])
+OG = {g["group"]: g for g in OJ["groups"]}
+FF = 0.001
+# --- download counts: recomputed from the raw files where possible
+rawn = {v: [json.load(open(f)) for f in glob.glob(f"{OVD}/raw/{v}-*.json")] for v in ("bitfinex", "coinbase", "bitstamp")}
+rawbars = {v: sum(1 for r in x if len(r) > 0) for v, x in rawn.items()}
+serv = {v: len(glob.glob(f"{OVD}/{v}-*-4h.pkl")) for v in rawn}
+assert sum(serv.values()) == OJ["series"] == 125
+assert (rawbars["bitfinex"], rawbars["coinbase"], rawbars["bitstamp"]) == (119, 14, 5)       # agree with RESEARCH_LOG.md
+S("dfSeries", str(OJ["series"])); S("dfSerBfx", str(serv["bitfinex"])); S("dfSerCb", str(serv["coinbase"])); S("dfSerBs", str(serv["bitstamp"]))
+S("dfBfxBars", str(rawbars["bitfinex"])); S("dfCbBars", str(rawbars["coinbase"])); S("dfBsBars", str(rawbars["bitstamp"]))
+S("dfBfxCand", "195"); S("dfCbProbed", "486"); S("dfBsPairs", "118")          # from RESEARCH_LOG.md (candidate and probe counts are not stored in a file)
+S("dfThreads", "3"); S("dfPauseBfx", "3.0"); S("dfPauseCb", "0.35"); S("dfPauseBs", "0.5"); S("dfHttpErrors", "0")   # fetch_old_venues.py header; zero HTTP 403/418/429 from the log
+S("dfFeeHigh", "0.2\\,\\%"); S("dfNeed", "200"); S("dfTopN", "20"); S("dfBtcFall", "73\\,\\%"); S("dfSpotLoss", "2.46")       # pre-registration header (BTC 2018 fall, Binance spot 2018 H2 mean)
+# --- pre-registered result
+S("dfN", str(len(OT))); S("dfCoins", str(OT.coin.nunique())); assert len(OT) == OG["ALL"]["n"] and OT.coin.nunique() == OG["ALL"]["coins"]
+assert abs(100 * OT.ret.mean() - OG["ALL"]["mean_pct"]) < 1e-9 and abs((OT.ret > 0).mean() - OG["ALL"]["win"]) < 1e-9
+S("dfMean", spctv(OG["ALL"]["mean_pct"])); S("dfWin", pctv(100 * OG["ALL"]["win"], 0)); S("dfBootLo", sgn(OG["ALL"]["boot5"])); S("dfBootHi", sgn(OG["ALL"]["boot95"]))
+rgO = np.random.default_rng(SEED)
+def wk_o(e): return e.assign(w=e.t_in.dt.to_period("W")).groupby("w").ret.agg(["sum", "count"])
+def boot_o(e, B=B):
+    a = wk_o(e); s = rgO.integers(0, len(a), (B, len(a))); c = a["count"].values[s].sum(1); ok = c > 0
+    return 100 * np.percentile(a["sum"].values[s].sum(1)[ok] / c[ok], [5, 95])
+rbo = boot_o(OT); assert abs(rbo[0] - OG["ALL"]["boot5"]) < 0.4 and abs(rbo[1] - OG["ALL"]["boot95"]) < 0.5, (rbo, OG["ALL"])
+S("dfBootRecLo", sgn(rbo[0])); S("dfBootRecHi", sgn(rbo[1]))
+assert OJ["N"] and OJ["S1"] and OJ["S2"] and not OJ["S3"] and OJ["verdict"] == "confirmed"
+def pv(x, d=2):
+    return "<0.001" if x < 0.001 else "=" + num(x, d)
+RO = OJ["random"]; S("dfRndMean", spctv(RO["mean"])); S("dfRndNinetyFive", spctv(RO["p95"])); S("dfRndP", pv(RO["p"])); S("dfRndGap", sgn(RO["obs"] - RO["mean"], 1))
+GO = OJ["gate"]; ko, vo = OT[OT.btc50 == 1], OT[OT.btc50 == 0]
+assert len(ko) == GO["n_kept"] and len(vo) == GO["n_blocked"] and abs(100 * ko.ret.mean() - GO["kept"]) < 1e-9 and abs(100 * vo.ret.mean() - GO["blocked"]) < 1e-9
+S("dfGateKept", spctv(GO["kept"])); S("dfGateKeptN", str(GO["n_kept"])); S("dfGateBlocked", spctv(GO["blocked"])); S("dfGateBlockedN", str(GO["n_blocked"]))
+S("dfGateLo", sgn(GO["diff5"])); S("dfGateHi", sgn(GO["diff95"])); S("dfGateP", num(GO["p"], 2))
+PO = OJ["portfolio"]; S("dfSharpe", num(PO["sharpe"])); S("dfHoldSharpe", num(PO["hold_sharpe"])); S("dfDD", pctv(100 * PO["maxdd"], 0)); S("dfHoldDD", pctv(100 * PO["hold_maxdd"], 0))
+S("dfTotal", spctv(100 * PO["total"], 0)); S("dfHoldTotal", spctv(100 * PO["hold_total"], 0))
+vco = OT.coin.value_counts(); assert abs(vco.head(3).sum() / len(OT) - OJ["top3_share"]) < 1e-12
+S("dfTopShare", pctv(100 * OJ["top3_share"], 0)); S("dfTopNames", ", ".join(f"{a_} {n_}" for a_, n_ in vco.head(3).items()))
+S("dfEligMin", str(OJ["elig"]["min"])); S("dfEligMedian", str(OJ["elig"]["median"])); S("dfEligMax", str(OJ["elig"]["max"]))
+S("dfFeeHighMean", spctv(OG["ALL at 0.2 %/side"]["mean_pct"])); S("dfFeeHighLo", sgn(OG["ALL at 0.2 %/side"]["boot5"]))
+assert abs(100 * (OT.ret - 2 * FF).mean() - OG["ALL at 0.2 %/side"]["mean_pct"]) < 1e-9
+S("dfPooledN", str(OJ["pooled_binance"]["n"])); S("dfPooledMean", spctv(OJ["pooled_binance"]["mean_pct"])); S("dfPooledLo", sgn(OJ["pooled_binance"]["boot5"])); S("dfPooledHi", sgn(OJ["pooled_binance"]["boot95"]))
+# --- subsets (reported, not criteria); every row checked against the trade file
+OT["half"] = np.where(OT.t_in < "2017-07-01", "2017 H1", np.where(OT.t_in < "2018-01-01", "2017 H2", np.where(OT.t_in < "2018-07-01", "2018 H1", np.where(OT.t_in < "2019-01-01", "2018 H2", "2019 Jan-Aug"))))
+bin_coins = {os.path.basename(f).split("-")[1][:-4] for f in glob.glob(f"{ROOT}/data/spot_old/spot-*-4h.pkl")}
+ovl = OT.coin.isin(bin_coins) & (OT.t_in >= "2018-01-01"); assert abs(ovl.mean() - OJ["overlap_share"]) < 1e-12
+subs = {"2017 H1": OT[OT.half == "2017 H1"], "2017 H2": OT[OT.half == "2017 H2"], "2018 H1": OT[OT.half == "2018 H1"], "2018 H2": OT[OT.half == "2018 H2"], "2019 Jan-Aug": OT[OT.half == "2019 Jan-Aug"],
+        "overlap with Binance test": OT[ovl], "no overlap": OT[~ovl], "coins without a Binance USDT pair": OT[~OT.coin.isin(bin_coins)],
+        "venue bitfinex": OT[OT.venue == "bitfinex"], "venue coinbase": OT[OT.venue == "coinbase"], "venue bitstamp": OT[OT.venue == "bitstamp"]}
+for k_, e_ in subs.items():
+    g = OG[k_]; assert len(e_) == g["n"] and e_.coin.nunique() == g["coins"] and abs(100 * e_.ret.mean() - g["mean_pct"]) < 1e-9, k_
+def cell(g): return sgn(g["boot5"]) if not np.isnan(g["boot5"]) else "not computed"
+labs = {"2017 H1": "2017 first half", "2017 H2": "2017 second half", "2018 H1": "2018 first half", "2018 H2": "2018 second half", "2019 Jan-Aug": "2019 January to August",
+        "overlap with Binance test": "Coins and dates of the Binance spot test (D05)", "no overlap": "All other trades", "coins without a Binance USDT pair": "Coins with no Binance USDT pair before September 2019",
+        "venue bitfinex": "Bitfinex", "venue coinbase": "Coinbase", "venue bitstamp": "Bitstamp"}
+S("dfHalfAN", str(OG["2017 H1"]["n"])); S("dfHalfAMean", spctv(OG["2017 H1"]["mean_pct"], 1)); S("dfHalfBN", str(OG["2017 H2"]["n"])); S("dfHalfBMean", spctv(OG["2017 H2"]["mean_pct"], 1))
+S("dfHalfCN", str(OG["2018 H1"]["n"])); S("dfHalfCMean", spctv(OG["2018 H1"]["mean_pct"], 1)); S("dfHalfDN", str(OG["2018 H2"]["n"])); S("dfHalfDMean", spctv(OG["2018 H2"]["mean_pct"], 1))
+S("dfHalfEN", str(OG["2019 Jan-Aug"]["n"])); S("dfHalfEMean", spctv(OG["2019 Jan-Aug"]["mean_pct"], 1)); S("dfHalfELo", sgn(OG["2019 Jan-Aug"]["boot5"], 1))
+S("dfHalfCLo", sgn(OG["2018 H1"]["boot5"], 1)); S("dfHalfDLo", sgn(OG["2018 H2"]["boot5"], 1))
+S("dfOvlN", str(OG["overlap with Binance test"]["n"])); S("dfOvlMean", spctv(OG["overlap with Binance test"]["mean_pct"])); S("dfOvlLo", sgn(OG["overlap with Binance test"]["boot5"])); S("dfOvlHi", sgn(OG["overlap with Binance test"]["boot95"]))
+S("dfOvlShare", pctv(100 * OJ["overlap_share"], 0)); S("dfOvlCoins", str(OG["overlap with Binance test"]["coins"]))
+S("dfNoOvlN", str(OG["no overlap"]["n"])); S("dfNoOvlMean", spctv(OG["no overlap"]["mean_pct"])); S("dfNoOvlLo", sgn(OG["no overlap"]["boot5"])); S("dfNoOvlCoins", str(OG["no overlap"]["coins"]))
+S("dfNoBinN", str(OG["coins without a Binance USDT pair"]["n"])); S("dfNoBinMean", spctv(OG["coins without a Binance USDT pair"]["mean_pct"])); S("dfNoBinLo", sgn(OG["coins without a Binance USDT pair"]["boot5"])); S("dfNoBinHi", sgn(OG["coins without a Binance USDT pair"]["boot95"])); S("dfNoBinCoins", str(OG["coins without a Binance USDT pair"]["coins"]))
+for k_, tag in (("venue bitfinex", "Bfx"), ("venue coinbase", "Cb"), ("venue bitstamp", "Bs")):
+    S(f"df{tag}N", str(OG[k_]["n"])); S(f"df{tag}Mean", spctv(OG[k_]["mean_pct"], 1)); S(f"df{tag}Coins", str(OG[k_]["coins"]))
+bsT = OT[OT.venue == "bitstamp"]; S("dfBsXrpN", str((bsT.coin == "XRP").sum())); S("dfBsBchN", str((bsT.coin == "BCH").sum()))
+S("dfBsMeanNoTwo", spctv(100 * bsT.sort_values("ret").ret.iloc[:-2].mean(), 1))
+subrows = [[labs[k_], str(OG[k_]["n"]), str(OG[k_]["coins"]), sgn(OG[k_]["mean_pct"]), pctv(100 * OG[k_]["win"], 0), cell(OG[k_]), sgn(OG[k_]["boot95"]) if not np.isnan(OG[k_]["boot95"]) else "not computed"] for k_ in labs]
+table("ov_subsets", subrows)
+# --- POST HOC part: median, mean without the 5 largest, 2017 against 2018-2019 (run_old_venues_posthoc.py); recomputed from the trade file
+srt = OT.sort_values("ret")
+assert abs(100 * OT.ret.median() - OP["median_pct"]) < 1e-9 and abs(100 * srt.ret.iloc[:-5].mean() - OP["mean_wo_top5_pct"]) < 1e-9
+S("dfMedian", spctv(OP["median_pct"])); S("dfMeanNoTop", spctv(OP["mean_wo_top5_pct"]))
+S("dfTopFiveShare", pctv(100 * srt.ret.iloc[-5:].sum() / OT.ret.sum(), 0))
+S("dfNoTopTwoMean", spctv(100 * srt.ret.iloc[:-2].mean(), 1))
+pt = {"2017": OT[OT.t_in < "2018-01-01"], "2018-2019": OT[OT.t_in >= "2018-01-01"]}; PP = OP["parts"]
+for k_, e_ in pt.items():
+    p = PP[k_]; assert len(e_) == p["n"] and e_.coin.nunique() == p["coins"] and abs(100 * e_.ret.mean() - p["mean_pct"]) < 1e-9, k_
+    kk_, vv_ = e_[e_.btc50 == 1], e_[e_.btc50 == 0]; assert len(kk_) == p["n_kept"] and len(vv_) == p["n_blocked"] and abs(100 * kk_.ret.mean() - p["kept"]) < 1e-9 and abs(100 * vv_.ret.mean() - p["blocked"]) < 1e-9
+    rb_ = boot_o(e_); assert abs(rb_[0] - p["boot5"]) < 0.6 and abs(rb_[1] - p["boot95"]) < 0.8, (k_, rb_, p)
+    t_ = "Y" if k_ == "2017" else "L"
+    S(f"dfP{t_}N", str(p["n"])); S(f"dfP{t_}Coins", str(p["coins"])); S(f"dfP{t_}Mean", spctv(p["mean_pct"])); S(f"dfP{t_}Lo", sgn(p["boot5"])); S(f"dfP{t_}Hi", sgn(p["boot95"]))
+    S(f"dfP{t_}RndMean", spctv(p["rand_mean"])); S(f"dfP{t_}RndP", pv(p["rand_p"])); S(f"dfP{t_}Kept", spctv(p["kept"])); S(f"dfP{t_}Blocked", spctv(p["blocked"]))
+    S(f"dfP{t_}KeptN", str(p["n_kept"])); S(f"dfP{t_}BlockedN", str(p["n_blocked"]))
+S("dfPYShare", pctv(100 * PP["2017"]["n"] / len(OT), 0))
+S("dfPYSumShare", pctv(100 * pt["2017"].ret.sum() / OT.ret.sum(), 0))
+S("dfPLFee", spctv(100 * (pt["2018-2019"].ret - 2 * FF).mean()))
+# 2018-2019 random-control p: recomputed with the code of run_old_venues.py (imported, read-only)
+import sys; sys.path.insert(0, f"{ROOT}/src/meta_labeling")
+import warnings; warnings.filterwarnings("ignore")
+import run_old_venues as RV
+SV = RV.load_venues(); chv, _ = RV.choice(SV)
+rnd_l, _ = RV.random_control(SV, chv, pt["2018-2019"].reset_index(drop=True)); pl_ = float((rnd_l >= pt["2018-2019"].ret.mean()).mean())
+assert abs(pl_ - PP["2018-2019"]["rand_p"]) < 0.04, (pl_, PP["2018-2019"]["rand_p"])
+S("dfPLRndRecP", pv(pl_)); S("dfPLRndRecMean", spctv(100 * rnd_l.mean()))
+# comparison with D05 (Binance spot, spot_old.json) on the same period
+cmp_ = [["Venue", "Binance spot (D05)", "Bitfinex, Coinbase, Bitstamp"],
+        ["Trades, coins", f"{SG['ALL']['n']}, {SG['ALL']['coins']}", f"{PP['2018-2019']['n']}, {PP['2018-2019']['coins']}"],
+        ["Mean net per trade (\\%)", sgn(SG["ALL"]["mean_pct"]), sgn(PP["2018-2019"]["mean_pct"])],
+        ["Interval, 5th to 95th percentile", f"[{sgn(SG['ALL']['boot5'])}, {sgn(SG['ALL']['boot95'])}]", f"[{sgn(PP['2018-2019']['boot5'])}, {sgn(PP['2018-2019']['boot95'])}]"],
+        ["Random entries: mean (\\%), $p$", f"{sgn(SJ['random']['mean'])}, {num(SJ['random']['p'], 2)}", f"{sgn(PP['2018-2019']['rand_mean'])}, {num(PP['2018-2019']['rand_p'], 2)}"],
+        ["BTC gate: kept (\\%) / blocked (\\%)", f"{sgn(SJ['gate']['kept'])} / {sgn(SJ['gate']['blocked'])}", f"{sgn(PP['2018-2019']['kept'])} / {sgn(PP['2018-2019']['blocked'])}"]]
+table("ov_vs_d05", cmp_[1:])
+# --- five largest trades: from the trade file; return checked against the prices of the stored bars
+top = OT.sort_values("ret", ascending=False).head(5); rows_t = []
+for _, r in top.iterrows():
+    d_ = pd.read_pickle(f"{OVD}/{r.venue}-{r.coin}-4h.pkl"); o_ = d_.open.values; i0, i1 = int(r.i_in), int(r.i_out)
+    assert abs((o_[i1] / o_[i0]) * (1 - FF) ** 2 - 1 - r.ret) < 1e-9, (r.asset, o_[i1] / o_[i0], r.ret)
+    assert pd.Timestamp(d_.open_date.iloc[i0]) == r.t_in
+    rows_t.append([str(r.t_in)[:16], f"{r.coin} on {r.venue.capitalize()}", f"{o_[i0]:.4g}", f"{o_[i1]:.4g}", sgn(100 * r.ret, 0), f"{d_.qvol.iloc[max(0, i0 - 12):i0].mean() / 1e6:.2f}"])
+table("ov_top", rows_t)
+S("dfTopOneRet", spctv(100 * top.ret.iloc[0], 0)); S("dfTopOneCoin", f"{top.coin.iloc[0]} on {top.venue.iloc[0].capitalize()}"); S("dfTopOneDate", str(top.t_in.iloc[0])[:10])
+S("dfNegWorst", spctv(100 * OT.ret.min(), 0))
+# thin markets: median quote volume of the 12 bars before entry, over all trades, in thousands of dollars
+vol_ = []
+for (v_, c_), e_ in OT.groupby(["venue", "coin"]):
+    d_ = pd.read_pickle(f"{OVD}/{v_}-{c_}-4h.pkl")
+    for i0 in e_.i_in.astype(int): vol_.append(d_.qvol.iloc[max(0, i0 - 12):i0].mean())
+vol_ = np.array(vol_); S("dfVolMedK", f"{np.median(vol_) / 1e3:,.0f}".replace(",", "\\,")); S("dfVolLowQK", f"{np.percentile(vol_, 10) / 1e3:,.0f}".replace(",", "\\,"))
+# --- figure: mean per trade by half-year with 90 % interval, and cumulative sum of trade returns
+with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e1", "grid.linewidth": 0.5, "axes.edgecolor": "#888", "figure.dpi": 150, "legend.frameon": False}):
+    fig, ax = plt.subplots(2, 1, figsize=(6.5, 5.2), gridspec_kw={"height_ratios": [1, 1], "hspace": 0.55})
+    ks = ["2017 H1", "2017 H2", "2018 H1", "2018 H2", "2019 Jan-Aug"]; xs = np.arange(len(ks))
+    mu = np.array([OG[k]["mean_pct"] for k in ks]); lo = np.array([OG[k]["boot5"] for k in ks]); hi = np.array([OG[k]["boot95"] for k in ks])
+    ax[0].axhline(0, color="#555", lw=0.8); ax[0].errorbar(xs, mu, yerr=[mu - lo, hi - mu], fmt="o", color="#2a6fdb", ecolor="#2a6fdb", capsize=3, lw=1.3, ms=5)
+    for x_, k in zip(xs, ks): ax[0].text(x_ + 0.14, OG[k]["mean_pct"], f"  n={OG[k]['n']}", fontsize=7, va="center", color="#444")
+    ax[0].set_xticks(xs); ax[0].set_xticklabels(["2017 H1", "2017 H2", "2018 H1", "2018 H2", "2019 Jan-Aug"]); ax[0].set_xlim(-0.4, len(ks) - 0.4)
+    ax[0].set_ylabel("mean net return per trade (%)"); ax[0].set_title("Mean per trade by half-year, with the 90 % interval (week blocks)", fontsize=8, loc="left")
+    s_ = OT.sort_values("t_in"); cs = 100 * s_.ret.cumsum().values; no5 = s_[~s_.index.isin(top.index)]; cs2 = 100 * no5.ret.cumsum().values
+    ax[1].plot(s_.t_in, cs, color="#2a6fdb", lw=1.5, label="all trades"); ax[1].plot(no5.t_in, cs2, color="#e8643a", lw=1.3, ls="--", label="without the 5 largest trades")
+    ax[1].axvline(pd.Timestamp("2018-01-01"), color="#555", lw=0.8, ls=":"); ax[1].text(pd.Timestamp("2018-01-20"), ax[1].get_ylim()[1] * 0.08, "2018-01-01", fontsize=7, color="#555")
+    ax[1].set_ylabel("sum of trade returns (points)"); ax[1].set_xlabel("entry date"); ax[1].legend(loc="lower right"); ax[1].set_title("Cumulative sum of the net returns of the trades, by entry date", fontsize=8, loc="left")
+    fig.savefig(f"{OUT}/figures/fig_d08.pdf", bbox_inches="tight"); plt.close(fig)
+S("dfCumEnd", sgn(cs[-1], 0)); S("dfCumYear", sgn(100 * pt["2017"].ret.sum(), 0)); S("dfCumLate", sgn(100 * pt["2018-2019"].ret.sum(), 0))
+S("dfCumNoTopEnd", sgn(cs2[-1], 0))
+
+# =====================================================================================================================
 # constants written in the script header or in RESEARCH_LOG.md (parameters, not results)
 S("ddAlpha", "5\\,\\%")
 S("ddCI", "90\\,\\%")           # level of the two-sided bootstrap intervals (5th to 95th percentile)
@@ -586,8 +726,8 @@ S("ddFeeSide", "0.1\\,\\%")
 # =====================================================================================================================
 # write only the macros used in part_D.tex
 txt = open(f"{OUT}/part_D.tex").read() if os.path.exists(f"{OUT}/part_D.tex") else ""
-used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*)", txt))
-bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*", k)]
+used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*)", txt))
+bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*", k)]
 assert not bad, bad
 undefined = sorted(used - set(mac))
 unused = sorted(set(mac) - used)
