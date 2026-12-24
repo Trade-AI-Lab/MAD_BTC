@@ -1,6 +1,6 @@
 # 04 - Symmetric short rule (breakdown) on the perpetuals
 
-**Status:** pre-registered 2026-12-25 in `src/meta_labeling/run_short_breakdown.py` (criteria there supersede the proposal below). **Value:** low-medium. **Cost:** medium. **Overfitting risk:** medium.
+**Status:** closed 2026-12-25, verdict *not confirmed* (-0.84 %/trade, below random entries, p 0.915); see RESEARCH_LOG. Criteria in `src/meta_labeling/run_short_breakdown.py`. **Value:** low-medium. **Cost:** medium. **Overfitting risk:** medium.
 
 ## Question
 

@@ -21,8 +21,8 @@ Nothing here has been run. Every number quoted is from a result file or `RESEARC
 | [06](06_limit_order_entry.md) | Entry by limit order (maker) | medium-high | medium | low | costs cut Sharpe 1.06 -> 0.79-0.87 at $100k |
 | [03](03_old_data_other_venues.md) | 2017-2019 on other exchanges (reach N >= 200) | medium | medium | low | **done 2026-12-25**: confirmed, carried by 2017 |
 | [05](05_coin_age_filter.md) | Coin age since listing (freeze + forward only) | medium | low | **high** if tested in sample | **closed 2026-12-25**: young coins do better (trigger failed) |
-| [04](04_short_breakdown.md) | Symmetric short rule (breakdown) | low-medium | medium | medium | **pre-registered 2026-12-25** (`run_short_breakdown.py`); long/short worse than long-only in every test |
-| 08 | Power of the forward tests (MDE at n = 100-800) | medium | low | none | **pre-registered 2026-12-25** (`run_forward_power.py`) |
+| [04](04_short_breakdown.md) | Symmetric short rule (breakdown) | low-medium | medium | medium | **closed 2026-12-25**: not confirmed (-0.84 %/trade, p random 0.915) |
+| 08 | Power of the forward tests (MDE at n = 100-800) | medium | low | none | **done 2026-12-25**: MDE80 > 5 pt at n=200; P(accept)=0.14 at the historical +1.94 |
 | [07](07_other_assets.md) | Breakout on a new non-crypto universe | low-medium | high | low | Donchian on the book's ETF legs failed |
 | [02](02_quant_crypto_sleeve.md) | Breakout as a sleeve of the quant_crypto book | low | low | low | Donchian sleeve/overlay/allocator closed 0/12 |
 

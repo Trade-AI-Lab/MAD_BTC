@@ -1152,3 +1152,15 @@ Also committed at the user's request: `results/frozen_breakout_history.csv` (for
 - P2 false (false accepts 3.6 % at D=0, the bootstrap rule is not lenient). P3 true: every report of the frozen_pit verdict at n=200 must say that a non-accept does not exclude an edge of 1 point, nor even the historical +1.94 (power 0.14). P4 triggered (MDE80(200) > 1) but **cannot be applied as written**: no n of the grid reaches P(accept | D=1) >= 0.8 (0.136 at n=800). *Estimate* by scaling the sd with sqrt(n): power 0.8 at D=1 needs about 9 000 trades, about 24 years. So no extension file is written; a second look that cannot reach its aim would only add a trial.
 
 Reading: the forward tests can only confirm an edge of about 4 points or more per trade, two times the historical mean. A non-accept at n=100 or n=200 will say almost nothing; an accept would be strong evidence. This changes how forward verdicts are reported, not the frozen rules.
+
+## 2026-12-25 - Result: symmetric short rule (breakdown) on the point-in-time perps (idea 04)
+
+`run_short_breakdown.py` (header unchanged), `fetch_funding_short.py`; `results/short_breakdown.json`, `short_breakdown_trades.csv`. Funding download: 526 files asked, 517 received, 7 absent (404), 2 lost to network errors; no 403/418/429 stop. New files `data/perp_pit/fundshort-*.pkl` (291); the long study's `fund-*.pkl` were not changed. Funding missing for 20 of 2 262 trades (counted 0).
+
+**Verdict (pre-registered): not confirmed** (S1, S2, S3 all false).
+- ALL: 2 262 trades on 295 coins, mean net after funding -0.84 % per trade, 90 % interval [-2.49, +0.69]; before funding -0.70 %. Funding is a cost for the short (-0.15 point per trade on average): after breakdowns funding is often negative, so shorts pay.
+- S2: random short entries -0.33 % (95th pct +0.20 %); the rule is below random (p 0.915): after a volume-confirmed fall the price tends to recover, not to continue.
+- S3: NEW coins -0.52 % [-2.59, +1.53]; OLD -1.08 %.
+- Reported: by year only the bear years are positive (2022 +4.27 %, 2026 +2.33 %; 2020 -2.05, 2021 -4.44, 2023 -2.28, 2024 -2.43, 2025 -2.33). BTC below its 50-day SMA -0.26 % (1 522), above -2.06 % (737); difference below minus above 90 % [-1.12, +4.63]. Cost 0.2 %/side -1.04 %. Weekly correlation with the long trades -0.08. Portfolio Sharpe: short -0.05 (maxdd -58 %), long 0.90, long + short 0.41.
+
+Reading: same result as every earlier long/short test; the short side destroys value on average and halves the Sharpe of the long portfolio. It earns only in bear years, which is market direction, not the timing of the rule. Idea 04 closed; no forward test.
