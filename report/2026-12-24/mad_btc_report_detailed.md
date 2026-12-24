@@ -45,6 +45,7 @@ Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values 
 - `C14-state-freezes` State of the five freezes — **frozen**: Five rules frozen; no forward verdict can be given yet, so every verdict is pending. (decision: Frozen; no rule, threshold or script is changed before the forward verdicts.)
 - `D01-pit-universe` Point-in-time universe with delisted coins — **negative**: Weakened (pre-registered rule): C1 true, C2 false; survivorship bias alive minus dead not material; gate confirmed; nothing frozen, no rule changed. (decision: Nothing frozen and no rule changed; earlier per-trade gains are read as inflated by the choice of coins; the BTC gate is kept.)
 - `D02-selection-effect` Post hoc: coins of the earlier studies against new coins — **hypothesis**: Post hoc hypothesis: OLD coins beat NEW coins per trade with a bootstrap interval above zero, also from 2022 on (weak margin); delisting does not explain it; the mechanism is not tested. (decision: Kept as a hypothesis only; no freeze, no rule change.)
+- `D03-volume-weighted` Volume-weighted portfolio on the point-in-time universe — **negative**: No gain (pre-registered V1): the Sharpe of volume weights is higher but its 5th percentile of the difference is below zero; volume carries no information on the trade return (V2); the gain is concentration on the two largest coins. (decision: Nothing frozen; no weighting adopted.)
 
 # MAD and learning on MAD
 
@@ -2217,7 +2218,7 @@ Five verdicts, each waiting for its count. If the sizing rules are rejected, the
 
 # Survivorship-free universe
 
-All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), and then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)). Nothing in this chapter is frozen and no rule was changed.
+All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)), and finally tests a volume-weighted portfolio on the same universe (study [4.3](#st:D03-volume-weighted)). Nothing in this chapter is frozen and no rule was changed.
 
 ## Point-in-time universe with delisted coins
 
@@ -2376,3 +2377,69 @@ Kept as a hypothesis only. Reading, not proof: the edge sits on the coins chosen
 #### Open.
 
 How the earlier 50-coin list was built is recorded only as “50 coins without the 8 of the main study” in the log; its criterion is not documented here. A test would draw coin lists at random from the point-in-time universe and compare, or score the forward trades of the NEW coins. Wash trading in the volume of new listings could also inflate their rank: not tested.
+
+## Volume-weighted portfolio on the point-in-time universe
+
+**Verdict card.** Question: Does weighting the eligible coins by liquidity, as an index fund weights by market value, give a better portfolio Sharpe ratio than equal weights? Verdict: No gain (pre-registered verdict, test V1). Sharpe 1.25 for volume weights against 0.92 for equal weights; difference \(+\)0.33, 90 % interval \[\(-\)0.10, \(+\)0.73\]; the 5th percentile must be above zero and is \(-\)0.10. Test V2: volume carries no information on the trade return (rank correlation \(-\)0.031, permutation \(p=0.12\), threshold 5 %). Decision: Nothing frozen, no portfolio rule adopted. The higher Sharpe is not an information effect; why it is high from 2022 is not tested.
+
+#### Question and why now.
+
+The owner asked why not weight the coins as a capitalisation index fund does, which would also reduce survivorship bias: choose \(x\) coins and give each a weight that depends on its size. The fear was the opposite one: the portfolio of D01 is equal weight over up to 50 coins, and most of those coins are small altcoins on which the breakout does worse (D02).
+
+#### Data and protocol.
+
+Script `run_pit_volweight.py`, same trades and same point-in-time top 50 as D01, nothing refitted, fee 0.1 % per side. Market capitalisation by date is not in the data, so the weight proxy is the mean quote volume of the 180 bars before the month, the number that already ranks the coins. Three weightings: EW (equal weight; the part not invested is cash with return zero), VW (weight proportional to the volume among the eligible coins of the month, weights sum to one) and SQRT (proportional to the square root of the volume). The portfolio return of each 4-hour bar is the weighted sum of the coin returns in a trade; bars where the total weight is at most one half are dropped, which leaves 14 970 bars. Results are in `pit_volweight.json`; the portfolio returns are in `pit_volweight_series.csv` (Sharpe, 2022+ Sharpe and annual return were recomputed from it and agree with the json). Not modelled: market impact (it would favour VW, whose weight sits on the most liquid coins), funding.
+
+The EW Sharpe is 0.92 here and 0.90 in D01 for the same equal-weight idea: the 0.02 difference comes from the dropped bars with total weight at most one half. The number of trades is 2 502 in D01 and 2 504 in test V2 because V2 keeps the two trades before the BTC gate warm-up.
+
+#### Pre-registered criteria.
+
+Written in the docstring of the script before the first run; as for D01, the script and its results were committed together (commit 15ed9e2), so the claim rests on the header and the log. Three weightings and no other variant. V1: Sharpe of VW minus Sharpe of EW, paired week-block bootstrap (2 000 resamples of whole weeks); verdict “helps” if the 5th percentile is above zero, “no gain” otherwise; the same test is reported for SQRT. V2: Spearman correlation over all trades between the net return and the log of the coin volume at the start of its month, permutation \(p\) below 5 % means that volume carries information; also the trade-level mean weighted by volume against the plain mean. Reported and not criteria: annual return, drawdown, 2022+ Sharpe, weight of the two largest coins, weight on coins that are dead today.
+
+#### Results.
+
+Table [57](#tab:d03sum) gives the three portfolios. VW has the highest Sharpe (1.25), the highest annual return (17.1 %) and the smallest drawdown (\(-\)20 %). V1: the difference to EW is \(+\)0.33 with 5th percentile \(-\)0.10, so the verdict is “no gain”. A recomputation here (20 000 draws, seed 20261226) gives \[\(-\)0.10, \(+\)0.75\], the same conclusion. SQRT minus EW is \(+\)0.20 with interval \[\(+\)0.02, \(+\)0.37\]: the 5th percentile is just above zero. It is a secondary weighting and two comparisons were made, so we do not count it as a gain. V2: rank correlation \(-\)0.031 on 2 504 trades, \(p=0.12\): volume does not predict the trade return. The trade-level mean is 1.74 % when weighted by volume against 1.94 % plain, difference interval \[\(-\)1.19, \(+\)0.74\] points.
+
+<div id="tab:d03sum">
+
+| Weighting                                                                        | Sharpe | Sharpe 2022+ | Annual return | Max drawdown | Two largest coins | Dead coins |
+| :------------------------------------------------------------------------------- | -----: | -----------: | ------------: | -----------: | ----------------: | ---------: |
+| <span id="tab:d03sum" label="tab:d03sum">\[tab:d03sum\]</span> Equal weight (EW) |   0.92 |         0.38 |        13.5 % |    \(-\)23 % |               5 % |     11.3 % |
+| Volume weight (VW)                                                               |   1.25 |         1.17 |        17.1 % |    \(-\)20 % |              62 % |      3.7 % |
+| Square-root volume (SQRT)                                                        |   1.12 |         0.74 |        15.5 % |    \(-\)23 % |              24 % |      8.4 % |
+
+Portfolios of D03 (point-in-time top 50, 2020-02 to 2026-11-30). Sharpe ratios on 4-hour returns; weight of the two largest coins and weight on coins that are dead today are time averages.
+
+</div>
+
+<div id="tab:d03years">
+
+|                                                                      Year |        EW |   VW |      SQRT |
+| ------------------------------------------------------------------------: | --------: | ---: | --------: |
+| <span id="tab:d03years" label="tab:d03years">\[tab:d03years\]</span> 2020 |      1.28 | 1.90 |      1.53 |
+|                                                                      2021 |      2.57 | 1.03 |      2.24 |
+|                                                                      2022 | \(-\)0.82 | 0.18 | \(-\)0.42 |
+|                                                                      2023 |      1.27 | 1.84 |      1.51 |
+|                                                                      2024 |      1.20 | 1.54 |      1.42 |
+|                                                                      2025 |      0.26 | 1.32 |      0.85 |
+|                                                                      2026 | \(-\)0.67 | 0.37 | \(-\)0.36 |
+
+Sharpe ratio by calendar year of entry bar (4-hour returns, annualised).
+
+</div>
+
+#### Doubts and controls.
+
+*Is the gain an information effect?* No: V2 is null and the volume-weighted trade mean is not higher than the plain mean. VW wins because it concentrates: on average 62 % of the weight is on the two largest coins against 5 % for EW (the log reads this as mostly BTC and ETH; not verified here). It is a different, less diversified portfolio, not a better selection. *Is it stable?* VW has the higher Sharpe in 6 of 7 years (Table [58](#tab:d03years)); the exception is 2021, the best year of EW. EW is negative in 2 years, VW in 0. From 2022 the Sharpe is 1.17 for VW, 0.74 for SQRT and 0.38 for EW. The reason is *not tested*; a hypothesis only: a lower weight on noisy small-coin trades. No extra variant was run. *Survivors.* VW puts 3.7 % of its weight on coins that are dead today, EW 11.3 %: weighting by volume reduces the exposure to delisted coins. *Volume is not capitalisation* and impact and funding are not modelled; the proxy and the missing impact both favour VW.
+
+#### What we got wrong.
+
+Nothing found. The only gap is the one explained above between the two equal-weight Sharpe ratios.
+
+#### Decision.
+
+Verdict “no gain”; nothing frozen, the five forward freezes are unchanged, no weighting is adopted. Files: `results/pit_volweight.json`, `results/pit_volweight_series.csv`.
+
+#### Open.
+
+Why the 2022+ Sharpe of VW is high; a real capitalisation weight (needs market value by date); the effect of market impact on VW; the same test with funding.

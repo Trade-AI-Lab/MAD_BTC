@@ -180,6 +180,54 @@ table("posthoc", ph)
 # the figures of the research log, for the record (written before this recomputation)
 S("ddLogDiff", "$+$3.18"); S("ddLogLo", "$+$1.15"); S("ddLogHi", "$+$4.91"); S("ddLogP", "0.008")   # from RESEARCH_LOG.md line 1041
 
+
+# =====================================================================================================================
+# D03 volume-weighted portfolio: pit_volweight.json (written by run_pit_volweight.py) and pit_volweight_series.csv (4h portfolio returns)
+VWJ = json.load(open(f"{R}/pit_volweight.json")); SER = pd.read_csv(f"{R}/pit_volweight_series.csv", index_col=0, parse_dates=True)
+BPY = 6 * 365                                     # bars per year (4h), core.py
+
+
+def sharpe(r): return r.mean() / r.std() * np.sqrt(BPY)
+
+
+WN = {"EW": "Ew", "VW": "Vw", "SQRT": "Sqrt"}
+for k, kk in WN.items():
+    w = VWJ["weightings"][k]; r = SER[k]
+    assert len(r) == w["n_bars"] and abs(sharpe(r) - w["sharpe"]) < 1e-9 and abs(sharpe(r[r.index >= "2022-01-01"]) - w["sharpe22"]) < 1e-9, k
+    assert abs((1 + r).prod() ** (BPY / len(r)) - 1 - w["cagr"]) < 1e-9, k
+    S(f"ddVol{kk}Sharpe", num(w["sharpe"])); S(f"ddVol{kk}SharpeLate", num(w["sharpe22"])); S(f"ddVol{kk}Cagr", pctv(100 * w["cagr"], 1)); S(f"ddVol{kk}DD", pctv(100 * w["maxdd"], 0))
+    S(f"ddVol{kk}Top", pctv(100 * w["top2_share"], 0)); S(f"ddVol{kk}Dead", pctv(100 * w["dead_weight"], 1))
+S("ddVolBars", big(VWJ["weightings"]["EW"]["n_bars"]))
+for k, kk in (("VW", "Vw"), ("SQRT", "Sqrt")):
+    w = VWJ["weightings"][k]; S(f"ddVol{kk}Diff", sgn(w["diff"])); S(f"ddVol{kk}Lo", sgn(w["diff_boot"][0])); S(f"ddVol{kk}Hi", sgn(w["diff_boot"][2]))
+    assert abs(w["diff"] - (sharpe(SER[k]) - sharpe(SER["EW"]))) < 1e-9
+sp = VWJ["spearman"]; S("ddVolRho", sgn(sp["rho"], 3)); S("ddVolRhoP", num(sp["p"], 2)); S("ddVolN", big(sp["n"]))
+tl = VWJ["trade_level"]; S("ddVolTradePlain", pctv(tl["plain_pct"], 2)); S("ddVolTradeVw", pctv(tl["vw_pct"], 2)); S("ddVolTradeLo", sgn(tl["diff5"])); S("ddVolTradeHi", sgn(tl["diff95"]))
+assert abs(tl["plain_pct"] - 100 * T.ret.mean()) < 0.01 and VWJ["verdict"] == "no gain" and VWJ["info"] is False
+S("ddVolBaseN", big(len(T)))      # trades of D01; V2 has two more (trades before the BTC gate warm-up are kept there)
+# paired week-block bootstrap of Sharpe(VW) - Sharpe(EW), recomputed from the series (fixed seed, same design as run_pit_volweight.paired_boot)
+
+
+def paired(a, b, B=20000, seed=SEED):
+    rng = np.random.default_rng(seed); df = pd.concat([a, b], axis=1, keys=["a", "b"]).dropna(); w = df.index.to_period("W")
+    g = df.assign(a2=df.a ** 2, b2=df.b ** 2, n=1.0).groupby(w).sum(); M = g[["n", "a", "a2", "b", "b2"]].values
+    s = rng.integers(0, len(M), (B, len(M))); t = M[s].sum(axis=1); n = t[:, 0]
+    sa = (t[:, 1] / n) / np.sqrt(t[:, 2] / n - (t[:, 1] / n) ** 2); sb = (t[:, 3] / n) / np.sqrt(t[:, 4] / n - (t[:, 3] / n) ** 2)
+    return np.percentile((sa - sb) * np.sqrt(BPY), [5, 95])
+
+
+for k, kk in (("VW", "Vw"), ("SQRT", "Sqrt")):
+    lo_, hi_ = paired(SER[k], SER["EW"]); S(f"ddVol{kk}RecLo", sgn(lo_)); S(f"ddVol{kk}RecHi", sgn(hi_))
+# Sharpe by calendar year (from the series)
+yr = SER.groupby(SER.index.year).apply(lambda d: d.apply(sharpe))
+table("volyears", [[y] + [num(yr.loc[y, k]) for k in ("EW", "VW", "SQRT")] for y in yr.index])
+S("ddVolYearsVwBetter", str(int((yr.VW > yr.EW).sum()))); S("ddVolYearsAll", str(len(yr))); S("ddVolYearWorse", str(int(yr.index[(yr.VW <= yr.EW)][0])))
+S("ddVolYearsEwNeg", str(int((yr.EW < 0).sum()))); S("ddVolYearsVwNeg", str(int((yr.VW < 0).sum())))
+table("volsummary", [[lab_, num(VWJ["weightings"][k]["sharpe"]), num(VWJ["weightings"][k]["sharpe22"]), pctv(100 * VWJ["weightings"][k]["cagr"], 1), pctv(100 * VWJ["weightings"][k]["maxdd"], 0),
+                      pctv(100 * VWJ["weightings"][k]["top2_share"], 0), pctv(100 * VWJ["weightings"][k]["dead_weight"], 1)] for lab_, k in (("Equal weight (EW)", "EW"), ("Volume weight (VW)", "VW"), ("Square-root volume (SQRT)", "SQRT"))])
+S("ddVolSeed", "20261227")                    # rng seed of run_pit_volweight.py
+S("ddVolEwGap", num(VWJ["weightings"]["EW"]["sharpe"] - J["portfolio"]["sharpe"]))
+
 # =====================================================================================================================
 # constants written in the script header or in RESEARCH_LOG.md (parameters, not results)
 S("ddAlpha", "5\\,\\%")

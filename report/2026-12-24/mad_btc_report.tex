@@ -184,6 +184,7 @@ Until now the coins were those that still trade today, and 8 of them were picked
   \item \textbf{Delisted coins matter little.} \pitDeadMean{} per trade on delisted coins (\pitDeadN{} trades) against \pitAliveMean{} on coins still trading; the gap of \pitBias{} points has a 90\,\% interval \pitBiasLow{} to \pitBiasHigh{} (C3 met).
   \item \textbf{The new coins do not confirm it.} \pitNewN{} trades on \pitNewCoins{} coins never used before: \pitNewMean{}, 5th percentile \pitNewLow{} (C2 not met); \pitNewTwoMean{} from 2022.
   \item \textbf{The gain sits on the earlier list.} \pitOldMean{} on those coins, \pitOldNew{} points above the new ones. This comparison was made after the result and is a hypothesis: choosing the coin list weighed more than delistings.
+  \item \textbf{Weighting by volume does not help reliably.} Weights proportional to volume, as a capitalisation-weighted fund (market capitalisation is not in the data), give Sharpe \pitVwSharpe{} against \pitEwSharpe{} for equal weights; the difference \pitVwDiff{} has a 90\,\% interval \pitVwDiffLow{} to \pitVwDiffHigh{}, so the pre-registered test fails. Volume does not predict the return of a trade (rank correlation \pitRho{}, $p=\pitRhoP$). The weights put \pitVwTop{} on the two largest coins, against \pitEwTop{} with equal weights: the portfolio becomes mostly the Bitcoin and Ethereum rule.
   \item \textbf{The BTC gate holds.} Kept trades \pitGateKept{}, vetoed \pitGateBlocked{} ($p=\pitGateP$).
 \end{itemize}
 \textbf{Conclusion:} verdict \emph{weakened} as written in advance. Nothing was frozen, no rule changed. The rule has a positive mean in a liquid universe free of survivorship bias, but the gain per trade is \pitOldMean{} on the earlier coin list and \pitNewMean{} on coins never used before. Funding is not modelled here and a coin being delisted counts as dead.
@@ -274,7 +275,7 @@ The breakout rule survives the controls that can be run on past data: a control 
   \item \textbf{Walk-forward choice keeps the edge on 12 variants,} Sharpe \wfoTwelveSharpe{}, but on 96 it falls to \wfoNinetySixSharpe{} (the number counts the settings tried each year).
   \item \textbf{50 unseen coins confirm it.} Sharpe \ndFrozenSharpe{}; the funding of perpetuals does not remove it.
   \item \textbf{The BTC 50-day gate is a hypothesis.} Sharpe \ndFrozenSharpe{} to \ndFrozenGate{} on 50 coins when the gate is fixed in advance, but \ndFrozenChosen{} when it is chosen each year.
-  \item \textbf{Without survivorship bias the edge weakens.} Point-in-time top 50 by volume: \pitAllMean{} per trade, but \pitNewMean{} on coins never used before; delisted coins explain little (\pitBias{} points).
+  \item \textbf{Without survivorship bias the edge weakens.} Point-in-time top 50 by volume: \pitAllMean{} per trade, but \pitNewMean{} on coins never used before; delisted coins explain little (\pitBias{} points). Weighting by volume gives no reliable gain.
   \item \textbf{Sizing helps in sample only.} Sharpe \volSharpeEqual{} to \volSharpeBoth{}, new inputs and the open-interest tilt add nothing out of sample.
   \item \textbf{Costs limit the size.} Sharpe \exHundredKLow--\exHundredKHigh{} with orders of \$100\,000 per coin, \exTenMLow--\exTenMHigh{} with orders of \$10 million.
   \item \textbf{Nothing is proven forward.} \forwardNow{} forward trades are scored; the first verdict needs \forwardGateNeeded{} (gate) and \forwardNeeded{} (sizing).
@@ -453,7 +454,7 @@ Class & Signal & Return/yr & Sharpe & Sharpe 0.1 & DD & $p_{\text{mean}}$ & $p_{
 \end{itemize}
 
 \subsection{Reproduce}\label{sec:repro}
-Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}; the survivorship-free universe: \code{fetch\_universe.py} (stages list, download, build) then \code{run\_pit\_universe.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
+Run from \code{src/meta\_labeling}: \code{run\_breakout.py}, \code{run\_walkforward.py}, \code{run\_newdata.py}, \code{run\_market\_state.py}, \code{run\_volsize.py}, \code{run\_taker.py}, \code{run\_oi\_funding.py}, \code{run\_oi\_oos.py}, \code{run\_toptrader.py}, \code{fetch\_exec\_1m.py}, \code{run\_exec\_cost.py}; the frozen rules: \code{frozen\_breakout.py}, \code{frozen\_gate.py}, \code{frozen\_size.py}, \code{frozen\_size\_vol.py}, \code{frozen\_size\_oi.py}; the survivorship-free universe: \code{fetch\_universe.py} (stages list, download, build) then \code{run\_pit\_universe.py} and \code{run\_pit\_volweight.py}. This report: \code{report/2026-12-24/build\_report.py}, which writes the macros, the figures and the table of freezes from the result files.
 
 \section{State on 24 December 2026}
 \begin{itemize}

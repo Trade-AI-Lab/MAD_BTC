@@ -336,6 +336,12 @@ setm("pitBias", pts(PIT["bias"]["pts"] / 100, 1)); setm("pitBiasLow", pts(PIT["b
 setm("pitGateKept", p1(PIT["gate"]["kept"])); setm("pitGateBlocked", p1(PIT["gate"]["blocked"])); setm("pitGateP", f"{PIT['gate']['p']:.3f}")
 setm("pitSharpe", num(PIT["portfolio"]["sharpe"])); setm("pitSharpeTwo", num(PIT["portfolio"]["sharpe22"]))
 setm("pitOldNew", pts((G["OLD coins"]["mean_pct"] - G["NEW coins"]["mean_pct"]) / 100, 1))
+VWJ = J("pit_volweight"); VWW = VWJ["weightings"]
+for key, k in (("Ew", "EW"), ("Vw", "VW"), ("Sq", "SQRT")):
+    setm(f"pit{key}Sharpe", num(VWW[k]["sharpe"])); setm(f"pit{key}SharpeTwo", num(VWW[k]["sharpe22"])); setm(f"pit{key}Cagr", pct(VWW[k]["cagr"]))
+setm("pitVwDiff", num(VWW["VW"]["diff"])); setm("pitVwDiffLow", num(VWW["VW"]["diff_boot"][0])); setm("pitVwDiffHigh", num(VWW["VW"]["diff_boot"][2]))
+setm("pitVwTop", pct(VWW["VW"]["top2_share"], 0)); setm("pitEwTop", pct(VWW["EW"]["top2_share"], 0))
+setm("pitRho", num(VWJ["spearman"]["rho"], 2)); setm("pitRhoP", num(VWJ["spearman"]["p"], 2))
 fig, ax = plt.subplots(1, 2, figsize=(6.5, 2.9), gridspec_kw=dict(width_ratios=[1.35, 1]))
 rows = [("All coins", "ALL", BLUE), ("Still trading", "ALIVE", BLUE), ("Delisted", "DEAD", ORANGE), ("Earlier coin list", "OLD coins", GRAY), ("New coins", "NEW coins", ORANGE), ("All, 2022 on", "ALL 2022+", BLUE), ("New coins, 2022 on", "NEW 2022+", ORANGE)][::-1]
 for i, (lab, g, c) in enumerate(rows):

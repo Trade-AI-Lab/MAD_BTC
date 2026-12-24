@@ -7,8 +7,14 @@
   "data": "Monthly 4-hour klines from data.binance.vision of every USDT perpetual ever listed, minus tokenised stocks and commodities and stablecoin or metal underlyings; trades from 2020-02 to 2026-11-30; point-in-time top 50 by mean quote volume of the 180 bars before each month; status (alive, delisted or settling) from exchangeInfo of 2026-12-24; groups alive, dead, NEW (never used in an earlier study) and OLD.",
   "criteria": "C1 all eligible coins: mean net per trade above zero and week-block bootstrap 5th percentile above zero with at least 1500 trades. C2 NEW coins: same test. C3 survivorship: alive minus dead, material if the 5th percentile exceeds half a point. C4 BTC above its 50-day average gate: kept minus blocked, 5th percentile above zero. Verdict: confirmed if C1 and C2, weakened if C1 only, not confirmed otherwise.",
   "criteria_written_before_run": true,
-  "scripts": ["fetch_universe.py", "run_pit_universe.py"],
-  "result_files": ["pit_universe.json", "pit_universe_trades.csv"],
+  "scripts": [
+   "fetch_universe.py",
+   "run_pit_universe.py"
+  ],
+  "result_files": [
+   "pit_universe.json",
+   "pit_universe_trades.csv"
+  ],
   "verdict": "negative",
   "verdict_line": "Weakened (pre-registered rule): C1 true, C2 false; survivorship bias alive minus dead not material; gate confirmed; nothing frozen, no rule changed.",
   "decision": "Nothing frozen and no rule changed; earlier per-trade gains are read as inflated by the choice of coins; the BTC gate is kept.",
@@ -22,11 +28,37 @@
   "data": "pit_universe_trades.csv only; week-block bootstrap of the difference of means, fixed seed; control on entries from 2022; split of each group into alive and delisted.",
   "criteria": "None. Written after seeing the result of D01: the result is a hypothesis.",
   "criteria_written_before_run": false,
-  "scripts": ["run_pit_universe.py", "report/2026-12-24/build_detail_D.py"],
-  "result_files": ["pit_universe_trades.csv"],
+  "scripts": [
+   "run_pit_universe.py",
+   "report/2026-12-24/build_detail_D.py"
+  ],
+  "result_files": [
+   "pit_universe_trades.csv"
+  ],
   "verdict": "hypothesis",
   "verdict_line": "Post hoc hypothesis: OLD coins beat NEW coins per trade with a bootstrap interval above zero, also from 2022 on (weak margin); delisting does not explain it; the mechanism is not tested.",
   "decision": "Kept as a hypothesis only; no freeze, no rule change.",
   "open": "How the earlier 50-coin list was built is not documented; a test would draw random coin lists from the point-in-time universe or score forward trades on NEW coins; wash volume of new listings not tested."
+ },
+ {
+  "id": "D03-volume-weighted",
+  "title": "Volume-weighted portfolio on the point-in-time universe",
+  "date": "2026-12-24",
+  "question": "Does weighting the eligible coins by liquidity, as a capitalisation index fund would, give a better portfolio Sharpe ratio than equal weights?",
+  "data": "Same trades and same point-in-time top 50 as D01, nothing refitted; three weightings (equal, proportional to the mean quote volume of the 180 bars before the month, proportional to its square root); 4-hour portfolio returns from 2020-02 to 2026-11-30; volume is a proxy for capitalisation, which is not in the data.",
+  "criteria": "V1: Sharpe of volume weights minus Sharpe of equal weights, paired week-block bootstrap, helps if the 5th percentile is above zero, no gain otherwise; same test reported for the square-root weights. V2: Spearman correlation between log volume and trade return, permutation p below 5 percent means volume carries information; trade-level mean weighted by volume against the plain mean. Three weightings and no other variant.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "run_pit_volweight.py",
+   "run_pit_universe.py"
+  ],
+  "result_files": [
+   "pit_volweight.json",
+   "pit_volweight_series.csv"
+  ],
+  "verdict": "negative",
+  "verdict_line": "No gain (pre-registered V1): the Sharpe of volume weights is higher but its 5th percentile of the difference is below zero; volume carries no information on the trade return (V2); the gain is concentration on the two largest coins.",
+  "decision": "Nothing frozen; no weighting adopted.",
+  "open": "Why the Sharpe of volume weights is high from 2022 is not tested; real capitalisation weights, market impact and funding are not modelled."
  }
 ]
