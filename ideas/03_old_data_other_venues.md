@@ -1,6 +1,6 @@
 # 03 - Frozen breakout on 2017-2019 data from other exchanges
 
-**Status:** proposed. **Value:** medium. **Cost:** medium. **Overfitting risk:** low (frozen rule, unchanged).
+**Status:** pre-registered 2026-12-25 in the header of `src/meta_labeling/run_old_venues.py` (before any download); not run. **Value:** medium. **Cost:** medium. **Overfitting risk:** low (frozen rule, unchanged).
 
 ## Question
 

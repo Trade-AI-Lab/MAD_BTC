@@ -1101,3 +1101,20 @@ Reading: entry cost at small size is already small (0.03 point for 1 minute of d
 - Short report (22 pages): Section 8 (execution) gets an item "A limit order does not help" and Table 2 (`tables/tab_limit.tex`, offsets 0 / 0.1 / 0.25 x s: fill, mean of filled and missed signals, difference then market and difference skip, 90% intervals); macros `le*` read from `results/limit_entry.json` by `build_report.py`; `run_limit_entry.py` added to Reproduce.
 - Detailed report (101 pages, was 98): record C15 "Entry by limit order instead of market order" placed after C03 (written by a Sonnet agent), tables `C_le_variants.tex` (24 variants) and `C_le_adverse.tex`, figure `fig_c15.pdf`, verdict "negative". Extra numbers computed from `limit_entry_trades.csv`: median study return of filled -0.95% vs missed +1.75%, share positive 47% vs 55%; 5 of 24 variant intervals above zero, 8 below.
 - Both builds: 0 errors, 0 undefined references, 0 overfull boxes.
+
+## 2026-12-25 - Coin age (idea 05, closed) and pre-registration of idea 03
+
+**Idea 05, step 1 (descriptive, post hoc)** - `run_coin_age.py`, header committed before the first run (ea8b398; a call bug in the bootstrap, `boot_diff` returns a tuple, was fixed in 28d5fb7 after a first launch that crashed before any output). Trades of the frozen top-50 point-in-time breakout (run_pit_universe.events, unchanged), age = entry minus the first 4h bar in data/perp_pit; 28 trades of BTC/ETH/BCH left out (listed before the archive start, bucket ambiguous). 2 476 trades.
+
+| Age at entry | Trades | Coins | Mean | 90% interval | OLD | NEW |
+|---|---|---|---|---|---|---|
+| < 6 months | 481 | 218 | +4.14 % | [+0.70, +8.09] | +7.70 % (144) | +2.61 % (337) |
+| 6-12 | 441 | 152 | +1.71 % | [-0.43, +3.87] | +4.90 % (211) | -1.21 % (230) |
+| 12-24 | 526 | 141 | +1.06 % | [-0.68, +2.75] | +3.28 % (285) | -1.56 % (241) |
+| >= 24 | 1 028 | 115 | +1.53 % | [+0.18, +2.84] | +2.13 % (819) | -0.80 % (209) |
+
+- Age >= 12 minus < 12 months: ALL -1.60 pt [-4.01, +0.68]; NEW only -2.27 pt [-6.15, +0.84]. Median age OLD 27.9 months, NEW 10.3.
+- Pre-registered trigger for step 2: T1 monotone (false), T2 diff 5th pct > 0 (false), T3 NEW diff > 0 (false). **Idea 05 closed, nothing frozen.**
+- Reading: maturity does not explain the OLD-NEW gap. In every age bucket OLD beats NEW by 3 to 6 points, so the gap is the hand selection of the earlier coin list (coins chosen in 2026 among those that did well), not age. If anything young coins do better (wide interval: pumps of new listings).
+
+**Idea 03 pre-registered** - header of `src/meta_labeling/run_old_venues.py` (no code, no download yet): frozen rule on Bitfinex, Coinbase and Bitstamp, USD/USDT pairs, 2017-01 to 2019-08, top 20 point-in-time with one venue per coin and month; same criteria as the Binance spot test (N >= 200, S1, S2 random entry, S3 gate with Bitstamp BTCUSD); Binance not in the verdict; Kraken and Poloniex excluded in advance; the period and venues are not extended to reach 200.

@@ -1,6 +1,6 @@
 # 05 - Coin age since listing as a condition
 
-**Status:** proposed as a forward test only. **Value:** medium. **Cost:** low.
+**Status:** closed 2026-12-25 (run_coin_age.py, pre-registered in commit ea8b398): step-2 trigger failed (T1, T2, T3 all false); young coins do better, not worse; nothing frozen. See RESEARCH_LOG. **Value:** medium. **Cost:** low.
 **Overfitting risk:** high if judged on the 2020-2026 trades.
 
 ## Question
