@@ -451,6 +451,43 @@ ax3.set_title("Forward period only (after the first freeze, 25 October 2026)", f
 ax3.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%d %b"))
 save(fig, "fig_vsbtc")
 
+# ---- fig_hercbo8: bo8 against the HERC+PAMR book of quant_crypto and BTC (descriptive, src/meta_labeling/curves_herc_bo8.py)
+HB = J("herc_bo8"); HC = pd.read_csv(f"{R}/herc_bo8_curves.csv", index_col=0, parse_dates=True)
+for blk, bt in (("backtest", "Bt"), ("paper", "Pa"), ("paper_valid", "Pv"), ("paper_after_bo8_freeze", "Fr")):
+    for k, kt in (("herc", "Herc"), ("bo8", "Bo"), ("btc", "Btc")):
+        s = HB[blk][k]; setm(f"hb{bt}{kt}Sharpe", num(s["sharpe"])); setm(f"hb{bt}{kt}Log", num(s["sharpe_log"])); setm(f"hb{bt}{kt}Cagr", pct(s["cagr"]))
+        setm(f"hb{bt}{kt}DD", pct(s["maxdd"], 0)); setm(f"hb{bt}{kt}Tot", pct(s["total"], 1)); setm(f"hb{bt}{kt}Mult", num(1 + s["total"]))
+    setm(f"hb{bt}CorrHB", num(HB[blk]["corr_herc_bo8"])); setm(f"hb{bt}CorrHBtc", num(HB[blk]["corr_herc_btc"]))
+setm("hbBtStart", f"{pd.Timestamp(HB['backtest']['herc']['start']):%d %B %Y}".lstrip("0")); setm("hbBtEnd", f"{pd.Timestamp(HB['backtest']['herc']['end']):%d %B %Y}".lstrip("0"))
+setm("hbPaStart", f"{pd.Timestamp(HB['paper']['herc']['start']):%d %B %Y}".lstrip("0")); setm("hbPaEnd", f"{pd.Timestamp(HB['paper']['herc']['end']):%d %B %Y}".lstrip("0"))
+setm("hbQcCommit", HB["quant_crypto_commit"])
+HBN = {"herc": "HERC+PAMR book (quant\\_crypto)", "bo8": "Breakout, 8 coins (bo8)", "btc": "BTC buy-and-hold"}; HBC = {"herc": PINK, "bo8": BLUE, "btc": GRAY}
+fig = plt.figure(figsize=(6.5, 7.2)); gs = fig.add_gridspec(3, 1, height_ratios=[1.5, 0.7, 1.15], hspace=0.38)
+a1, a2, a3 = (fig.add_subplot(gs[i]) for i in range(3))
+X = HC[HC.block == "backtest"]; x0 = X.index[0] - pd.offsets.BDay(1)
+for k in ("herc", "bo8", "btc"):
+    s = HB["backtest"][k]; eq = pd.concat([pd.Series([1.0], [x0]), (1 + X[k]).cumprod()])
+    a1.plot(eq.index, eq, color=HBC[k], lw=1.1 if k == "btc" else 1.5, ls="--" if k == "btc" else "-",
+            label=f"{HBN[k].replace(chr(92), '')}: Sharpe {s['sharpe']:.2f} (log {s['sharpe_log']:.2f}), CAGR {100 * s['cagr']:.1f}%, max DD {100 * s['maxdd']:.0f}%")
+    a1.text(eq.index[-1] + pd.Timedelta(days=25), eq.iloc[-1], f"{eq.iloc[-1]:.2f}", color="#333", fontsize=7, va="center")
+    a2.plot(eq.index, eq / eq.cummax() - 1, color=HBC[k], lw=0.9, ls="--" if k == "btc" else "-")
+a1.set_yscale("log"); a1.set_ylabel("growth of 1 (log)"); a1.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+a1.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter()); a1.set_yticks([0.5, 1, 2, 3, 5]); a1.legend(loc="upper left", fontsize=6.5)
+a1.set_title("Backtests on the HERC calendar, net of fees, 5 January 2021 to 16 July 2026", fontsize=8, loc="left"); a1.tick_params(labelbottom=False)
+a2.set_ylabel("drawdown"); a2.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1, decimals=0)); a2.set_xlim(a1.get_xlim())
+X = HC[HC.block == "paper"]; x0 = X.index[0] - pd.Timedelta(days=1)
+for k in ("herc", "bo8", "btc"):
+    s = HB["paper"][k]; eq = pd.concat([pd.Series([1.0], [x0]), (1 + X[k]).cumprod()])
+    a3.plot(eq.index, eq, color=HBC[k], lw=1.1 if k == "btc" else 1.5, ls="--" if k == "btc" else "-",
+            label=f"{HBN[k].replace(chr(92), '')}: Sharpe {s['sharpe']:.2f}, max DD {100 * s['maxdd']:.0f}%")
+    a3.text(eq.index[-1] + pd.Timedelta(days=3), eq.iloc[-1], f"{100 * (eq.iloc[-1] - 1):+.1f}%", color="#333", fontsize=7, va="center")
+for t, lab in ((pd.Timestamp(HB["paper_valid_from"]), "HERC paper valid from 14 July"), (pd.Timestamp(HB["bo8_freeze"]).normalize(), "bo8 frozen 25 October")):
+    a3.axvline(t, color="#555", lw=0.7, ls=":"); a3.text(t + pd.Timedelta(days=2), 1.36, lab, fontsize=6.5, color="#555", va="top")
+a3.axhline(1, color="#555", lw=0.6); a3.set_ylabel("growth of 1"); a3.legend(loc="lower left", fontsize=6.5)
+a3.set_title(f"HERC paper-trading period, {mac['hbPaStart']} to {mac['hbPaEnd']} (bo8 frozen only from 25 October)", fontsize=8, loc="left")
+a3.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%b %Y"))
+save(fig, "fig_hercbo8")
+
 # ---- fig_sizepit: frozen sizing rules on the point-in-time trades, coins never used (idea 10, src/meta_labeling/run_size_pit.py, pre-registered)
 SZ = J("size_pit"); SN, SA, SO = SZ["groups"]["NEW"], SZ["groups"]["ALL"], SZ["groups"]["OLD"]; SP = SZ["portfolio"]; pq = lambda x: ("$+$" if x >= 0 else "$-$") + f"{abs(x):.2f}"
 setm("spNewN", f"{SN['n']:,}".replace(",", "\\,")); setm("spNewMean", p1(SN["mean_pct"])); setm("spGOne", pq(SN["g_w1"])); setm("spGOneLow", pq(SN["boot5_w1"])); setm("spGOneHigh", pq(SN["boot95_w1"]))

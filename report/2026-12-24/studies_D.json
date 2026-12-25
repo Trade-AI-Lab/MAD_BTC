@@ -241,6 +241,27 @@
   "open": "Forward test of frozen_size.py; a test on other exchanges for 2020-2026 would separate the period from the exchange; thin volumes in 2017."
  },
  {
+  "id": "D14-herc-bo8",
+  "title": "The frozen 8-coin breakout against the HERC+PAMR book of quant_crypto and Bitcoin",
+  "date": "2026-12-25",
+  "question": "How do the frozen 8-coin breakout (bo8) and the HERC+PAMR book of the separate repository quant_crypto (4 crypto coins and 9 tokenised stocks and ETFs) compare with Bitcoin buy-and-hold, in the backtest of the book and in its paper-trading period?",
+  "data": "herc_bo8_curves.csv and herc_bo8.json from curves_herc_bo8.py: daily returns of the book (quant_crypto commit 9bb9365, files read and never changed, hashes in the json), of bo8 (curves_vs_btc.csv, UTC days compounded into the dates of the book) and of Bitcoin; blocks: backtest 2021-01-05 to 2026-07-16, paper ledger 2026-06-10 to 2026-12-24, ledger from 2026-07-14 (valid rows), period after the bo8 freeze (2026-10-25 20:00 UTC); Sharpe on simple and on log returns, 252-day year; nothing refitted.",
+  "criteria": "None: a description of two strategies already studied; no pass level, no test, no new trial.",
+  "criteria_written_before_run": false,
+  "scripts": [
+   "curves_herc_bo8.py",
+   "report/2026-12-24/build_detail_D.py"
+  ],
+  "result_files": [
+   "herc_bo8.json",
+   "herc_bo8_curves.csv"
+  ],
+  "verdict": "no information",
+  "verdict_line": "Descriptive. Backtest 2021-01-05 to 2026-07-16: book Sharpe 1.78 (log 1.69), CAGR 37.9 percent, max drawdown -30 percent; bo8 1.45 (1.39), 22.7 percent, -20 percent; Bitcoin 0.50 (0.21), 13.0 percent, -77 percent; daily correlation book-bo8 0.29, book-Bitcoin 0.58. Paper ledger: book -9.0 percent, bo8 +18.2 percent, Bitcoin -23.0 percent. After the bo8 freeze: bo8 -0.3 percent, book -9.0 percent, Bitcoin -40.3 percent. Neither backtest is out of sample; only the book after 2026-07-14 is genuine paper trading; the bo8 gain of the paper period predates its freeze; no combination was tested.",
+  "decision": "Nothing frozen, no rule changed, no combination tested; the curves describe two strategies already studied and do not show that one is better.",
+  "open": "A longer forward period of both strategies after the freeze of bo8; a refresh of the ledger of quant_crypto; a combination only as a new pre-registered trial."
+ },
+ {
   "id": "D06-forward",
   "title": "Forward tests and the forward procedure",
   "date": "2026-12-24",

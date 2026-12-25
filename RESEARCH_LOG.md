@@ -1306,3 +1306,11 @@ Reports (2026-12-25): idea 11 added to the short report (28 pages; section on si
 1 of the 2017-2019 portfolio for equal weight, rule 1 and rule 2, rho by set, win rate by fifth of p; abstract, point 9, Reproduce and state
 changed) and to the detailed report (131 pages; record D13, figure fig_d13, tables D_so_*; verdict word "negative", the one the other
 rejected studies use).
+
+Reports (2026-12-25): descriptive comparison of bo8 with the HERC+PAMR book of quant_crypto (read only, commit 9bb9365) and BTC,
+curves_herc_bo8.py (results herc_bo8.json, herc_bo8_curves.csv). Backtest 2021-01-05 to 2026-07-16, HERC/bo8/BTC: Sharpe 1.78/1.45/0.50
+(log convention of quant_crypto 1.69/1.39/0.21), CAGR 37.9/22.7/13.0 %, MDD -30/-20/-77 %, corr HERC-bo8 0.29. Paper period 2026-06-10
+to 2026-12-24: -9.0/+18.2/-23.0 %; after the bo8 freeze (2026-10-26): -9.0/-0.3/-40.3 %. Caveats written in both reports: holdout used
+in the HERC hyperparameter selection, equal weight of the same 13 assets earns the same CAGR with MDD -42.7 %, stock prices are yfinance
+underlying prices (not token prices, no order placed), bo8 paper gain mostly before its freeze. Short report figure fig_hercbo8 (sec
+freeze, 30 pages); detailed record D14, figure fig_d14, table D_hb_blocks, verdict "no information" (138 pages). No test, nothing frozen.

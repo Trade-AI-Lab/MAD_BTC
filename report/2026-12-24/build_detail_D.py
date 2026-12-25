@@ -8,7 +8,8 @@ Also (D09, idea 08): forward_power.json; (D10, idea 04): short_breakdown.json, s
 Also (D11, idea 09): forward_power2.json (and sd of forward_power.json); writes figures/fig_d11.pdf, tables_detail/D_pz_*.tex (prefix dk).
 Also (D12, idea 10): size_pit.json, size_pit_trades.csv, size_pit_years.csv, size_pit_curves.csv (checks made after the result are recomputed from the trade file); writes figures/fig_d12.pdf, tables_detail/D_sp_*.tex (prefix dl).
 Also (D13, idea 11): size_old.json, size_old_trades.csv, size_old_curves.csv (and size_pit_trades.csv for the Spearman reference of idea 10); writes figures/fig_d13.pdf, tables_detail/D_so_*.tex (prefix dm).
-Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh, df, di, dj, dk, dl, dm; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
+Also (D14): herc_bo8.json, herc_bo8_curves.csv; writes figures/fig_d14.pdf, tables_detail/D_hb_blocks.tex (prefix dn).
+Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh, df, di, dj, dk, dl, dm, dn; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
 Only macros used in part_D.tex are written; names used but not defined are listed.
 Run from the repository root:  .venv/bin/python report/2026-12-24/build_detail_D.py
 """
@@ -1062,6 +1063,62 @@ with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.righ
     fig.savefig(f"{OUT}/figures/fig_d13.pdf", bbox_inches="tight"); plt.close(fig)
 
 # =====================================================================================================================
+# D14 the frozen 8-coin breakout against the HERC+PAMR book of quant_crypto and BTC (descriptive, no test): herc_bo8.json, herc_bo8_curves.csv (curves_herc_bo8.py).
+# Macro prefix "dn" followed by a capital letter. Nothing is recomputed except the check that the stored daily returns reproduce the stored totals.
+NJ = json.load(open(f"{R}/herc_bo8.json")); NC = pd.read_csv(f"{R}/herc_bo8_curves.csv", index_col=0, parse_dates=True)
+NB = [("backtest", "Bt"), ("paper", "Pa"), ("paper_valid", "Pv"), ("paper_after_bo8_freeze", "Fr")]
+NS = [("herc", "Herc"), ("bo8", "Bo"), ("btc", "Btc")]
+for blk_, bt_ in NB:
+    for k_, kt_ in NS:
+        s_ = NJ[blk_][k_]
+        S(f"dn{bt_}{kt_}Tot", spctv(100 * s_["total"], 1)); S(f"dn{bt_}{kt_}Cagr", spctv(100 * s_["cagr"], 1)); S(f"dn{bt_}{kt_}Sh", num(s_["sharpe"])); S(f"dn{bt_}{kt_}ShL", num(s_["sharpe_log"]))
+        S(f"dn{bt_}{kt_}DD", pctv(100 * s_["maxdd"], 0)); S(f"dn{bt_}{kt_}N", str(s_["n"]))
+    S(f"dn{bt_}CorrHB", num(NJ[blk_]["corr_herc_bo8"])); S(f"dn{bt_}CorrHBtc", num(NJ[blk_]["corr_herc_btc"]))
+    S(f"dn{bt_}From", NJ[blk_]["herc"]["start"]); S(f"dn{bt_}To", NJ[blk_]["herc"]["end"])
+S("dnCommit", NJ["quant_crypto_commit"]); S("dnValidFrom", NJ["paper_valid_from"]); S("dnFreezeDay", NJ["bo8_freeze"][:10]); S("dnFreezeTime", NJ["bo8_freeze"][11:16])
+# quoted from quant_crypto (not measured here): research/sweep_strategy.py _robust_score, portfolio_management/VERDICTS.md of 2026-07-23
+S("dnQcTrial", "trial\\_0097"); S("dnQcHoldFrom", "2025-01-01"); S("dnQcHoldSh", "2.57"); S("dnQcUniDate", "2026-06-09"); S("dnQcVerdDate", "2026-07-23")
+S("dnQcEwCagr", pctv(38.8, 1)); S("dnQcEwDD", pctv(-42.7, 1)); S("dnQcCost", pctv(0.1, 1)); S("dnQcEwSh", "1.18"); S("dnQcHDD", pctv(-29.6, 1)); S("dnQcHShL", "1.69")
+S("dnNCrypto", "4"); S("dnNStock", "9"); S("dnRebal", "22")
+for blk_, bt_ in NB[:2]:                      # check: the stored daily returns reproduce the stored totals
+    X_ = NC[NC.block == blk_]
+    for k_, _ in NS: assert abs(float((1 + X_[k_]).prod() - 1) - NJ[blk_][k_]["total"]) < 1e-9, (blk_, k_)
+rows_n = []
+for blk_, bt_ in NB:
+    lab_ = {"backtest": "Backtest", "paper": "HERC paper ledger", "paper_valid": "Paper, valid rows", "paper_after_bo8_freeze": "After the bo8 freeze"}[blk_]
+    for k_, kt_ in NS:
+        s_ = NJ[blk_][k_]
+        rows_n.append([lab_ if k_ == "herc" else "", {"herc": "HERC+PAMR", "bo8": "bo8", "btc": "BTC"}[k_], str(s_["n"]),
+                       spctv(100 * s_["total"], 1), spctv(100 * s_["cagr"], 1) if blk_ == "backtest" else "--", num(s_["sharpe"]), num(s_["sharpe_log"]), pctv(100 * s_["maxdd"], 1)])
+table("hb_blocks", rows_n)
+NCOL = {"herc": "#d6336c", "bo8": "#2a6fdb", "btc": "#85857f"}; NLAB = {"herc": "HERC+PAMR book", "bo8": "Breakout, 8 coins (bo8)", "btc": "BTC buy-and-hold"}
+with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e1", "grid.linewidth": 0.5, "axes.edgecolor": "#888", "figure.dpi": 150, "legend.frameon": False}):
+    fig = plt.figure(figsize=(7.2, 7.8)); gs = fig.add_gridspec(3, 1, height_ratios=[1.5, 0.7, 1.15], hspace=0.38)
+    a1, a2, a3 = (fig.add_subplot(gs[i]) for i in range(3))
+    X_ = NC[NC.block == "backtest"]; x0_ = X_.index[0] - pd.offsets.BDay(1)
+    for k_, _ in NS:
+        s_ = NJ["backtest"][k_]; eq_ = pd.concat([pd.Series([1.0], [x0_]), (1 + X_[k_]).cumprod()])
+        a1.plot(eq_.index, eq_, color=NCOL[k_], lw=1.1 if k_ == "btc" else 1.5, ls="--" if k_ == "btc" else "-",
+                label=f"{NLAB[k_]}: Sharpe {s_['sharpe']:.2f} (log {s_['sharpe_log']:.2f}), CAGR {100 * s_['cagr']:.1f}%, max DD {100 * s_['maxdd']:.0f}%")
+        a2.plot(eq_.index, eq_ / eq_.cummax() - 1, color=NCOL[k_], lw=0.9, ls="--" if k_ == "btc" else "-")
+        a1.text(eq_.index[-1] + pd.Timedelta(days=25), eq_.iloc[-1], f"{eq_.iloc[-1]:.2f}", color="#333", fontsize=7, va="center")
+    a1.set_yscale("log"); a1.set_ylabel("growth of 1 (log scale)"); a1.set_yticks([0.5, 1, 2, 3, 5]); a1.set_yticklabels(["0.5", "1", "2", "3", "5"]); a1.yaxis.set_minor_formatter(plt.matplotlib.ticker.NullFormatter())
+    a1.legend(loc="upper left", fontsize=6.5); a1.tick_params(labelbottom=False)
+    a1.set_title("Backtests on the HERC calendar, net of fees, 2021-01-05 to 2026-07-16", fontsize=8, loc="left")
+    a2.set_ylabel("fall from the peak"); a2.yaxis.set_major_formatter(plt.matplotlib.ticker.PercentFormatter(1, decimals=0)); a2.set_xlim(a1.get_xlim())
+    X_ = NC[NC.block == "paper"]; x0_ = X_.index[0] - pd.Timedelta(days=1)
+    for k_, _ in NS:
+        s_ = NJ["paper"][k_]; eq_ = pd.concat([pd.Series([1.0], [x0_]), (1 + X_[k_]).cumprod()])
+        a3.plot(eq_.index, eq_, color=NCOL[k_], lw=1.1 if k_ == "btc" else 1.5, ls="--" if k_ == "btc" else "-", label=f"{NLAB[k_]}: Sharpe {s_['sharpe']:.2f}, max DD {100 * s_['maxdd']:.0f}%")
+        a3.text(eq_.index[-1] + pd.Timedelta(days=3), eq_.iloc[-1], f"{100 * (eq_.iloc[-1] - 1):+.1f}%".replace("-", "\u2212"), color="#333", fontsize=7, va="center")
+    for t_, lab_ in ((pd.Timestamp(NJ["paper_valid_from"]), f"valid paper rows from {NJ['paper_valid_from']}"), (pd.Timestamp(NJ["bo8_freeze"]).normalize(), f"bo8 frozen {NJ['bo8_freeze'][:10]}")):
+        a3.axvline(t_, color="#555", lw=0.7, ls=":"); a3.text(t_ + pd.Timedelta(days=2), 1.5, lab_, fontsize=6.5, color="#555", va="top")
+    a3.set_ylim(0.62, 1.52); a3.axhline(1, color="#555", lw=0.6); a3.set_ylabel("growth of 1"); a3.legend(loc="lower left", fontsize=6.5)
+    a3.set_title(f"HERC paper-ledger period, {NJ['paper']['herc']['start']} to {NJ['paper']['herc']['end']}", fontsize=8, loc="left")
+    a3.xaxis.set_major_formatter(plt.matplotlib.dates.DateFormatter("%Y-%m"))
+    fig.savefig(f"{OUT}/figures/fig_d14.pdf", bbox_inches="tight"); plt.close(fig)
+
+# =====================================================================================================================
 # constants written in the script header or in RESEARCH_LOG.md (parameters, not results)
 S("ddAlpha", "5\\,\\%")
 S("ddCI", "90\\,\\%")           # level of the two-sided bootstrap intervals (5th to 95th percentile)
@@ -1073,8 +1130,8 @@ S("ddFeeSide", "0.1\\,\\%")
 # =====================================================================================================================
 # write only the macros used in part_D.tex
 txt = open(f"{OUT}/part_D.tex").read() if os.path.exists(f"{OUT}/part_D.tex") else ""
-used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*|dk[A-Z][A-Za-z]*|dl[A-Z][A-Za-z]*|dm[A-Z][A-Za-z]*)", txt))
-bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*|dk[A-Z][A-Za-z]*|dl[A-Z][A-Za-z]*|dm[A-Z][A-Za-z]*", k)]
+used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*|dk[A-Z][A-Za-z]*|dl[A-Z][A-Za-z]*|dm[A-Z][A-Za-z]*|dn[A-Z][A-Za-z]*)", txt))
+bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*|dk[A-Z][A-Za-z]*|dl[A-Z][A-Za-z]*|dm[A-Z][A-Za-z]*|dn[A-Z][A-Za-z]*", k)]
 assert not bad, bad
 undefined = sorted(used - set(mac))
 unused = sorted(set(mac) - used)
