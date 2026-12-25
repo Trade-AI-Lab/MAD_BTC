@@ -1279,3 +1279,26 @@ Power (estimate): SE(rho) 0.052-0.062, P(detect 0.124) 0.64-0.77, P(detect 0.08)
 P(detect) 0.21-0.46, so an inconclusive C2 is likely and is no evidence against the rule. Reported, not criteria: B, A 2017 and A 2018-2019,
 AUC, fifths of p, rule 2, portfolio Sharpe and curves. Nothing is frozen or changed.
 Also: ideas/README.md row 06 now marked done (it was not updated after the limit-order result).
+
+## 2026-12-25 - Result: frozen sizing rule 1 on the 2017-2019 trades of other venues (idea 11) - rejected
+Run of src/meta_labeling/run_size_old.py (pre-registered in f940600, code ff048cb, header unchanged); 10 s. Trades equal to idea 03 (A, 373) and
+to run_spot_old (B, 197); 0 trades excluded (all features present).
+
+| set | n | mean %/trade | Spearman rho | boot 5th / 95th | shuffle p | AUC | g rule 1 (pt) | boot 5th / 95th | shuffle p | g rule 2 (pt) | shuffle p |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| A (main) | 373 | +4.66 | **-0.050** | -0.127 / +0.030 | 0.824 | 0.478 | **-0.22** | -0.63 / +0.16 | 0.835 | -0.01 | 0.517 |
+| A 2017 | 124 | +10.68 | +0.051 | -0.098 / +0.190 | 0.288 | 0.544 | +0.24 | -0.80 / +1.26 | 0.360 | -0.32 | 0.580 |
+| A 2018-2019 | 249 | +1.66 | -0.098 | -0.183 / -0.014 | 0.936 | 0.452 | -0.32 | -0.63 / -0.08 | 0.968 | +0.65 | 0.068 |
+| B (Binance spot) | 197 | +0.50 | -0.034 | -0.166 / +0.103 | 0.682 | 0.480 | -0.16 | -0.50 / +0.14 | 0.800 | +1.36 | 0.002 |
+
+Verdicts (pre-registered): C1 ranking on A **rejected** (rho <= 0); C2 gain on A **rejected** (g1 <= 0).
+Weights on A: mean p 0.477 (base rate of A 0.512), sd(w1) 0.189 (inside the power assumption 0.17). By fifth of p on A, win rate
+0.55 / 0.54 / 0.45 / 0.53 / 0.49 and mean +6.2 / +4.7 / +3.8 / +5.1 / +3.4 %: no order. Portfolio of A (weights divided by their mean,
+not a criterion): Sharpe equal 1.85 / rule 1 1.83 / rule 2 2.00 (2018-2019: 0.72 / 0.58 / 0.96), growth of 1: 3.38 / 3.29 / 3.32.
+Reading: the frozen model does not rank the trades of 2017-2019; in 2018-2019 the order is even reversed (rho -0.10, bootstrap interval
+below 0). With idea 10 (ranking confirmed on new coins at the training dates, within-week gain positive), the model's ranking holds across
+coins but not across periods: what it learned belongs to the 2020-2026 market, so the forward test of frozen_size.py (2027+) can fail even
+if idea 10 is right. Rule 2 gains on B (+1.36 point, shuffle p 0.002) and on A 2018-2019 (+0.65, p 0.068) while rule 1 loses there, so the
+volatility factor (smaller size when the coin is more volatile) does the work in those sets; this is a reported number, not a criterion, on a
+secondary set, and it is one more trial: no new rule is drawn from it. Limits: spot on other venues, thin 2017 volumes; power for C1 was
+estimated 0.36-0.77, but the observed rho is negative, so the rejection is not a matter of power. Nothing frozen or changed.

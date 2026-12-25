@@ -25,7 +25,7 @@ Nothing here has been run. Every number quoted is from a result file or `RESEARC
 | 08 | Power of the forward tests (MDE at n = 100-800) | medium | low | none | **done 2026-12-25**: MDE80 > 5 pt at n=200; P(accept)=0.14 at the historical +1.94 |
 | 09 | Power of other forward measures (scaled trades, portfolio) | medium | low | low | **done 2026-12-25**: none qualifies (M1 needs 64 months at the 2022+ effect, M2 > 120); no 7th test, closing decision |
 | [10](10_sizing_new_coins.md) | Frozen sizing rules 1 and 2 on the 254 coins never used | medium | low | none | **done 2026-12-25**: rule 1 confirmed on new coins (+0.50 pt, p 0.002), rule 2 inconclusive, vol factor not shown |
-| [11](11_sizing_old_period.md) | Frozen sizing rule 1 on the 2017-2019 trades of other venues (new period) | medium | low | none | pre-registered 2026-12-25 |
+| [11](11_sizing_old_period.md) | Frozen sizing rule 1 on the 2017-2019 trades of other venues (new period) | medium | low | none | **done 2026-12-25**: rejected (Spearman -0.05, g1 -0.22 pt); the model ranks across coins (idea 10) but not across periods |
 | [07](07_other_assets.md) | Breakout on a new non-crypto universe | low-medium | high | low | Donchian on the book's ETF legs failed |
 | [02](02_quant_crypto_sleeve.md) | Breakout as a sleeve of the quant_crypto book | low | low | low | Donchian sleeve/overlay/allocator closed 0/12 |
 

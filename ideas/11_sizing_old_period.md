@@ -1,6 +1,6 @@
 # 11 - Frozen sizing rule 1 on the 2017-2019 trades (period out-of-sample)
 
-**Status:** pre-registered 2026-12-25 (criteria in the header of `src/meta_labeling/run_size_old.py`), not run.
+**Status:** done 2026-12-25 (pre-registered in f940600, code ff048cb): C1 ranking **rejected** (Spearman -0.05, AUC 0.48), C2 gain **rejected** (g1 -0.22 point); in 2018-2019 the order is reversed (rho -0.10). See RESEARCH_LOG.
 **Value:** medium. **Cost:** low (trades and bars already on disk). **Overfitting risk:** none (no refit, criteria fixed before the run).
 
 ## Question
