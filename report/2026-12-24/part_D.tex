@@ -583,6 +583,70 @@ Pre-registered outcome: R1 confirmed, R2 inconclusive, volatility factor not sho
 Rule 3 on these coins needs open-interest downloads for the \dlNCoinsNew{} coins. A test on a new period (the forward data) is the only way to remove the time overlap; study~\ref{st:D01-pit-universe} gives the universe.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Frozen sizing rule on a period never used (2017-2019)}\label{st:D13-size-old-period}
+\verdictcard{Does the frozen sizing rule 1 (study~\ref{st:C02-freeze-size}), applied unchanged to the \dmN{} breakout trades of 2017 to 2019 on other exchanges, rank the trades by their return?}
+{Rule 1 is rejected on both pre-registered criteria. The ranking: Spearman correlation of $p$ and the return \dmARho{} (5th to 95th percentile \dmARhoLo{} to \dmARhoHi{}), so C1 is rejected ($\rho\le 0$). The money gain: \dmAGOne{} point per trade (\dmALoOne{} to \dmAHiOne{}), so C2 is rejected ($g_1\le 0$). In 2018-2019 the order is reversed: $\rho$ is \dmLRho{} and the whole interval is below zero (\dmLRhoLo{} to \dmLRhoHi{}). This is not a problem of power, because the estimate is negative. The model ranks coins (study~\ref{st:D12-size-new-coins}) but not periods.}
+{Nothing is frozen and no rule is changed. The forward test of the frozen sizing rules stays the decision test, and it can fail even if study~\ref{st:D12-size-new-coins} is right.}
+
+\paragraph{Question and why now.}
+Study~\ref{st:D12-size-new-coins} showed that the frozen model ranks the trades of coins it never saw, but at the same dates as its training trades (2020 to 2026). The forward test needs more: a ranking that holds in a later period. The old exchange data of study~\ref{st:D08-old-venues} give a period that the model never used (2017-01 to 2019-08) and exchanges that it never saw, so we ask whether the ranking carries over.
+
+\paragraph{Data and protocol.}
+Script \texttt{run\_size\_old.py}; result files \texttt{size\_old.json}, \texttt{size\_old\_trades.csv}, \texttt{size\_old\_curves.csv}. No new download. Set A (main) is the \dmN{} trades of study~\ref{st:D08-old-venues} on Bitfinex, Coinbase and Bitstamp (\dmCoins{} coins), recomputed and checked equal to \texttt{old\_venues\_trades.csv}. Set B (secondary, not a criterion) is the \dmNB{} Binance spot trades of study~\ref{st:D05-spot2018} from 2018-01 (\dmCoinsB{} coins), checked equal to \texttt{spot\_old\_trades.csv}. B is not independent of A: \dmOverlap{} trades of A are on coins of B during the period of B. The two sets are never pooled. The probability $p$ comes from the logistic model fixed on \dmFitDate{} from \dmFeat{} entry features and \dmTrain{} trades, with the function of study~\ref{st:D12-size-new-coins} (OHLCV only), no refit. Rule 1 is $w_1=\mathrm{clip}(p/\text{base rate},0,2)$; rule 2 multiplies it by a volatility factor. The features are computed at the entry bar. \dmExcl{} trades were excluded for a missing value. The ranking statistic is the Spearman correlation $\rho$ of $p$ and the net return of the trade. The gain is $g=\sum (w-\bar w)\,r/n$ in points per trade. Intervals are bootstraps of whole calendar weeks (\dmDraws{} draws); the shuffle $p$ is the share of \dmDraws{} permutations with a statistic at least as large. Seed \dmSeed{}.
+
+\paragraph{Pre-registered criteria.}
+Written in the header of \texttt{run\_size\_old.py} (commit f940600, before any computation of $p$ or of the weights on these trades; the code was committed in ff048cb before the run, the result in 798b0e5). The header is unchanged in the final file. The criteria are on set A only.
+
+\begin{table}[H]\centering\small\caption{Pre-registered criteria of D13 and their outcome.}\label{tab:d13crit}
+{\begin{tabular}{@{}p{1.0cm}p{5.6cm}p{4.2cm}p{1.9cm}@{}}\toprule
+Id & Rule written before the run & Measured (set A) & Outcome \\\midrule
+C1 & ranking: confirmed if $\rho>0$ and bootstrap 5th percentile $>0$ and shuffle $p<0.05$; rejected if $\rho\le 0$; inconclusive otherwise & $\rho$ \dmARho{}, 5th percentile \dmARhoLo{}, $p$ \dmARhoP{} & rejected \\
+C2 & money gain: the same three outcomes with $g_1$ in place of $\rho$ & $g_1$ \dmAGOne{}, 5th percentile \dmALoOne{}, $p$ \dmAPOne{} & rejected \\
+Miss & trades with a missing feature are excluded and counted; above 10 \% of A both verdicts are inconclusive & \dmExcl{} trades excluded & not triggered \\\bottomrule
+\end{tabular}}
+\end{table}
+Reported but not criteria (written in the header): the same numbers on B, on A in 2017 and on A in 2018-2019; the AUC of $p$ for a positive return; win rate and mean return by fifth of $p$; the weights; rule 2; the Sharpe ratio and the curves of the 4-hour equal-weight portfolio of A. The header also estimated the power before the run, with a standard deviation of the returns of \dmSdRet{} points. For C1 the standard error of $\rho$ was \dmSePre{} to \dmSePreHi{}, so a true $\rho$ of \dmRhoPre{} (study~\ref{st:D12-size-new-coins}) had a probability of detection of \dmPwHi{} at best (\dmPwLo{} at worst), and a true $\rho$ of \dmRhoPreLow{} had \dmPwLow{} to \dmPwLowHi{}. For C2 the expected gain was \dmGPre{} point with a standard error of \dmGSeLo{} to \dmGSeHi{}, a probability of \dmGPwLo{} to \dmGPwHi{}: an inconclusive C2 was the most likely outcome even if the rule works. The standard deviation of $w_1$ on A is \dmSdWOne{}, inside the assumption of \dmSdPre{}.
+
+\paragraph{Results.}
+Table~\ref{tab:d13grp} gives the four sets. On A the mean return of a trade is \dmAMean{} and the win rate \dmAWin{}. The ranking is absent: $\rho$ is \dmARho{}, the AUC is \dmAAuc{} (below one half) and the interval of $\rho$ contains zero. The gain of rule 1 is \dmAGOne{} point, with an interval of \dmALoOne{} to \dmAHiOne{} and a shuffle $p$ of \dmAPOne{}. Both pre-registered criteria are rejected, because $\rho\le 0$ and $g_1\le 0$. By fifth of $p$ (Table~\ref{tab:d13fif}, Figure~\ref{fig:d13}) the win rate goes from \dmWinFirst{} in the lowest fifth to \dmWinLast{} in the highest, with \dmWinMid{} in the middle: there is no order, and the mean return is highest in the lowest fifth (\dmMeanFirst{}) and lower in the highest (\dmMeanLast{}).
+
+\dtabw{Ranking and gain of the frozen rules on the old trades. $\rho$: Spearman correlation of $p$ and the return; 5th / 95th: week-block bootstrap; $p$: shuffle; $g_1$, $g_2$: gain in points per trade. Only A is a criterion.}{lrrrrrrrrrrr}{Set & $n$ & Mean per trade & $\rho$ & 5th / 95th & $p_\rho$ & AUC & $g_1$ & 5th / 95th & $p_1$ & $g_2$ & $p_2$}\label{tab:d13grp}
+\rows{tables_detail/D_so_groups.tex}
+\dtabwend
+
+\begin{figure}[H]\centering\includegraphics[width=.95\linewidth]{fig_d13}
+\caption{Top: growth of 1 (log scale) of the 4-hour equal-weight portfolio of set A (\dmN{} trades) with equal weights (grey), rule 1 (blue) and rule 2 (orange); the Sharpe ratio, in total and from \dmCut{}, is in the legend and the final value at the right end. Each weighted series is divided by its mean weight (\dmMeanWOne{} for rule 1 and \dmMeanWTwo{} for rule 2), so that the mean exposure is the same for the three curves; the dotted line is \dmCut{}. Fees included, funding not charged. Bottom left: Spearman correlation $\rho$ of $p$ and the return, with the 5th to 95th percentile of the week-block bootstrap, for A, A in 2017, A in 2018-2019 and B; the grey diamond is the value on the new coins of study~\ref{st:D12-size-new-coins} (\dmRhoNew{}, no interval drawn). Bottom right: win rate of A by fifth of the frozen probability $p$; the dashed line is the win rate of all trades of A. The curves are not a criterion; the criteria are those of Table~\ref{tab:d13crit}.}\label{fig:d13}
+\end{figure}
+
+The split by period shows that 2017 is not the cause. In 2017 (\dmNY{} trades, mean \dmYMean{} per trade) $\rho$ is \dmYRho{}, with an interval of \dmYRhoLo{} to \dmYRhoHi{} that contains zero. In 2018-2019 (\dmNL{} trades, mean \dmLMean{}) $\rho$ is \dmLRho{}, the AUC is \dmLAuc{}, and the whole interval is below zero: the order is reversed. The gain of rule 1 is \dmLGOne{} point (\dmLLoOne{} to \dmLHiOne{}), also below zero. On B, $\rho$ is \dmBRho{} (\dmBRhoLo{} to \dmBRhoHi{}) and the gain \dmBGOne{}; the lowest fifth wins \dmWinFirstB{} of its trades and the highest \dmWinLastB{}, with a mean of \dmMeanLastB{} in the highest fifth. B gives the same picture as A.
+
+The curves of Figure~\ref{fig:d13} show the portfolio of A. The three curves end close together (growth of \dmFinEq{} for equal weight, \dmFinOne{} for rule 1 and \dmFinTwo{} for rule 2) and the Sharpe ratios are \dmShEq{}, \dmShOne{} and \dmShTwo{} (Table~\ref{tab:d13port}). From \dmCut{} they are \dmShLEq{}, \dmShLOne{} and \dmShLTwo{}. The Sharpe ratios are not criteria and do not change the verdicts: rule 1 does not improve the portfolio of A.
+
+\dtabw{Sharpe ratio and final growth of 1 of the 4-hour equal-weight portfolio of A (each trade scaled by its weight divided by the mean weight), full period and from \dmCut{}. Not a criterion.}{lrrr}{Weights & Sharpe, full & Sharpe, from 2018 & Final growth}\label{tab:d13port}
+\rows{tables_detail/D_so_port.tex}
+\dtabwend
+
+\dtabw{Sets A and B by fifth of the frozen probability $p$: trades, mean $p$, win rate and mean net return per trade. Not a criterion.}{rrrrrrrrr}{Fifth & $n$ A & $p$ A & Win A & Mean A & $n$ B & $p$ B & Win B & Mean B}\label{tab:d13fif}
+\rows{tables_detail/D_so_fifths.tex}
+\dtabwend
+
+\paragraph{Doubts and controls.}
+\emph{Is it a problem of power?} No. The header gave a probability of detection between \dmPwLo{} and \dmPwHi{} for a true $\rho$ of \dmRhoPre{}, and \dmPwLow{} to \dmPwLowHi{} for a smaller one. Power matters when the estimate is positive and the interval is wide. Here the estimate is negative (\dmARho{}), and in 2018-2019 the interval is entirely below zero, so the data do not show a small positive ranking that was missed.
+\emph{Is it the weights?} No: the standard deviation of $w_1$ is \dmSdWOne{}, as assumed, and the mean weight is \dmMeanWOne{}.
+\emph{Does the result depend on 2017?} No: A in 2017 gives \dmYRho{} (interval across zero) and A in 2018-2019 gives \dmLRho{}.
+\emph{Does rule 2 help?} Rule 2 is not a criterion here. Its gain is \dmAGTwo{} point on A (shuffle $p$ \dmAPTwo{}), \dmLGTwo{} on A in 2018-2019 ($p$ \dmLPTwo{}) and \dmBGTwo{} on B with an interval of \dmBLoTwo{} to \dmBHiTwo{} and a shuffle $p$ of \dmBPTwo{}. This is a reported number on a secondary set, and one more trial among many; it was not pre-registered and no rule is drawn from it. Where rule 1 loses and rule 2 gains, the volatility factor (a smaller size for a more volatile coin) does the work, but this is a reading of the numbers and not a test.
+\emph{Are the data of the same quality?} No: these are spot data on other exchanges, with thinner volumes in 2017 and no funding; the hour features use UTC bars on every exchange.
+
+\paragraph{What we got wrong.}
+The estimate of power in the header assumed a positive true $\rho$ (\dmRhoPre{} or \dmRhoPreLow{}). The measured $\rho$ is negative, so the question was not whether the test could detect a small ranking but whether a ranking exists. The header warned that 2017 dominates A and asked for the split by period; the split shows that 2017 does not explain the result. No error found in the procedure: the trades equal those of the earlier studies and no trade was excluded.
+
+\paragraph{Decision.}
+Pre-registered outcome: C1 rejected, C2 rejected. Nothing is frozen and no rule is changed. Together with study~\ref{st:D12-size-new-coins}, the frozen model ranks across coins at the training dates but does not rank across periods: what it learned belongs to the market of 2020 to 2026. The forward test of \texttt{frozen\_size.py} (forward data) stays the decision test and can fail even if D12 is right. Files: \texttt{results/size\_old.json}; figure \texttt{fig\_d13.pdf}.
+
+\paragraph{Open.}
+The forward test of \texttt{frozen\_size.py} is the only test on a later period. A test on other exchanges for the period 2020 to 2026 would separate the effect of the period from the effect of the exchange; the 2017 volumes are thin, so the 2017 trades may not be realistic.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Forward tests and the forward procedure}\label{st:D06-forward}
 \verdictcard{What do the six frozen forward tests show after the first \dgDays{} days, and is the procedure that downloads the data and scores them correct?}
 {Frozen, no information yet (the pre-registered verdict of each rule is ``inconclusive, keep collecting''). Forward trades on \dgRunDate{}: breakout on 8 coins \dgBoN{} of \dgBoNeed{}, gate \dgGaKept{} kept of \dgGaNeed{}, the three sizing rules 0 of \dgSizeNeed{} each, top 50 0 of \dgPitNeed{}. A review of the procedure found four errors; all were fixed before any forward trade on the new universes and no baseline changed.}

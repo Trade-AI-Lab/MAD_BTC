@@ -491,6 +491,48 @@ axC.set_xticks(xq); axC.set_xticklabels(["1\nlow p", "2", "3", "4", "5\nhigh p"]
 axC.set_title("Coins never used: win rate by fifth of p\n(mean return in brackets; computed after the result)", fontsize=8, loc="left")
 save(fig, "fig_sizepit")
 
+# ---- fig_sizeold: frozen sizing rule 1 on the 2017-2019 trades of other venues (idea 11, src/meta_labeling/run_size_old.py, pre-registered)
+SO_ = J("size_old"); SOG = SO_["groups"]; SOA, SOB, SO7, SO8 = SOG["A"], SOG["B"], SOG["A_2017"], SOG["A_2018_2019"]; SOP = SO_["portfolio_A"]
+r3 = lambda x: ("$+$" if x >= 0 else "$-$") + f"{abs(x):.3f}"
+setm("soN", str(SOA["n"])); setm("soCoins", str(SOA["coins"])); setm("soBN", str(SOB["n"])); setm("soMean", p1(SOA["mean_pct"]))
+setm("soRho", r3(SOA["rho"])); setm("soRhoLow", r3(SOA["rho_boot5"])); setm("soRhoHigh", r3(SOA["rho_boot95"])); setm("soRhoP", num(SOA["rho_p_shuffle"], 3)); setm("soAuc", num(SOA["auc"], 2))
+setm("soGOne", pq(SOA["g_w1"])); setm("soGOneLow", pq(SOA["boot5_w1"])); setm("soGOneHigh", pq(SOA["boot95_w1"])); setm("soPOne", num(SOA["p_shuffle_w1"], 3))
+setm("soRhoSeven", r3(SO7["rho"])); setm("soRhoEight", r3(SO8["rho"])); setm("soRhoEightLow", r3(SO8["rho_boot5"])); setm("soRhoEightHigh", r3(SO8["rho_boot95"]))
+setm("soGOneEight", pq(SO8["g_w1"])); setm("soGTwoEight", pq(SO8["g_w2"])); setm("soPTwoEight", num(SO8["p_shuffle_w2"], 3))
+setm("soRhoB", r3(SOB["rho"])); setm("soGOneB", pq(SOB["g_w1"])); setm("soGTwoB", pq(SOB["g_w2"])); setm("soPTwoB", num(SOB["p_shuffle_w2"], 3)); setm("soGTwoA", pq(SOA["g_w2"]))
+setm("soVOne", SO_["verdict"]["C1_rank"]); setm("soVTwo", SO_["verdict"]["C2_gain"])
+for k, tg in (("eq", "Eq"), ("w1", "One"), ("w2", "Two")):
+    setm(f"soSh{tg}", num(SOP[k]["sharpe"])); setm(f"soShEight{tg}", num(SOP[k]["sharpe_2018_2019"])); setm(f"soFin{tg}", num(SOP[k]["final"]))
+SOF = pd.DataFrame(SO_["fifths"]["A"]); setm("soWinLow", num(SOF.win.iloc[0], 2)); setm("soWinHigh", num(SOF.win.iloc[-1], 2))
+SOC = pd.read_csv(f"{R}/size_old_curves.csv", index_col=0, parse_dates=True)       # weights already divided by their mean weight (same mean exposure)
+fig = plt.figure(figsize=(6.5, 6.6)); gs = fig.add_gridspec(2, 2, height_ratios=[1.3, 1.0], hspace=0.42, wspace=0.32)
+ax = fig.add_subplot(gs[0, :]); ends = []
+for k in ("eq", "w1", "w2"):
+    eq = (1 + SOC[k]).cumprod().resample("D").last(); ends.append((float(eq.iloc[-1]), k))
+    ax.plot(eq.index, eq, color=SPC[k], lw=1.1 if k == "eq" else 1.5, ls="--" if k == "eq" else "-", label=f"{SPN[k]}, Sharpe {SOP[k]['sharpe']:.2f} (2018-2019: {SOP[k]['sharpe_2018_2019']:.2f})")
+ax.set_yscale("log"); ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}")); ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+lim = ax.get_ylim(); ax.set_yticks([v for v in (0.8, 1, 1.5, 2, 3, 4, 5) if lim[0] <= v <= lim[1]]); ax.set_ylim(lim)
+ends.sort(); pos = []
+for v, _ in ends: pos.append(v if not pos else max(v, pos[-1] * 1.07))
+for (v, k), y in zip(ends, pos): ax.text(SOC.index[-1] + pd.Timedelta(days=12), y, f"{v:.2f}", color=SPC[k], fontsize=7, va="center")
+ax.set_xlim(SOC.index[0], SOC.index[-1] + pd.Timedelta(days=75))
+ax.axvline(pd.Timestamp("2018-01-01"), color="#999", lw=0.6, ls=":"); ax.set_ylabel("growth of 1 (log)"); ax.legend(loc="lower right", fontsize=6.5)
+ax.xaxis.set_major_locator(matplotlib.dates.MonthLocator((1, 7))); ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%Y-%m"))
+ax.set_title(f"2017-2019, Bitfinex, Coinbase, Bitstamp: {SOA['n']} trades, top 20 by volume (period never used)", fontsize=8, loc="left")
+ax = fig.add_subplot(gs[1, 0]); spn_ = SNT.p.corr(SNT.ret, method="spearman")
+rows_ = [("A\nall", SOA), ("A\n2017", SO7), ("A\n2018-19", SO8), ("Binance\n2018-19", SOB)]
+for i, (lab, g_) in enumerate(rows_):
+    ax.errorbar(i, g_["rho"], yerr=[[g_["rho"] - g_["rho_boot5"]], [g_["rho_boot95"] - g_["rho"]]], fmt="o", color=BLUE if i else ORANGE, ms=5, capsize=3, lw=1.2)
+ax.plot(len(rows_), spn_, "s", color=GRAY, ms=5); ax.axhline(0, color="#555", lw=0.7)
+ax.set_xticks(range(len(rows_) + 1)); ax.set_xticklabels([r[0] for r in rows_] + ["new coins\n(idea 10)"], fontsize=6.3); ax.set_xlim(-0.5, len(rows_) + 0.5)
+ax.set_ylabel("Spearman rho (p, return)"); ax.set_title("Does p rank the trades?\n(5th-95th bootstrap interval)", fontsize=8, loc="left")
+ax = fig.add_subplot(gs[1, 1]); xq = np.arange(5); wall = (SOF.win * SOF.n).sum() / SOF.n.sum()
+ax.bar(xq, SOF.win.values, color=BLUE, width=0.6); ax.axhline(wall, color="#555", lw=0.7, ls="--")
+for i in xq: ax.text(i, SOF.win.iloc[i] + 0.01, f"{SOF.win.iloc[i]:.2f}\n({SOF.mean_pct.iloc[i]:+.1f} %)", ha="center", fontsize=6.5)
+ax.set_xticks(xq); ax.set_xticklabels(["1\nlow p", "2", "3", "4", "5\nhigh p"], fontsize=7); ax.set_ylim(0, 0.7); ax.set_ylabel("share of winning trades")
+ax.set_title("2017-2019: win rate by fifth of p\n(mean return in brackets)", fontsize=8, loc="left")
+save(fig, "fig_sizeold")
+
 with open(f"{OUT}/mad_btc_macros.tex", "w") as f:
     f.write("% written by build_report.py: do not edit\n")
     for k, v in mac.items(): f.write(f"\\newcommand{{\\{k}}}{{{v}}}\n")

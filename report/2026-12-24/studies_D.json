@@ -218,6 +218,29 @@
   "open": "Rule 3 (open interest) on these coins needs open-interest downloads; a new period (forward data) is needed to remove the time overlap with the training trades."
  },
  {
+  "id": "D13-size-old-period",
+  "title": "Frozen sizing rule on a period never used (2017-2019)",
+  "date": "2026-12-25",
+  "question": "Does the frozen sizing rule 1 (win probability of the frozen model), applied unchanged to the 373 breakout trades of 2017-01 to 2019-08 on Bitfinex, Coinbase and Bitstamp, rank the trades by their return and give a gain per trade that is not chance?",
+  "data": "The 373 trades of set A (33 coins; recomputed and checked equal to old_venues_trades.csv) and, as a secondary set, the 197 Binance spot trades of 2018-01 to 2019-08 (set B, 27 coins; checked equal to spot_old_trades.csv; 190 trades of A are on coins of B in that period, so A and B are never pooled); entry features at the entry bar (OHLCV only); model, scaler and constants read from frozen_size.json and frozen_size_vol.json, nothing refitted; Spearman correlation of p and the net return, gain per trade in points; week-block bootstrap (2000 draws) and shuffle (2000 permutations), seed 20261229; 0 trades excluded; no new download.",
+  "criteria": "Written in the header of run_size_old.py before any computation of p or of the weights on these trades (commit f940600; code ff048cb; result 798b0e5). C1 (ranking, set A): confirmed if the Spearman correlation rho > 0, bootstrap 5th percentile > 0 and shuffle p < 0.05; rejected if rho <= 0; inconclusive otherwise. C2 (money gain, set A): the same three outcomes with g1 = sum((w1 - mean w1) * ret) / n in place of rho. Trades with a missing feature are excluded; above 10 percent of A both verdicts are inconclusive. Reported, not criteria: set B, A in 2017 and A in 2018-2019, AUC, win rate and mean by fifth of p, weights, rule 2, Sharpe ratio and curves of the 4-hour portfolio.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "run_size_old.py",
+   "report/2026-12-24/build_detail_D.py"
+  ],
+  "result_files": [
+   "size_old.json",
+   "size_old_trades.csv",
+   "size_old_curves.csv",
+   "size_pit_trades.csv"
+  ],
+  "verdict": "negative",
+  "verdict_line": "Pre-registered on set A: C1 rejected (Spearman rho -0.050, 5th percentile -0.127, AUC 0.478) and C2 rejected (g1 -0.22 point per trade, 5th percentile -0.63, shuffle p 0.835). In 2018-2019 the order is reversed (rho -0.098, interval -0.183 to -0.014); in 2017 rho is +0.051 with an interval across zero. Not a problem of power, because the estimate is negative. The model ranks coins (D12) but not periods. Rule 2 gains on set B (+1.36, shuffle p 0.002) but this is a reported number on a secondary set, not a criterion.",
+  "decision": "Nothing frozen, no rule changed; the forward test of frozen_size.py stays the decision test and can fail even if D12 is right.",
+  "open": "Forward test of frozen_size.py; a test on other exchanges for 2020-2026 would separate the period from the exchange; thin volumes in 2017."
+ },
+ {
   "id": "D06-forward",
   "title": "Forward tests and the forward procedure",
   "date": "2026-12-24",

@@ -1302,3 +1302,7 @@ if idea 10 is right. Rule 2 gains on B (+1.36 point, shuffle p 0.002) and on A 2
 volatility factor (smaller size when the coin is more volatile) does the work in those sets; this is a reported number, not a criterion, on a
 secondary set, and it is one more trial: no new rule is drawn from it. Limits: spot on other venues, thin 2017 volumes; power for C1 was
 estimated 0.36-0.77, but the observed rho is negative, so the rejection is not a matter of power. Nothing frozen or changed.
+Reports (2026-12-25): idea 11 added to the short report (28 pages; section on sizing, figure fig_sizeold with the cumulative growth of
+1 of the 2017-2019 portfolio for equal weight, rule 1 and rule 2, rho by set, win rate by fifth of p; abstract, point 9, Reproduce and state
+changed) and to the detailed report (131 pages; record D13, figure fig_d13, tables D_so_*; verdict word "negative", the one the other
+rejected studies use).
