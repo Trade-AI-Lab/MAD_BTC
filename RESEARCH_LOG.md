@@ -1220,3 +1220,18 @@ Data: every Binance file now lives under data/binance/ (spot/ with the 32 binanc
 perp4h_taker, perp_pit, perp_pit_live, exec1m); data/old_venues (other exchanges) and data/forward_logs stay; the empty perp_funding folder is
 removed. The old paths are 40 links into data/binance, because frozen scripts (hash stored) read them. data_manifest.py now lists real files only
 (links skipped); paths in results/data_manifest.csv renamed, then --check: 2 768 files, 0 changed, 0 missing, 0 new.
+
+## 2026-12-25 - Pre-registration: frozen sizing rules on coins never used (idea 10)
+
+Question: do the two frozen sizing rules (frozen_size.json: w1 = clip(p / base, 0, 2); frozen_size_vol.json: w2 = w1 x clip(m / sigma, 0, 2) / c),
+fitted on the 50 perpetuals, rank the point-in-time breakout trades of the 254 NEW coins (1 017 trades, never used to fit anything)? No refit:
+all parameters read from the JSON files; features computed at entry on data/binance/perp_pit as run_newdata_meta.build_events. Script:
+src/meta_labeling/run_size_pit.py (header = criteria). Gain g = sum((w - mean w) x ret) / n; week-block bootstrap and weight shuffle, 2 000 each,
+seed 20261227.
+R1 rule 1 on NEW: confirmed if g1 > 0, bootstrap 5th percentile > 0 and shuffle p < 0.05; rejected if g1 <= 0; inconclusive otherwise.
+R2 rule 2 on NEW: same on g2; the volatility factor adds if g2 - g1 > 0 with week-block 5th percentile of the difference > 0, else not shown.
+Trades with a missing feature or sigma excluded and counted; more than 10 % of NEW trades excluded -> both verdicts inconclusive (coverage).
+Reported, not criteria: ALL and OLD, by year, mean weight, corr(p, ret), portfolio Sharpe equal / rule 1 / rule 2 (full and 2022+), within-week gain
+(a confirmed verdict with within-week gain <= 0 may result from the time overlap with the training trades).
+Power (estimate): sd of NEW trade returns 0.353 (measured earlier); with sd(w) 0.15-0.25, SE(g) 0.17-0.28 point, so P(detect +0.37 point) 0.37-0.70
+and P(detect +0.70) 0.75-0.98. Limit: same dates as the training trades. Idea file: ideas/10_sizing_new_coins.md.
