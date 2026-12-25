@@ -10,6 +10,9 @@ Steps
   4. frozen_breakout.py, frozen_gate.py, frozen_size.py, frozen_size_vol.py, frozen_size_oi.py, frozen_pit.py (unchanged scripts; each appends to its own history file).
   5. results/forward_summary.csv: date of the run, rule, forward score line, verdict line; plus a 'market' line: BTC return since the first freeze (2026-10-25 20:00)
      and share of the last 30 days with BTC above its 50-day mean, so a long period without trades is explained at once.
+  6. history files: rows that repeat an earlier row exactly (same score, same as-of time) are removed; the frozen scripts append one row per run,
+     so two runs on the same data gave identical rows. A row with a new as-of time is kept even if the score did not change.
+  7. data_manifest.py --check: past rows of data/ against results/data_manifest.csv; a change is written as a 'data' line (warning only, scores are kept).
 Any HTTP 403/418/429 stops everything (exit code 2): do not restart before checking. Another download error stops this run only (exit code 1)."""
 import os, sys, glob, subprocess, datetime, re
 import pandas as pd
@@ -97,6 +100,15 @@ def sync_perp4h():
     flat.to_csv(FX, index=False)
 
 
+def dedupe_histories(paths=None):
+    """drop exact repeated rows of the history files (all columns equal, as-of included); keep the first one and the order; returns rows removed"""
+    removed = 0
+    for f in paths or sorted(glob.glob(f"{HERE}/results/frozen_*_history.csv")):
+        h = pd.read_csv(f, dtype=str, keep_default_na=False); d = h.drop_duplicates(keep="first")
+        if len(d) < len(h): d.to_csv(f, index=False); removed += len(h) - len(d)
+    return removed
+
+
 def market_line():
     d = pd.read_pickle(f"{ROOT}/data/binance-BTCUSDT-4h.pkl").sort_values("open_date").set_index("open_date").close
     since = d[d.index >= "2026-10-25 20:00"]; m = d.rolling(300).mean(); last30 = (d > m)[d.index >= d.index[-1] - pd.Timedelta(days=30)]
@@ -111,5 +123,8 @@ if __name__ == "__main__":
         p = run((["-c", RUN_OI] if r == "frozen_size_oi.py" else [r])); out = p.stdout
         sc = re.search(r"forward score:.*", out); vd = re.search(r"verdict:.*", out)
         rows.append(dict(run=stamp, rule=r, score=sc.group(0) if sc else f"ERROR (exit {p.returncode})", verdict=vd.group(0) if vd else ""))
+    print(f"history files: {dedupe_histories()} repeated rows removed")
+    dm = subprocess.run([PY, "-W", "ignore", "data_manifest.py", "--check"], cwd=HERE, capture_output=True, text=True)
+    rows.append(dict(run=stamp, rule="data", score=(dm.stdout.strip() or dm.stderr.strip()[-300:]), verdict="" if dm.returncode == 0 else "WARNING: past data changed or missing"))
     pd.DataFrame(rows).to_csv(OUT, mode="a", header=not os.path.exists(OUT), index=False)
     print("\n".join(f"{x['rule']:22s} {x['score'][:150]} | {x['verdict'][:120]}" for x in rows))

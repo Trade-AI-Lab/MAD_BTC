@@ -41,7 +41,8 @@ Per-coin CAGR, Sharpe and drawdown tables are in the [report](report/2026-12-24/
 ## Layout
 
 ```
-src/meta_labeling/      current research: run_*.py studies, fetch_*.py downloads, frozen_*.py forward tests, update_forward.py
+src/meta_labeling/      current research: run_*.py studies, fetch_*.py downloads, frozen_*.py forward tests, update_forward.py,
+                        data_manifest.py (sha256 of each data file; results/data_manifest.csv)
   results/              outputs; results/frozen_*.json hold the frozen rules, their code hashes and pre-registered verdicts: never edit
 src/strategy/, strategy_utils/, utils/, multi_optimiser_momentum_strategy.py
                         MAD code; still imported by core.py (frozen) for the data loader and deflated_sharpe_ratio
@@ -60,6 +61,7 @@ python -m venv .venv && source .venv/bin/activate && pip install -r requirements
 python -m pytest -q tests                      # about 10 s; data tests are skipped without data/perp_pit
 cd src/meta_labeling
 python update_forward.py                       # update data and score the six frozen rules (also run each Monday by run_forward_weekly.sh)
+python data_manifest.py --check                # exit 1 if a data file changed or disappeared (bars after 2026-12-15 ignored)
 python run_breakout.py                         # 12-variant breakout grid on the 8 coins -> results/breakout.csv
 python run_pit_universe.py                     # survivorship-free universe (data from fetch_universe.py)
 cd ../../report/2026-12-24 && python build_report.py && latexmk -pdf mad_btc_report.tex

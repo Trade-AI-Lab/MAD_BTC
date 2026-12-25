@@ -85,7 +85,7 @@ setm("forwardNeeded", "200"); setm("forwardGateNeeded", "100")
 hist = {n: pd.read_csv(f"{R}/{n}.csv") for n in ("frozen_size_history", "frozen_size_vol_history", "frozen_size_oi_history")}
 setm("forwardNow", str(int(hist["frozen_size_history"].n.iloc[-1])))
 setm("forwardAsof", str(hist["frozen_size_history"]["asof"].iloc[-1]))
-fbh = pd.read_csv(f"{R}/frozen_breakout_history.csv")      # read only; this file is not committed
+fbh = pd.read_csv(f"{R}/frozen_breakout_history.csv")      # read only
 setm("forwardBreakoutNow", str(int(fbh.n.iloc[-1])))
 fbl = fbh.iloc[-1]; setm("forwardBreakoutMean", pct(fbl.mean_net, 2) if fbl.n else "none")
 fgh = pd.read_csv(f"{R}/frozen_gate_history.csv").iloc[-1]; setm("forwardGateNow", str(int(fgh.n_kept))); setm("forwardGateVetoed", str(int(fgh.n_vetoed)))

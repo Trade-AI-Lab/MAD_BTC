@@ -1188,3 +1188,14 @@ a one-bar shift of z or of the volume ratio), fee arithmetic, one position per c
 deflated Sharpe ratio and week-block bootstrap. Known edge case kept as an expected failure: deflated_sharpe_ratio with n_trials = 1 returns 1 (no current
 call uses it). Fixed: "five forward freezes" in records D08-D10 (written after the sixth freeze), README (state of 25 December), requirements.txt
 (pinned versions of the .venv, unused packages removed), init.sh removed (old remote, MAD optimiser).
+
+## 2026-12-25 - Data manifest and removal of repeated forward history rows
+
+`src/meta_labeling/data_manifest.py` writes `results/data_manifest.csv`: one sha256 per file of `data/` (2 768 files). For the 2 377 bar files
+(pickles with a time column) the hash covers only the bars before 2026-12-15, sorted by time, so the weekly appends do not change it; the other 388 files
+are hashed whole; 3 files rewritten by the weekly fetch (exchange_info, ended_done, flat_extended) are listed but never compared. `--check` returns 1 if a
+listed file changed or disappeared (new files are only reported); first check: 0 changed, 0 missing. Limit: the manifest certifies the data as of
+25 December 2026, not the data each earlier study read; a past change before that date cannot be seen.
+`update_forward.py` now (step 6) drops exact repeated rows of the six results/frozen_*_history.csv (same values and same as-of date: one week scored twice)
+and (step 7) runs the manifest check, adding a row "data" with a warning to forward_summary.csv if it fails. First run removed 22 rows; the last row of
+each file, the only one the reports read, is unchanged. Tests: tests/test_forward_tools.py (5 tests; suite 25 passed + 1 expected failure).
