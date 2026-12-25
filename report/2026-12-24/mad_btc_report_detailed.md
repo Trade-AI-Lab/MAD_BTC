@@ -2768,7 +2768,7 @@ Nothing in the numbers. One point of wording: the first text of the log says “
 
 #### Decision.
 
-Verdict “confirmed” (pre-registered), read as confirmed in 2017 and inconclusive in 2018 to 2019. Nothing frozen, the five forward freezes are unchanged, no rule or threshold changed. It adds no reason to trust the rule in a market that does not look like 2017. Files: `results/old_venues.json`, `results/old_venues_trades.csv`, `results/old_venues_posthoc.json`; figure `fig_d08.pdf`.
+Verdict “confirmed” (pre-registered), read as confirmed in 2017 and inconclusive in 2018 to 2019. Nothing frozen, the six forward freezes are unchanged, no rule or threshold changed. It adds no reason to trust the rule in a market that does not look like 2017. Files: `results/old_venues.json`, `results/old_venues_trades.csv`, `results/old_venues_posthoc.json`; figure `fig_d08.pdf`.
 
 #### Open.
 
@@ -2868,7 +2868,7 @@ Nothing in the numbers. The decision P4 was written as if a larger \(n\) of the 
 
 #### Decision.
 
-Pre-registered outcome: P2 false, P3 true, P4 triggered but not applicable. Nothing frozen, the five forward freezes and their rules are unchanged. Every report of the `frozen_pit` verdict at \(n=200\) must say that a non-accept does not exclude an edge of one point per trade, and give the MDE80 (above 5 points). No file `frozen_pit_extension.py` is written, because a second look that cannot reach its aim would only add a test. Files: `results/forward_power.json`; figure `fig_d09.pdf`.
+Pre-registered outcome: P2 false, P3 true, P4 triggered but not applicable. Nothing frozen, the six forward freezes and their rules are unchanged. Every report of the `frozen_pit` verdict at \(n=200\) must say that a non-accept does not exclude an edge of one point per trade, and give the MDE80 (above 5 points). No file `frozen_pit_extension.py` is written, because a second look that cannot reach its aim would only add a test. Files: `results/forward_power.json`; figure `fig_d09.pdf`.
 
 #### Open.
 
@@ -2980,7 +2980,7 @@ Nothing in the numbers. The prior of the idea file was negative (earlier long an
 
 #### Decision.
 
-Verdict “not confirmed” (pre-registered). Idea closed; no forward test, nothing frozen, the five forward freezes unchanged, no rule or threshold changed. Files: `results/short_breakdown.json`, `results/short_breakdown_trades.csv`, `results/pit_universe_trades.csv` (long trades); figure `fig_d10.pdf`.
+Verdict “not confirmed” (pre-registered). Idea closed; no forward test, nothing frozen, the six forward freezes unchanged, no rule or threshold changed. Files: `results/short_breakdown.json`, `results/short_breakdown_trades.csv`, `results/pit_universe_trades.csv` (long trades); figure `fig_d10.pdf`.
 
 #### Open.
 

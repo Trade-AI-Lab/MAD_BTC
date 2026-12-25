@@ -1,18 +1,19 @@
-ipython
-pandas 
-optuna 
-optuna-dashboard 
-matplotlib 
-ccxt==4.2.58 
-nest_asyncio 
-ta 
-plotly
-imageio
-toml
-wandb
-backtesting
-image==1.5.33
+# Versions of the .venv used for the reports (Python 3, numpy 2). pyarrow is not needed.
+numpy==2.0.1
+pandas==2.2.2
+scipy==1.14.0
+scikit-learn==1.5.1
+matplotlib==3.9.1
+requests==2.32.3
+ta==0.11.0
+# imported by core.py through src/multi_optimiser_momentum_strategy.py (MAD code)
+optuna==3.6.1
+toml==0.10.2
 imageio==2.34.2
-imageio-ffmpeg==0.5.1
-scikit-learn
-scipy
+ccxt==4.2.58
+nest-asyncio==1.6.0
+plotly==5.23.0
+tqdm==4.66.4
+psutil==6.0.0
+# tests
+pytest==9.2.0

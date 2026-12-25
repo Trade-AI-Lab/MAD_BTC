@@ -1178,3 +1178,13 @@ Reports (2026-12-25): ideas 08 and 04 added to both reports. Short report (24 pa
 - Raw returns (comparison): n80 = 2 150 trades (68 months) at +1.94; never 80 % within 3 000 trades at the 2022+ mean +0.95 (P = 0.38 at 3 000).
 - M2 daily portfolio: daily Sharpe 1.06, 0.44 since 2022 (4h Sharpe 0.90 and 0.38 as before). T80 = 72 months at the all-period Sharpe; not reached within 120 months at the 2022+ Sharpe (P = 0.38 at 120 months), as expected.
 - Q2: M1 usable (P(accept | 0) 0.04); M2 not usable at its 2022+ reference (no T80). Q3: no measure reaches 80 % power within 24 months. No 7th forward test is frozen. As pre-registered, the next step is the closing decision: watch only, the rule is not traded, the weekly forward timer continues.
+
+## 2026-12-25 - Code audit: tests added, nothing to redo in the results
+
+Checked: the code hashes stored in the six frozen_*.json match the current files; breakout_events decides at the open of bar t from bars < t only;
+missing 4h bars (60 of 685 perpetual files, 1 965 bars) touch 1 of the 2 502 point-in-time trades (LUNA 2022, held 168 h instead of 96 h) and 7 signal
+windows: mean +1.943 % with them, +1.940 % without, no effect. Added tests/ (pytest, 20 tests + 1 expected failure): no use of future bars (checked to detect
+a one-bar shift of z or of the volume ratio), fee arithmetic, one position per coin, point-in-time eligibility from past bars only, frozen code hashes,
+deflated Sharpe ratio and week-block bootstrap. Known edge case kept as an expected failure: deflated_sharpe_ratio with n_trials = 1 returns 1 (no current
+call uses it). Fixed: "five forward freezes" in records D08-D10 (written after the sixth freeze), README (state of 25 December), requirements.txt
+(pinned versions of the .venv, unused packages removed), init.sh removed (old remote, MAD optimiser).

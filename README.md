@@ -1,19 +1,22 @@
 # MAD_BTC
 
 Research on whether the Moving Average Distance (MAD) signal, and signals built on the same ideas, can give a robust
-crypto trading strategy. Data: Binance spot, 4-hour bars, 8 coins (BTC, ETH, BNB, ADA, DOT, SOL, XRP, LINK), to October 2026.
+crypto trading strategy. MAD alone failed; the project now studies a volatility-scaled breakout rule on Binance 4-hour bars:
+8 spot coins from 2018, 50 perpetuals, and a survivorship-free point-in-time universe of Binance USDT perpetuals, delisted coins included (2020-02 to 2026-11).
 
-**Everything here is backtested research, not investment advice.** Full write-up: [report/2026-12-24/mad_btc_report.pdf](report/2026-12-24/mad_btc_report.pdf) (earlier version, 25 Oct: [report/2026-10-25/mad_btc_report.pdf](report/2026-10-25/mad_btc_report.pdf)).
-Chronological log with all numbers: [RESEARCH_LOG.md](RESEARCH_LOG.md).
+**Everything here is backtested research, not investment advice.** Full write-up: [report/2026-12-24/mad_btc_report.pdf](report/2026-12-24/mad_btc_report.pdf)
+(24 pages) and the detailed record of every study, [mad_btc_report_detailed.pdf](report/2026-12-24/mad_btc_report_detailed.pdf).
+Chronological log with all numbers: [RESEARCH_LOG.md](RESEARCH_LOG.md). Ideas and their status: [ideas/README.md](ideas/README.md).
 
-## Where the project stands
+## Where the project stands (25 December 2026)
 
 | Question | Answer |
 |---|---|
-| Is MAD a standalone strategy? | **No.** Plain, neutral-band, ADX-gated and vol-normalised versions all fail the Deflated Sharpe test (best 0.36 vs 0.95). |
-| Does an ML filter on MAD trades help? | **Not reliably.** Best Deflated Sharpe 0.20; a one-parameter `dz` rule matches the model but is unstable across lookbacks. |
-| Is there a signal elsewhere? | **Possibly:** a MAD-free volatility-scaled breakout (k=12 bars, z>2, 24-bar hold) beats random entries on all 8 coins. Pooled CAGR 35% vs 33% for BTC buy-and-hold, max drawdown -26% vs -77%, invested ~13% of the time. Borderline Deflated Sharpe (0.90-0.96 at 100-300 trials). |
-| Is it validated? | **No.** Frozen on 2026-10-25 (`frozen_breakout.py`) with a pre-registered verdict at 100 forward trades (~20 months). Status: watch-only. |
+| Is MAD a standalone strategy? | **No.** Every version fails the Deflated Sharpe test; closed 2026-06-06. |
+| Does the breakout beat buy-and-hold on 8 coins? | **In the backtest, yes:** 26.5 % a year, Sharpe 1.51, drawdown -21 %, against 24.6 %, 0.67 and -77 % for Bitcoin held (April 2018 to December 2026). Walk-forward choice keeps Sharpe 1.38; 50 unseen perpetuals give 1.40. |
+| Does it survive a universe without survivorship bias? | **Weakened.** Point-in-time top 50: +1.94 % per trade (2 502 trades), portfolio Sharpe 0.90, but 0.38 since 2022 and +0.06 % on coins never used before. |
+| Do costs, sizing models or a short side help? | Costs cut the Sharpe to 0.79-0.87 at $100 000 per order; sizing models help in sample only; the mirror short rule loses (-0.84 % per trade). |
+| Is it validated? | **No.** Six rules are frozen with pre-registered verdicts and scored each Monday by a systemd timer (`update_forward.py`); one forward trade so far (-2.71 %). Power studies show that the forward tests cannot confirm a gain of the historical size within two years. Status: watch only, not traded. |
 
 ## Results at a glance
 
@@ -29,7 +32,7 @@ Deflated Sharpe test.
 
 ![Growth of $1 for the filtered MAD strategies at lookbacks 5, 10 and 20, two groups of coins](src/meta_labeling/results/cumulative_returns.png)
 
-Per-coin CAGR, Sharpe and drawdown tables are in the [report](report/2026-10-25/mad_btc_report.pdf).
+Per-coin CAGR, Sharpe and drawdown tables are in the [report](report/2026-12-24/mad_btc_report.pdf).
 
 ## Findings imported from herc_llm
 
@@ -38,35 +41,33 @@ Per-coin CAGR, Sharpe and drawdown tables are in the [report](report/2026-10-25/
 ## Layout
 
 ```
-src/
-  meta_labeling/        current research (validation, breakout, frozen rule); results/ holds its outputs
-  strategy/             MAD indicators
-  strategy_utils/       strategy classes and simulator
-  backtesting/          older backtests of the MAD strategies
-  analysis/             older plots of the MAD parameter studies
-  configs/, utils/      configs and helpers
-  multi_optimiser_momentum_strategy.py   Optuna + walk-forward optimiser; contains deflated_sharpe_ratio
-report/2026-12-24/      current report (report skill: build_report.py, macros, figures); report/2026-10-25/ is the earlier one
-report/2026-10-25/      LaTeX report (tex, tables, figures, pdf); build_tables.py regenerates the tables
-data/                   OHLCV pickles (git-ignored; fetch_klines.py appends new bars)
-RESEARCH_LOG.md         full log
+src/meta_labeling/      current research: run_*.py studies, fetch_*.py downloads, frozen_*.py forward tests, update_forward.py
+  results/              outputs; results/frozen_*.json hold the frozen rules, their code hashes and pre-registered verdicts: never edit
+src/strategy/, strategy_utils/, utils/, multi_optimiser_momentum_strategy.py
+                        MAD code; still imported by core.py (frozen) for the data loader and deflated_sharpe_ratio
+src/backtesting/, src/analysis/, src/configs/   older MAD backtests and plots (closed study)
+tests/                  pytest suite of the active pipeline (no future bars, fees, point-in-time universe, frozen hashes, statistics)
+report/2026-12-24/      current reports: build_report.py (short report), build_detail_*.py + build_detailed.py (detailed record)
+ideas/                  research ideas, each pre-registered before computation
+herc_findings/          findings imported from herc_llm
+data/                   OHLCV and funding pickles (git-ignored)
 ```
 
 ## Run
 
 ```bash
 python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python -m pytest -q tests                      # about 10 s; data tests are skipped without data/perp_pit
 cd src/meta_labeling
-python fetch_klines.py BTCUSDT ETHUSDT BNBUSDT ADAUSDT DOTUSDT SOLUSDT XRPUSDT LINKUSDT   # append new 4h bars
-python run_breakout.py            # 12-variant breakout grid       -> results/breakout.csv
-python run_breakout_checks.py     # robustness and forward window
-python run_ensemble.py            # lookback ensemble, exposure-matched benchmarks
-python frozen_breakout.py         # score ONLY entries after the freeze; appends to results/frozen_breakout_history.csv
-cd ../../report/2026-10-25 && python build_tables.py && latexmk -pdf mad_btc_report.tex
+python update_forward.py                       # update data and score the six frozen rules (also run each Monday by run_forward_weekly.sh)
+python run_breakout.py                         # 12-variant breakout grid on the 8 coins -> results/breakout.csv
+python run_pit_universe.py                     # survivorship-free universe (data from fetch_universe.py)
+cd ../../report/2026-12-24 && python build_report.py && latexmk -pdf mad_btc_report.tex
 ```
 
-Scripts are described in the report (section "How to reproduce"). `results/frozen_breakout.json` is the frozen rule and its
-pre-registered verdict: do not edit it. `frozen_breakout.py` warns if the hashed code changes.
+Every script used in the reports is listed in the report section "Reproduce". Rules for changes: a frozen rule and the files whose hash it
+stores are never modified (the test `tests/test_frozen_hashes.py` fails if they are); new work goes in new files, with its pre-registration
+committed before any computation.
 
 ## History
 

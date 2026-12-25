@@ -302,7 +302,7 @@ Written after seeing the result and marked as such: script \texttt{run\_old\_ven
 Nothing in the numbers. One point of wording: the first text of the log says ``confirmed'', and a reader who stops there would take it for a finding about the rule in general; the post hoc cut shows it is a finding about 2017. The pre-registered word is kept. The Bitfinex candidate list was incomplete by construction (written from memory); that was said before the download, and is not a mistake of the run.
 
 \paragraph{Decision.}
-Verdict ``confirmed'' (pre-registered), read as confirmed in 2017 and inconclusive in 2018 to 2019. Nothing frozen, the five forward freezes are unchanged, no rule or threshold changed. It adds no reason to trust the rule in a market that does not look like 2017. Files: \texttt{results/old\_venues.json}, \texttt{results/old\_venues\_trades.csv}, \texttt{results/old\_venues\_posthoc.json}; figure \texttt{fig\_d08.pdf}.
+Verdict ``confirmed'' (pre-registered), read as confirmed in 2017 and inconclusive in 2018 to 2019. Nothing frozen, the six forward freezes are unchanged, no rule or threshold changed. It adds no reason to trust the rule in a market that does not look like 2017. Files: \texttt{results/old\_venues.json}, \texttt{results/old\_venues\_trades.csv}, \texttt{results/old\_venues\_posthoc.json}; figure \texttt{fig\_d08.pdf}.
 
 \paragraph{Open.}
 A source of 2017 to 2019 prices on a second venue for the same coins (to test a venue error); a list of the Bitfinex tickers of the time that does not come from memory; trading costs measured from order books of that period, if any exist; whether a rule with a minimum liquidity level in 2017 keeps any gain.
@@ -373,7 +373,7 @@ Written after seeing the result and marked as such; none of it changes a decisio
 Nothing in the numbers. The decision P4 was written as if a larger $n$ of the grid would reach the target, which was not checked before the result; it does not. The text of the log gives 0.78 for the standard error of the history, we get \diSeHist{}; this is a rounding difference.
 
 \paragraph{Decision.}
-Pre-registered outcome: P2 false, P3 true, P4 triggered but not applicable. Nothing frozen, the five forward freezes and their rules are unchanged. Every report of the \texttt{frozen\_pit} verdict at $n=\diNeedPit$ must say that a non-accept does not exclude an edge of one point per trade, and give the MDE80 (above \diGridMax{} points). No file \texttt{frozen\_pit\_extension.py} is written, because a second look that cannot reach its aim would only add a test. Files: \texttt{results/forward\_power.json}; figure \texttt{fig\_d09.pdf}.
+Pre-registered outcome: P2 false, P3 true, P4 triggered but not applicable. Nothing frozen, the six forward freezes and their rules are unchanged. Every report of the \texttt{frozen\_pit} verdict at $n=\diNeedPit$ must say that a non-accept does not exclude an edge of one point per trade, and give the MDE80 (above \diGridMax{} points). No file \texttt{frozen\_pit\_extension.py} is written, because a second look that cannot reach its aim would only add a test. Files: \texttt{results/forward\_power.json}; figure \texttt{fig\_d09.pdf}.
 
 \paragraph{Open.}
 Power including the random-entry condition (needs a simulation of bars, not only of trade returns); the 8-coin test simulated on its own coins; a forward measure that does not wait for \diExtN{} trades, such as the portfolio return or a pooled test with the history, each of which would need its own pre-registration.
@@ -442,7 +442,7 @@ Funding is a cost for the short: the mean is \djFund{} points per trade, so the 
 Nothing in the numbers. The prior of the idea file was negative (earlier long and short tests worse than long only) and the result agrees with it; the study was kept because those tests were not the same signal. No post hoc computation changes the verdict; the year shares of Bitcoin below its average in Table~\ref{tab:d10year} are the only post hoc item.
 
 \paragraph{Decision.}
-Verdict ``not confirmed'' (pre-registered). Idea closed; no forward test, nothing frozen, the five forward freezes unchanged, no rule or threshold changed. Files: \texttt{results/short\_breakdown.json}, \texttt{results/short\_breakdown\_trades.csv}, \texttt{results/pit\_universe\_trades.csv} (long trades); figure \texttt{fig\_d10.pdf}.
+Verdict ``not confirmed'' (pre-registered). Idea closed; no forward test, nothing frozen, the six forward freezes unchanged, no rule or threshold changed. Files: \texttt{results/short\_breakdown.json}, \texttt{results/short\_breakdown\_trades.csv}, \texttt{results/pit\_universe\_trades.csv} (long trades); figure \texttt{fig\_d10.pdf}.
 
 \paragraph{Open.}
 Whether a short rule with a different signal (not a mirror of the breakout) has any gain would be a new hypothesis and a new pre-registration; this record gives no reason to start one. A cost model of a real short account (borrow, margin, squeeze liquidation) is not needed since the gross result is already negative.
