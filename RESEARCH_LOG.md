@@ -1265,3 +1265,17 @@ Reports (2026-12-25): idea 10 added to the short report (section on sizing, figu
 rule 1 and rule 2, all coins and new coins; abstract and point 9 changed) and to the detailed report (record D12, figure fig_d12, tables
 D_sp_*). The curves come from src/meta_labeling/curves_size_pit.py (descriptive only, not a test: it reuses run_size_pit.portfolio_w and
 writes results/size_pit_curves.csv); weighted series are divided by their mean weight in the group, so the mean exposure is the same.
+
+## 2026-12-25 - Pre-registration: frozen sizing rule 1 on the 2017-2019 trades of other venues (idea 11)
+Question: idea 10 showed that the frozen sizing model ranks trades of coins it never saw, but at the dates of its training trades. Does
+rule 1 (results/frozen_size.json, no refit) rank the breakout trades of a period never used, 2017-01 to 2019-08?
+Trades: A (main) the 373 trades of idea 03 on Bitfinex, Coinbase, Bitstamp (33 coins); B (secondary, not a criterion) the 197 Binance spot
+trades 2018-01 to 2019-08, not independent of A (190 trades of A on coins of B during B's period), never pooled.
+Criteria (header of src/meta_labeling/run_size_old.py, written before any p is computed):
+C1 (main) Spearman rho of p and the trade return on A: confirmed if rho > 0, week-block bootstrap 5th percentile > 0 and shuffle p < 0.05
+(2 000 permutations); rejected if rho <= 0; inconclusive otherwise. C2 gain g1 = sum((w1 - mean w1) x ret) / n, same tests as idea 10.
+More than 10 % of A trades with a missing feature: both inconclusive (coverage). Seed 20261229.
+Power (estimate): SE(rho) 0.052-0.062, P(detect 0.124) 0.64-0.77, P(detect 0.08) 0.36-0.46; C2 expected g1 0.34 point, SE 0.22-0.41,
+P(detect) 0.21-0.46, so an inconclusive C2 is likely and is no evidence against the rule. Reported, not criteria: B, A 2017 and A 2018-2019,
+AUC, fifths of p, rule 2, portfolio Sharpe and curves. Nothing is frozen or changed.
+Also: ideas/README.md row 06 now marked done (it was not updated after the limit-order result).
