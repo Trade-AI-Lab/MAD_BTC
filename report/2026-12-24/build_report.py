@@ -488,6 +488,30 @@ a3.set_title(f"HERC paper-trading period, {mac['hbPaStart']} to {mac['hbPaEnd']}
 a3.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%b %Y"))
 save(fig, "fig_hercbo8")
 
+# ---- fig_hercbo8ema: EMA return and EMA Sharpe of the same three series (descriptive, src/meta_labeling/ema_herc_bo8.py)
+HE = J("herc_bo8_ema"); HEC = pd.read_csv(f"{R}/herc_bo8_ema.csv", header=[0, 1], index_col=0, parse_dates=True)
+setm("heHL", str(HE["halflife"]))
+for k, kt in (("herc", "Herc"), ("bo8", "Bo"), ("btc", "Btc")):
+    setm(f"he{kt}Neg", pct(HE["share_sharpe_negative"][k], 0)); setm(f"he{kt}Last", num(HE["last_sharpe"][k])); setm(f"he{kt}LastRet", pct(HE["last_ret"][k], 0))
+    for y in ("2022", "2024", "2025", "2026"): setm(f"he{kt}Y{chr(65 + int(y) - 2021)}", num(HE["by_year_mean_sharpe"][y][k]))
+setm("heHercAboveBtc", pct(HE["share_sharpe_above_btc"]["herc"], 0)); setm("heBoAboveBtc", pct(HE["share_sharpe_above_btc"]["bo8"], 0))
+setm("heHercAboveBo", pct(HE["share_herc_above_bo8"], 0))
+fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.5, 5.4), sharex=True)
+for k in ("herc", "bo8", "btc"):
+    kw = dict(color=HBC[k], lw=1.0 if k == "btc" else 1.3, ls="--" if k == "btc" else "-")
+    a1.plot(HEC.index, 100 * HEC[("ret", k)], label=HBN[k].replace(chr(92), ""), **kw); a2.plot(HEC.index, HEC[("sharpe", k)], **kw)
+for a, col, f, gap in ((a1, "ret", "{:+.0f}%", 0.09), (a2, "sharpe", "{:+.2f}", 0.07)):   # end labels, kept apart by a fraction of the y range
+    lo, hi = a.get_ylim(); v = {k: (100 if col == "ret" else 1) * HEC[(col, k)].iloc[-1] for k in ("herc", "bo8", "btc")}; y = {}
+    for k in sorted(v, key=v.get): y[k] = max(v[k], max(y.values(), default=-1e9) + gap * (hi - lo))
+    for k in v: a.text(HEC.index[-1] + pd.Timedelta(days=20), y[k], f.format(v[k]), color=HBC[k], fontsize=7, va="center")
+for a in (a1, a2):
+    a.axhline(0, color="#555", lw=0.6); a.axvline(pd.Timestamp(HE["join_date"]), color="k", lw=0.7, ls=":")
+    a.axvline(pd.Timestamp(HB["bo8_freeze"]).normalize(), color=BLUE, lw=0.7, ls=":")
+a1.set_ylabel("EMA return (% a year)"); a2.set_ylabel("EMA Sharpe"); a1.legend(loc="upper right", fontsize=6.5)
+a1.set_title(f"Half-life {HE['halflife']} business days; backtests until 10 June 2026 (black dotted), then paper; blue dotted: bo8 frozen", fontsize=8, loc="left")
+a2.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%Y"))
+save(fig, "fig_hercbo8ema")
+
 # ---- fig_sizepit: frozen sizing rules on the point-in-time trades, coins never used (idea 10, src/meta_labeling/run_size_pit.py, pre-registered)
 SZ = J("size_pit"); SN, SA, SO = SZ["groups"]["NEW"], SZ["groups"]["ALL"], SZ["groups"]["OLD"]; SP = SZ["portfolio"]; pq = lambda x: ("$+$" if x >= 0 else "$-$") + f"{abs(x):.2f}"
 setm("spNewN", f"{SN['n']:,}".replace(",", "\\,")); setm("spNewMean", p1(SN["mean_pct"])); setm("spGOne", pq(SN["g_w1"])); setm("spGOneLow", pq(SN["boot5_w1"])); setm("spGOneHigh", pq(SN["boot95_w1"]))

@@ -1314,3 +1314,9 @@ to 2026-12-24: -9.0/+18.2/-23.0 %; after the bo8 freeze (2026-10-26): -9.0/-0.3/
 in the HERC hyperparameter selection, equal weight of the same 13 assets earns the same CAGR with MDD -42.7 %, stock prices are yfinance
 underlying prices (not token prices, no order placed), bo8 paper gain mostly before its freeze. Short report figure fig_hercbo8 (sec
 freeze, 30 pages); detailed record D14, figure fig_d14, table D_hb_blocks, verdict "no information" (138 pages). No test, nothing frozen.
+
+Reports (2026-12-25): EMA view of the same three series (descriptive), ema_herc_bo8.py on herc_bo8_curves.csv (backtest before
+2026-06-10, then paper; half-life 63 business days, display choice). EMA Sharpe of HERC above BTC on 92 % of days, bo8 above BTC 71 %,
+HERC above bo8 59 %; negative 14/12/33 % (HERC/bo8/BTC). Mean by year: 2022 -0.22/+0.87/-0.81, 2024 3.00/1.87/1.83, 2025 2.65/1.79/1.00,
+2026 1.95/-0.05/-0.58; on 2026-12-24 -0.31/+1.22/-1.70. bo8 often out of the market, so one trade moves its EMA Sharpe by a large step.
+Short report fig_hercbo8ema (sec freeze, 30 pages); detailed D14 "EMA view", fig_d14b, table D_hb_ema_years (140 pages). No test.

@@ -669,6 +669,21 @@ Table~\ref{tab:d14blk} gives the four blocks. \emph{Backtest} (\dnBtHercN{} days
 \caption{Growth of 1 of the book (HERC+PAMR, pink), bo8 (blue) and Bitcoin buy-and-hold (grey, dashed). Top: backtest of the book on its own calendar, log scale; the legend gives the Sharpe ratio (simple, and log in brackets), CAGR and maximum drawdown, the final value is at the right end. Middle: fall from the peak. Bottom: paper-ledger period, with the end total in percent; dotted lines at \dnValidFrom{} (valid paper rows) and \dnFreezeDay{} (freeze of bo8). Net of fees, funding of bo8 not charged.}\label{fig:d14}
 \end{figure}
 
+\paragraph{EMA view.}
+The curves above show the growth of 1, which hides how the quality of each strategy changes with time. This block shows the same daily returns as exponential moving averages (EMA). One daily series is built for each strategy: the backtest block before \dnEmaJoin{}, then the paper block. The exponential half-life is \dnEmaHl{} business days. The \emph{EMA return} is the EMA of the daily return multiplied by 252 (percent per year, simple returns). The \emph{EMA Sharpe ratio} is the EMA of the daily return divided by the EMA standard deviation, multiplied by $\sqrt{252}$. The first \dnEmaHl{} days are dropped (warm-up), so the series runs from \dnEmaFrom{} to \dnEmaTo{} (\dnEmaN{} days). Figure~\ref{fig:d14b} shows the two series; Table~\ref{tab:d14ema} gives the mean EMA Sharpe ratio by calendar year (2021 starts after the warm-up; 2026 ends on \dnEmaTo{}).
+
+\begin{figure}[H]\centering\includegraphics[width=.95\linewidth]{fig_d14b}
+\caption{EMA view (half-life \dnEmaHl{} business days) of the book (HERC+PAMR, pink), bo8 (blue) and Bitcoin buy-and-hold (grey, dashed). Top: EMA return in percent per year. Bottom: EMA Sharpe ratio. Black dotted line: end of the backtest block and start of the paper block (\dnEmaJoin{}); blue dotted line: freeze of bo8 (\dnFreezeDay{}). The last value of each line is written at its right end.}\label{fig:d14b}
+\end{figure}
+
+\dtabw{Mean EMA Sharpe ratio (half-life \dnEmaHl{} business days) by calendar year, for the book (HERC+PAMR), bo8 and Bitcoin. 2021 starts on \dnEmaFrom{} (after the warm-up); 2026 ends on \dnEmaTo{}.}{lrrr}{Year & HERC+PAMR & bo8 & BTC}\label{tab:d14ema}
+\rows{tables_detail/D_hb_ema_years.tex}
+\dtabwend
+
+The EMA Sharpe ratio of the book is above that of Bitcoin on \dnEmaAboveHerc{} of the days, and that of bo8 on \dnEmaAboveBo{} of the days; the book is above bo8 on \dnEmaHercAboveBo{} of the days. The EMA Sharpe ratio is negative on \dnEmaNegHerc{} of the days for the book, \dnEmaNegBo{} for bo8 and \dnEmaNegBtc{} for Bitcoin. By year (Table~\ref{tab:d14ema}): in 2022 the means are \dnEmaYBHerc{} for the book, \dnEmaYBBo{} for bo8 and \dnEmaYBBtc{} for Bitcoin; bo8 is the one that held in 2022, because it is often out of the market. In 2024 and 2025 the book is the highest (\dnEmaYDHerc{} and \dnEmaYEHerc{}). In 2026 the means are \dnEmaYFHerc{} for the book, \dnEmaYFBo{} for bo8 and \dnEmaYFBtc{} for Bitcoin, but at the end (\dnEmaTo{}) the order is reversed: bo8 \dnEmaLastBo{}, the book \dnEmaLastHerc{} and Bitcoin \dnEmaLastBtc{}.
+
+\emph{Caveats of the EMA view.} (a) bo8 is often out of the market, so its EMA standard deviation becomes small and one trade moves its EMA Sharpe ratio a lot (the vertical steps in the figure); its rise in 2026 comes from the trades of August and September, before its freeze. (b) The EMA curves before \dnEmaJoin{} are backtests, not out of sample, with the same caveats as above in this study. (c) The half-life of \dnEmaHl{} days is a display choice, not tuned. There is no test and nothing is ranked.
+
 \paragraph{Doubts and controls.}
 \emph{Is either backtest out of sample?} No. The rule of bo8 was chosen on these years, and the 8 coins were chosen in 2026 (study~\ref{st:D01-pit-universe} measures the effect of such a choice on the breakout). The stock universe of the book was also chosen in 2026, and quant\_crypto's own repeated searches of its hyperparameters did not pass its deflated-Sharpe gate.
 \emph{Were the hyperparameters of the book selected on data that the backtest covers?} Yes, according to quant\_crypto (quoted from its \texttt{research/sweep\_strategy.py}, not measured here). The hyperparameters of the book (\dnQcTrial{}) were selected by an Optuna sweep whose score is $\text{mean OOS fold Sharpe} + 0.5\,\text{holdout Sharpe} - 0.5\,\text{fold std} + 0.3\,\text{bear-fold Sharpe} - \text{overfit penalty}$ (function \texttt{\_robust\_score}), and the holdout starts on \dnQcHoldFrom{}. The holdout Sharpe ratio of \dnQcHoldSh{} quoted by quant\_crypto therefore entered the selection and is not out of sample. The stock universe was changed on \dnQcUniDate{} (SPY replaced by ITA and HON) with the hyperparameters kept.
@@ -684,7 +699,7 @@ Table~\ref{tab:d14blk} gives the four blocks. \emph{Backtest} (\dnBtHercN{} days
 Nothing found in the procedure. The first reading of the paper period (bo8 at \dnPaBoTot{} against the book at \dnPaHercTot{}) is the one that is easy to over-read; the controls above show that it contains little forward information.
 
 \paragraph{Decision.}
-No information; nothing frozen, no rule changed. Files: \texttt{results/herc\_bo8.json}, \texttt{results/herc\_bo8\_curves.csv}, figure \texttt{fig\_d14.pdf}.
+No information; nothing frozen, no rule changed. Files: \texttt{results/herc\_bo8.json}, \texttt{results/herc\_bo8\_curves.csv}, \texttt{results/herc\_bo8\_ema.json}, \texttt{results/herc\_bo8\_ema.csv} (script \texttt{ema\_herc\_bo8.py}, reads \texttt{herc\_bo8\_curves.csv}), figures \texttt{fig\_d14.pdf} and \texttt{fig\_d14b.pdf}.
 
 \paragraph{Open.}
 A longer forward period of both strategies after \dnFreezeDay{}; a refresh of the book's ledger from quant\_crypto; and, only as a new pre-registered trial, a combination of the two.

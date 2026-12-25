@@ -8,7 +8,7 @@ Also (D09, idea 08): forward_power.json; (D10, idea 04): short_breakdown.json, s
 Also (D11, idea 09): forward_power2.json (and sd of forward_power.json); writes figures/fig_d11.pdf, tables_detail/D_pz_*.tex (prefix dk).
 Also (D12, idea 10): size_pit.json, size_pit_trades.csv, size_pit_years.csv, size_pit_curves.csv (checks made after the result are recomputed from the trade file); writes figures/fig_d12.pdf, tables_detail/D_sp_*.tex (prefix dl).
 Also (D13, idea 11): size_old.json, size_old_trades.csv, size_old_curves.csv (and size_pit_trades.csv for the Spearman reference of idea 10); writes figures/fig_d13.pdf, tables_detail/D_so_*.tex (prefix dm).
-Also (D14): herc_bo8.json, herc_bo8_curves.csv; writes figures/fig_d14.pdf, tables_detail/D_hb_blocks.tex (prefix dn).
+Also (D14): herc_bo8.json, herc_bo8_curves.csv, herc_bo8_ema.json, herc_bo8_ema.csv; writes figures/fig_d14.pdf, figures/fig_d14b.pdf, tables_detail/D_hb_blocks.tex, D_hb_ema_years.tex (prefix dn).
 Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh, df, di, dj, dk, dl, dm, dn; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
 Only macros used in part_D.tex are written; names used but not defined are listed.
 Run from the repository root:  .venv/bin/python report/2026-12-24/build_detail_D.py
@@ -1117,6 +1117,37 @@ with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.righ
     a3.set_title(f"HERC paper-ledger period, {NJ['paper']['herc']['start']} to {NJ['paper']['herc']['end']}", fontsize=8, loc="left")
     a3.xaxis.set_major_formatter(plt.matplotlib.dates.DateFormatter("%Y-%m"))
     fig.savefig(f"{OUT}/figures/fig_d14.pdf", bbox_inches="tight"); plt.close(fig)
+
+# D14 EMA view: herc_bo8_ema.json, herc_bo8_ema.csv (ema_herc_bo8.py); descriptive, half-life is a display choice
+EJ = json.load(open(f"{R}/herc_bo8_ema.json")); EC = pd.read_csv(f"{R}/herc_bo8_ema.csv", header=[0, 1], index_col=0, parse_dates=True)
+S("dnEmaHl", str(EJ["halflife"])); S("dnEmaFrom", EJ["start"]); S("dnEmaTo", EJ["end"]); S("dnEmaJoin", EJ["join_date"]); S("dnEmaN", str(EJ["n"]))
+for k_, kt_ in NS:
+    if k_ != "btc": S(f"dnEmaAbove{kt_}", pctv(100 * EJ["share_sharpe_above_btc"][k_], 0))
+    S(f"dnEmaNeg{kt_}", pctv(100 * EJ["share_sharpe_negative"][k_], 0)); S(f"dnEmaLast{kt_}", sgn(EJ["last_sharpe"][k_])); S(f"dnEmaLastRet{kt_}", spctv(100 * EJ["last_ret"][k_], 0))
+    S(f"dnEmaMin{kt_}", sgn(EJ["min_sharpe"][k_])); S(f"dnEmaMax{kt_}", sgn(EJ["max_sharpe"][k_]))
+    for y_, v_ in EJ["by_year_mean_sharpe"].items(): S(f"dnEmaY{chr(65 + int(y_) - 2021)}{kt_}", sgn(v_[k_]))   # A=2021 ... F=2026 (letters only)
+S("dnEmaHercAboveBo", pctv(100 * EJ["share_herc_above_bo8"], 0))
+table("hb_ema_years", [[y_, *[sgn(v_[k_]) for k_, _ in NS]] for y_, v_ in EJ["by_year_mean_sharpe"].items()])
+with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e1", "grid.linewidth": 0.5, "axes.edgecolor": "#888", "figure.dpi": 150, "legend.frameon": False}):
+    fig, (b1, b2) = plt.subplots(2, 1, figsize=(7.2, 5.8), sharex=True, gridspec_kw={"hspace": 0.12})
+    for ax_, key_, fmt_, gap_ in ((b1, "ret", lambda v: f"{100 * v:+.0f}%", 28), (b2, "sharpe", lambda v: f"{v:+.2f}", 0.75)):
+        ends_ = []
+        for k_, _ in NS:
+            y_ = EC[key_][k_]; f_ = 100 if key_ == "ret" else 1
+            ax_.plot(y_.index, y_ * f_, color=NCOL[k_], lw=1.1 if k_ == "btc" else 1.4, ls="--" if k_ == "btc" else "-", label=NLAB[k_] if key_ == "ret" else None)
+            ends_.append([y_.iloc[-1] * f_, k_, fmt_(y_.iloc[-1]).replace("-", "\u2212")])
+        ends_.sort(); pos_ = [e_[0] for e_ in ends_]                       # spread the end labels so that they do not overlap
+        for i_ in range(1, len(pos_)): pos_[i_] = max(pos_[i_], pos_[i_ - 1] + gap_)
+        for (v_, k_, t_), yy_ in zip(ends_, pos_): ax_.text(EC.index[-1] + pd.Timedelta(days=12), yy_, t_, color=NCOL[k_], fontsize=7, va="center")
+    for ax_ in (b1, b2):
+        ax_.axhline(0, color="#555", lw=0.7)
+        ax_.axvline(pd.Timestamp(EJ["join_date"]), color="k", lw=0.8, ls=":"); ax_.axvline(pd.Timestamp(NJ["bo8_freeze"]).normalize(), color="#2a6fdb", lw=0.8, ls=":")
+    b1.text(pd.Timestamp(EJ["join_date"]) - pd.Timedelta(days=8), 1, "backtest | paper", fontsize=6.5, ha="right", va="top", transform=b1.get_xaxis_transform())
+    b1.text(pd.Timestamp(NJ["bo8_freeze"]).normalize() + pd.Timedelta(days=6), 1, "bo8 frozen", fontsize=6.5, color="#2a6fdb", va="top", transform=b1.get_xaxis_transform())
+    b1.set_ylabel("EMA return (% per year)"); b2.set_ylabel("EMA Sharpe ratio"); b1.legend(loc="upper left", fontsize=7)
+    b1.set_title(f"Exponential half-life {EJ['halflife']} business days, {EJ['start']} to {EJ['end']}", fontsize=8, loc="left")
+    b2.xaxis.set_major_formatter(plt.matplotlib.dates.DateFormatter("%Y")); b2.set_xlim(right=pd.Timestamp(EJ["end"]) + pd.Timedelta(days=75))
+    fig.savefig(f"{OUT}/figures/fig_d14b.pdf", bbox_inches="tight"); plt.close(fig)
 
 # =====================================================================================================================
 # constants written in the script header or in RESEARCH_LOG.md (parameters, not results)
