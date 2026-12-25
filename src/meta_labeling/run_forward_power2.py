@@ -40,4 +40,82 @@ PRE-REGISTERED OUTPUTS AND DECISIONS:
 
 OUTPUT: results/forward_power2.json.
 """
-raise SystemExit("pre-registration only: the analysis code is written in a later commit")
+import json
+import numpy as np, pandas as pd
+import run_pit_universe as P                                          # imported, unchanged (loads data/perp_pit)
+OUT = P.OUT; rng = np.random.default_rng(20261225); S, B = 1000, 500
+NS = list(range(50, 3001, 50)); TS = list(range(3, 121, 3)); CUT = "2022-01-01"
+
+t = pd.read_csv(f"{OUT}/pit_universe_trades.csv", parse_dates=["t_in"])
+lc = {s: np.log(P.D[s].close.values) for s in t.asset.unique()}
+sig = np.array([np.diff(lc[a][i - 101:i]).std(ddof=1) if i >= 101 else np.nan for a, i in zip(t.asset, t.i_in)])
+t["x"] = t.ret / (sig * np.sqrt(24)); t = t.dropna(subset=["x"]).reset_index(drop=True)
+months = (t.t_in.max() - t.t_in.min()).days / 30.44; rate = len(t) / months
+
+el = P.eligibility(P.TOPN); pr = P.portfolio(t[["asset", "i_in", "i_out"]], el)
+day = pr.resample("D").sum(); day = day[day.index >= "2020-02-01"]
+sh4 = pr.mean() / pr.std() * np.sqrt(P.BPY); sh4_22 = pr[pr.index >= CUT].mean() / pr[pr.index >= CUT].std() * np.sqrt(P.BPY)
+shd = lambda v: float(v.mean() / v.std() * np.sqrt(365))
+
+
+def weeks_of(v, idx):
+    w = pd.DatetimeIndex(idx).to_period("W").values
+    return [v[w == k] for k in pd.unique(w)]
+
+
+def sample(weeks, n):
+    out, k = [], 0
+    while k < n:
+        w = weeks[rng.integers(len(weeks))]
+        if k + len(w) > n: w = w[: n - k]
+        out.append(w); k += len(w)
+    return out
+
+
+def stats(ws):
+    sm = np.array([w.sum() for w in ws]); ct = np.array([len(w) for w in ws])
+    idx = rng.integers(len(ws), size=(B, len(ws))); bm = sm[idx].sum(1) / ct[idx].sum(1)
+    return sm.sum() / ct.sum(), np.percentile(bm, 5)
+
+
+def power(v, idx, sizes, effects):
+    """v centred; returns {size: {effect name: P(accept)}} with common random numbers"""
+    weeks = weeks_of(v - v.mean(), idx); res = {}
+    for n in sizes:
+        st = np.array([stats(sample(weeks, n)) for _ in range(S)]); m, q = st[:, 0], st[:, 1]
+        res[n] = {k: float(((m + e > 0) & (q + e > 0)).mean()) for k, e in effects.items()}
+    return res
+
+
+def first80(pw, key):
+    ok = [n for n, d in pw.items() if d[key] >= 0.8]; return ok[0] if ok else None
+
+
+x = t.x.values; x22 = t.x[t.t_in >= CUT]
+ref1 = {"zero": 0.0, "all": float(x.mean()), "since2022": float(x22.mean())}
+raw = 100 * t.ret.values; ref0 = {"zero": 0.0, "all": float(raw.mean()), "since2022": float(raw[t.t_in >= CUT].mean())}
+sdd = float(day.std()); ref2S = {"zero": 0.0, "all": shd(day), "since2022": shd(day[day.index >= CUT])}
+ref2 = {k: S_ * sdd / np.sqrt(365) for k, S_ in ref2S.items()}
+print(f"{len(t)} trades, {rate:.1f}/month; x mean {ref1['all']:.4f} sd {x.std():.3f} (t-ratio per trade {ref1['all']/x.std():.3f}); 2022+ {ref1['since2022']:.4f} sd {x22.std():.3f}")
+print(f"raw mean {ref0['all']:.2f} 2022+ {ref0['since2022']:.2f} pts; portfolio 4h Sharpe {sh4:.2f} (2022+ {sh4_22:.2f}); daily Sharpe {ref2S['all']:.2f} (2022+ {ref2S['since2022']:.2f})")
+
+pw1 = power(x, t.t_in, NS, ref1); pw0 = power(raw, t.t_in, NS, ref0)
+TD = {T: int(round(T * 30.44)) for T in TS}; pw2d = power(day.values, day.index, list(TD.values()), ref2); pw2 = {T: pw2d[TD[T]] for T in TS}
+
+res = {"n_trades": int(len(t)), "rate_per_month": rate, "note": "powers are upper bounds: the random-entry condition is not simulated",
+       "M1": {"ref": ref1, "sd": float(x.std()), "sd2022": float(x22.std()), "power": pw1}, "RAW": {"ref": ref0, "power": pw0},
+       "M2": {"ref_sharpe_daily": ref2S, "ref_shift": ref2, "sharpe_4h": sh4, "sharpe_4h_2022": sh4_22, "days": int(len(day)), "power": pw2}}
+for name, pw, conv in (("M1", pw1, lambda n: n / rate), ("RAW", pw0, lambda n: n / rate), ("M2", pw2, lambda T: T)):
+    for key in ("all", "since2022"):
+        n80 = first80(pw, key); res[name][f"n80_{key}"] = n80; res[name][f"months80_{key}"] = None if n80 is None else float(conv(n80))
+        res[name][f"p0_at_n80_{key}"] = None if n80 is None else pw[n80]["zero"]
+    n80 = res[name]["n80_since2022"]
+    res[name]["Q2_usable"] = n80 is not None and pw[n80]["zero"] <= 0.10
+    res[name]["Q3_qualifies"] = bool(res[name]["Q2_usable"] and res[name]["months80_since2022"] <= 24)
+    print(name, {k: v for k, v in res[name].items() if k.startswith(("n80", "months80", "p0", "Q"))})
+for name, pw, pts in (("M1", pw1, (100, 200, 400, 800, 1500, 3000)), ("RAW", pw0, (100, 200, 400, 800, 1500, 3000)), ("M2", pw2, (6, 12, 24, 48, 120))):
+    print(name, pd.DataFrame({n: pw[n] for n in pts}).round(3).to_string())
+q = [m for m in ("M1", "M2") if res[m]["Q3_qualifies"]]
+res["Q3_decision"] = ("freeze " + min(q, key=lambda m: (res[m]["months80_since2022"], m))) if q else "none qualifies: closing decision (watch only)"
+print("Q3:", res["Q3_decision"])
+json.dump(res, open(f"{OUT}/forward_power2.json", "w"), indent=1, default=float)
