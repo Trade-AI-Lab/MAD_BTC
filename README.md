@@ -46,7 +46,7 @@ src/meta_labeling/      current research: run_*.py studies, fetch_*.py downloads
   results/              outputs; results/frozen_*.json hold the frozen rules, their code hashes and pre-registered verdicts: never edit
 src/strategy/, strategy_utils/, utils/, multi_optimiser_momentum_strategy.py
                         MAD code; still imported by core.py (frozen) for the data loader and deflated_sharpe_ratio
-src/backtesting/, src/analysis/, src/configs/   older MAD backtests and plots (closed study)
+src/configs/             toml settings of the MAD optimiser (multi_optimiser_momentum_strategy.py)
 tests/                  pytest suite of the active pipeline (no future bars, fees, point-in-time universe, frozen hashes, statistics)
 report/2026-12-24/      current reports: build_report.py (short report), build_detail_*.py + build_detailed.py (detailed record)
 ideas/                  research ideas, each pre-registered before computation

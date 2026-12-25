@@ -1199,3 +1199,13 @@ listed file changed or disappeared (new files are only reported); first check: 0
 `update_forward.py` now (step 6) drops exact repeated rows of the six results/frozen_*_history.csv (same values and same as-of date: one week scored twice)
 and (step 7) runs the manifest check, adding a row "data" with a warning to forward_summary.csv if it fails. First run removed 22 rows; the last row of
 each file, the only one the reports read, is unchanged. Tests: tests/test_forward_tools.py (5 tests; suite 25 passed + 1 expected failure).
+
+## 2026-12-25 - Removal of dead code
+
+Removed the code that no active file imports or runs (import graph from src/meta_labeling, tests and report, plus a search of README, reports and
+log): src/backtesting/ (9 scripts), src/analysis/ (3), src/run_pipeline.py, src/multi_cryptos_multi_optimiser_momentum_strategy.py, src/configs/create_toml.py
+and optimiser_momentum_multi_cryptos_config.toml, src/strategy/trix.py, src/strategy_utils/ launcher_multi_strategy, merton_stress_test and robustness_strategy,
+src/utils/ check_file_path and utils_plotly, the empty root __init__.py, robustness_plot/ (39 images) and img/ (6 images), all of the closed MAD study;
+psutil removed from requirements.txt (not imported). Kept: the MAD modules imported by core.py (frozen), the toml files read by the MAD optimiser,
+herc_findings/ (a record) and every src/meta_labeling script (plot_breakout.py and plot_per_asset.py make figures used in the reports). The removed files
+are in commit f5450fd; earlier log entries that name them refer to that version. Tests: 25 passed + 1 expected failure; no frozen hash changes.
