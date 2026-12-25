@@ -1235,3 +1235,29 @@ Reported, not criteria: ALL and OLD, by year, mean weight, corr(p, ret), portfol
 (a confirmed verdict with within-week gain <= 0 may result from the time overlap with the training trades).
 Power (estimate): sd of NEW trade returns 0.353 (measured earlier); with sd(w) 0.15-0.25, SE(g) 0.17-0.28 point, so P(detect +0.37 point) 0.37-0.70
 and P(detect +0.70) 0.75-0.98. Limit: same dates as the training trades. Idea file: ideas/10_sizing_new_coins.md.
+
+## 2026-12-25 - Result: frozen sizing rules on coins never used (idea 10)
+
+Run of run_size_pit.py (pre-registered in 86cb2f4, code in 4357e72, header unchanged). 2 502 point-in-time trades, the same as
+pit_universe_trades.csv (checked); 0 trades excluded (no missing feature or sigma). Data check: on the 1 485 OLD-coin trades, p computed on
+data/perp_pit and on data/perp4h bars agree (median |dp| 0, corr 0.999999).
+
+| group | n | mean %/trade | g rule 1 (pt) | boot 5th / 95th | shuffle p | within-week g1 | g rule 2 (pt) | boot 5th | shuffle p |
+|---|---|---|---|---|---|---|---|---|---|
+| NEW | 1 017 | +0.06 | **+0.50** | +0.20 / +0.82 | 0.002 | +0.40 | +0.52 | +0.04 | 0.084 |
+| ALL | 2 502 | +1.94 | +0.27 | +0.10 / +0.45 | 0.002 | +0.14 | +0.32 | -0.14 | 0.094 |
+| OLD | 1 485 | +3.23 | +0.06 | -0.15 / +0.27 | 0.208 | -0.02 | -0.20 | -0.73 | 0.812 |
+
+Verdicts (pre-registered): R1 rule 1 on NEW **confirmed** (g1 > 0, 5th percentile > 0, shuffle p 0.002; within-week gain +0.40 > 0, so the
+gain is not only the time overlap with the training trades). R2 rule 2 on NEW **inconclusive** (g2 +0.52, 5th percentile +0.04 but shuffle
+p 0.084). Volatility factor on NEW **not shown** (g2 - g1 +0.02 point, 5th percentile -0.62).
+Weights: sd(w1) 0.173 on NEW (inside the power range assumed, 0.15-0.25); corr(p, ret) 0.082. Portfolio Sharpe (not a criterion): ALL
+equal 0.90 / rule 1 1.02 / rule 2 1.16 (2022+: 0.38 / 0.60 / 0.98); NEW 0.01 / 0.16 / 0.34 (2022+: -0.56 / -0.31 / 0.02). By year on NEW,
+g1: 2020 -0.20, 2021 +0.30, 2022 +0.02, 2023 -0.13, 2024 +0.34, 2025 +2.10, 2026 +0.88.
+Checks made after the result (not pre-registered): on NEW, returns winsorised at 1 %/99 % g1 +0.35, g2 +0.67; without 2025 g1 +0.26, g2 +0.60;
+Spearman(p, ret) 0.124; by quintile of p, mean -3.46 / -3.10 / +1.78 / +4.12 / +0.95 % and win rate 0.36 / 0.37 / 0.46 / 0.45 / 0.51; the 5
+coins with the largest contribution give 65 % of the g1 sum, and removing the 10 largest trade contributions leaves g1 +0.09.
+Reading: the frozen model ranks the win probability of trades of coins it never saw (win rate 0.36 to 0.51 over the quintiles), which the
+walk-forward on the 50 perpetuals could only show on the same coins. The money gain is smaller and less sure than the ranking: it depends on
+few coins and on 2025-2026, and on the OLD coins of this universe the gain is near 0 (+0.06). Same dates as the training trades: new coins,
+not a new period. No rule changed; the forward test of frozen_size stays the decision test.

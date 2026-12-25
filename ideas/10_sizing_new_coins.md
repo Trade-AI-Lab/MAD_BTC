@@ -1,6 +1,6 @@
 # 10 - Frozen sizing rules on coins never used (coin out-of-sample)
 
-**Status:** pre-registered 2026-12-25 (header of `src/meta_labeling/run_size_pit.py`, RESEARCH_LOG), before any computation.
+**Status:** done 2026-12-25 (pre-registered in 86cb2f4, run after commit 4357e72): rule 1 confirmed on the NEW coins (gain +0.50 point, bootstrap 5th pct +0.20, shuffle p 0.002); rule 2 inconclusive (shuffle p 0.084); volatility factor not shown. Gain concentrated in few coins and in 2025-2026. See RESEARCH_LOG.
 **Value:** medium. **Cost:** low (data already on disk). **Overfitting risk:** none (no refit, criteria fixed before the run).
 
 ## Question
