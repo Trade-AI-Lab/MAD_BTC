@@ -451,6 +451,46 @@ ax3.set_title("Forward period only (after the first freeze, 25 October 2026)", f
 ax3.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%d %b"))
 save(fig, "fig_vsbtc")
 
+# ---- fig_sizepit: frozen sizing rules on the point-in-time trades, coins never used (idea 10, src/meta_labeling/run_size_pit.py, pre-registered)
+SZ = J("size_pit"); SN, SA, SO = SZ["groups"]["NEW"], SZ["groups"]["ALL"], SZ["groups"]["OLD"]; SP = SZ["portfolio"]; pq = lambda x: ("$+$" if x >= 0 else "$-$") + f"{abs(x):.2f}"
+setm("spNewN", f"{SN['n']:,}".replace(",", "\\,")); setm("spNewMean", p1(SN["mean_pct"])); setm("spGOne", pq(SN["g_w1"])); setm("spGOneLow", pq(SN["boot5_w1"])); setm("spGOneHigh", pq(SN["boot95_w1"]))
+setm("spPOne", num(SN["p_shuffle_w1"], 3)); setm("spGOneWeek", pq(SN["g_within_week_w1"])); setm("spGTwo", pq(SN["g_w2"])); setm("spGTwoLow", pq(SN["boot5_w2"])); setm("spPTwo", num(SN["p_shuffle_w2"], 3))
+setm("spGDiff", pq(SN["g_diff"])); setm("spGDiffLow", pq(SN["boot5_diff"])); setm("spAllGOne", pq(SA["g_w1"])); setm("spOldGOne", pq(SO["g_w1"])); setm("spOldGTwo", pq(SO["g_w2"]))
+setm("spVOne", SZ["verdict"]["R1_rule1"]); setm("spVTwo", SZ["verdict"]["R2_rule2"]); setm("spVVol", SZ["verdict"]["vol_factor"])
+for g in ("ALL", "NEW"):
+    for k, tg in (("eq", "Eq"), ("w1", "One"), ("w2", "Two")):
+        setm(f"sp{g.title()}Sh{tg}", num(SP[f"{g}_{k}"]["sharpe"])); setm(f"sp{g.title()}ShTwo{tg}", num(SP[f"{g}_{k}"]["sharpe22"]))
+ST = pd.read_csv(f"{R}/size_pit_trades.csv", parse_dates=["t_in"]); SNT = ST[ST.new].reset_index(drop=True)
+gq = lambda x, w: 100 * ((w - w.mean()) * x.ret).sum() / len(x)   # checks after the result (RESEARCH_LOG), recomputed from the trades
+cn = ((SNT.w1 - SNT.w1.mean()) * SNT.ret).groupby(SNT.asset).sum().sort_values(); setm("spTopFive", pct(cn.tail(5).sum() / cn.sum(), 0))
+dd_ = ((SNT.w1 - SNT.w1.mean()) * SNT.ret).sort_values(); setm("spDropTen", pq(100 * dd_.iloc[:-10].sum() / len(SNT)))
+x5 = SNT[SNT.t_in.dt.year != 2025]; setm("spNoFive", pq(gq(x5, x5.w1))); setm("spSpear", num(SNT.p.corr(SNT.ret, method="spearman"), 3))
+qq = pd.qcut(SNT.p, 5, labels=False); QW = SNT.ret.groupby(qq).apply(lambda r: (r > 0).mean()); QM = 100 * SNT.ret.groupby(qq).mean()
+setm("spWinLow", num(QW.iloc[0], 2)); setm("spWinHigh", num(QW.iloc[-1], 2))
+SC = pd.read_csv(f"{R}/size_pit_curves.csv", index_col=0, parse_dates=True)
+mw = {f"{g}_{k}": (ST if g == "ALL" else SNT)[k].mean() for g in ("ALL", "NEW") for k in ("w1", "w2")}
+fig = plt.figure(figsize=(6.5, 7.0)); gs = fig.add_gridspec(2, 2, height_ratios=[1.3, 1.0], hspace=0.38, wspace=0.28)
+SPN = {"eq": "equal weights", "w1": "rule 1 (model)", "w2": "rule 2 (model x volatility)"}; SPC = {"eq": GRAY, "w1": BLUE, "w2": ORANGE}
+def sp_panel(ax, g, title):
+    for k in ("eq", "w1", "w2"):
+        r = SC[f"{g}_{k}"] / (mw[f"{g}_{k}"] if k != "eq" else 1.0); eq = (1 + r).cumprod().resample("D").last()
+        ax.plot(eq.index, eq, color=SPC[k], lw=1.1 if k == "eq" else 1.5, ls="--" if k == "eq" else "-", label=f"{SPN[k]}, Sharpe {SP[f'{g}_{k}']['sharpe']:.2f}")
+        ax.text(eq.index[-1] + pd.Timedelta(days=25), eq.iloc[-1], f"{eq.iloc[-1]:.2f}", color="#333", fontsize=7, va="center")
+    ax.set_yscale("log"); ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}")); ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    lim = ax.get_ylim(); ax.set_yticks([v for v in ((1, 1.25, 1.5, 2, 2.5, 3) if g == "ALL" else (0.9, 1, 1.1, 1.2, 1.3)) if lim[0] <= v <= lim[1]]); ax.set_ylim(lim)
+    ax.axvline(pd.Timestamp("2022-01-01"), color="#999", lw=0.6, ls=":"); ax.set_ylabel("growth of 1 (log)"); ax.set_title(title, fontsize=8, loc="left")
+    ax.xaxis.set_major_locator(matplotlib.dates.YearLocator(1 if g == "ALL" else 2)); ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%Y"))
+    if g == "ALL": ax.legend(loc="upper left", fontsize=6.5)
+    else: ax.legend(loc="lower center", fontsize=6, bbox_to_anchor=(0.5, -0.42), ncol=1)
+axA = fig.add_subplot(gs[0, :]); sp_panel(axA, "ALL", "All point-in-time trades (2 502 trades, top 50 by volume, dead coins included)")
+axB = fig.add_subplot(gs[1, 0]); sp_panel(axB, "NEW", "Coins never used to fit the rules (1 017 trades)")
+axC = fig.add_subplot(gs[1, 1]); xq = np.arange(5)
+axC.bar(xq, QW.values, color=[ORANGE if v < 0.45 else BLUE for v in QW.values], width=0.6)
+for i in xq: axC.text(i, QW.iloc[i] + 0.01, f"{QW.iloc[i]:.2f}\n({QM.iloc[i]:+.1f} %)", ha="center", fontsize=6.5)
+axC.set_xticks(xq); axC.set_xticklabels(["1\nlow p", "2", "3", "4", "5\nhigh p"], fontsize=7); axC.set_ylim(0, 0.65); axC.set_ylabel("share of winning trades")
+axC.set_title("Coins never used: win rate by fifth of p\n(mean return in brackets; computed after the result)", fontsize=8, loc="left")
+save(fig, "fig_sizepit")
+
 with open(f"{OUT}/mad_btc_macros.tex", "w") as f:
     f.write("% written by build_report.py: do not edit\n")
     for k, v in mac.items(): f.write(f"\\newcommand{{\\{k}}}{{{v}}}\n")

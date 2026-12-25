@@ -1261,3 +1261,7 @@ Reading: the frozen model ranks the win probability of trades of coins it never 
 walk-forward on the 50 perpetuals could only show on the same coins. The money gain is smaller and less sure than the ranking: it depends on
 few coins and on 2025-2026, and on the OLD coins of this universe the gain is near 0 (+0.06). Same dates as the training trades: new coins,
 not a new period. No rule changed; the forward test of frozen_size stays the decision test.
+Reports (2026-12-25): idea 10 added to the short report (section on sizing, figure fig_sizepit: cumulative growth of 1 for equal weight,
+rule 1 and rule 2, all coins and new coins; abstract and point 9 changed) and to the detailed report (record D12, figure fig_d12, tables
+D_sp_*). The curves come from src/meta_labeling/curves_size_pit.py (descriptive only, not a test: it reuses run_size_pit.portfolio_w and
+writes results/size_pit_curves.csv); weighted series are divided by their mean weight in the group, so the mean exposure is the same.

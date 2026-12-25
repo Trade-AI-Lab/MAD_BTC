@@ -194,6 +194,30 @@
   "open": "Power with the random-entry condition (needs a bar simulation); a pooled test of the forward trades with the history; the rate of trades in the forward period."
  },
  {
+  "id": "D12-size-new-coins",
+  "title": "Frozen sizing rules on coins never used",
+  "date": "2026-12-25",
+  "question": "Do the two frozen sizing rules (rule 1: win probability of the frozen model; rule 2: rule 1 times a volatility factor), applied unchanged to the 1017 trades of coins that were never used to fit them, give a gain that is not chance?",
+  "data": "The 2502 survivorship-free trades of D01, of which 1017 on 254 new coins (not in the 50 perpetuals); entry features and volatility computed at the entry bar on the point-in-time bars; the model, scaler and constants read from frozen_size.json and frozen_size_vol.json, nothing refitted; gain per trade in points; week-block bootstrap (2000 draws) and weight shuffle (2000 permutations), seed 20261227; 0 trades excluded.",
+  "criteria": "Written in the header of run_size_pit.py before any computation on these trades (commit 86cb2f4; code 4357e72; result bbac3e0). R1: rule 1 on the new coins is confirmed if g1 > 0, bootstrap 5th percentile > 0 and shuffle p < 0.05; rejected if g1 <= 0; inconclusive otherwise. R2: the same test on rule 2; the volatility factor adds if g2 - g1 > 0 and the 5th percentile of the difference > 0. Trades with a missing value are excluded; above 10 percent both verdicts are inconclusive. Reported, not criteria: all trades and old coins, by year, weights, portfolio Sharpe ratios, within-week gain. The checks on winsorised returns, without 2025, by fifth of p and on the concentration were made after the result.",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "run_size_pit.py",
+   "curves_size_pit.py",
+   "report/2026-12-24/build_detail_D.py"
+  ],
+  "result_files": [
+   "size_pit.json",
+   "size_pit_trades.csv",
+   "size_pit_years.csv",
+   "size_pit_curves.csv"
+  ],
+  "verdict": "confirmed",
+  "verdict_line": "Pre-registered on the new coins: rule 1 confirmed (g +0.50 point per trade, 5th percentile +0.20, shuffle p 0.002, within-week +0.40); rule 2 inconclusive (g +0.52, 5th percentile +0.04, shuffle p 0.084); volatility factor not shown (+0.02, 5th percentile -0.62). The money gain rests on few coins and on 2025-2026, and on the old coins it is near zero (+0.06). Same dates as the training trades: new coins, not a new period.",
+  "decision": "No rule changed; the forward test of the frozen sizing rules stays the decision test.",
+  "open": "Rule 3 (open interest) on these coins needs open-interest downloads; a new period (forward data) is needed to remove the time overlap with the training trades."
+ },
+ {
   "id": "D06-forward",
   "title": "Forward tests and the forward procedure",
   "date": "2026-12-24",

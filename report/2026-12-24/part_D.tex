@@ -513,6 +513,76 @@ Pre-registered outcome: Q2 true for M1 and false for M2 (and for the raw return 
 Power with the random-entry condition (needs a simulation of bars); a pooled test of the forward trades with the history; the rate of trades in the forward period, which sets the months of M1.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Frozen sizing rules on coins never used}\label{st:D12-size-new-coins}
+\verdictcard{Do the two frozen sizing rules (study~\ref{st:C02-freeze-size} for rule 1, study~\ref{st:C05-freeze-vol} for rule 2), applied unchanged to the \dlNNew{} trades of coins that were never used to fit them, give a gain that is not chance?}
+{Rule 1 is confirmed on the new coins (pre-registered criterion R1): gain \dlGOneNew{} point per trade, 5th percentile \dlLoOneNew{}, shuffle $p$ \dlPOneNew{}, and \dlWkOneNew{} point within the same week, so the gain does not only come from the time overlap with the training trades. Rule 2 is inconclusive (R2): gain \dlGTwoNew{}, 5th percentile \dlLoTwoNew{}, but shuffle $p$ \dlPTwoNew{}. The volatility factor is not shown: rule 2 minus rule 1 is \dlDiff{} point, 5th percentile \dlDiffLo{}. The money gain is smaller and less sure than the ranking: it rests on few coins and on 2025 and 2026, and on the old coins of this universe it is near zero (\dlGOneOld{}).}
+{No rule changed. The forward test of the frozen sizing rules stays the decision test.}
+
+\paragraph{Question and why now.}
+The sizing rules were fitted and frozen on the 50 perpetuals of the earlier studies. Their walk-forward result could only be shown on the same coins. Study~\ref{st:D01-pit-universe} built a point-in-time universe in which \dlNNew{} of the \dlN{} trades are on coins that none of these studies used (\dlNCoinsNew{} coins). This is the first test of the frozen rules on coins they never saw, so we ask whether the gain of the rules is still there.
+
+\paragraph{Data and protocol.}
+Script \texttt{run\_size\_pit.py}; result files \texttt{size\_pit.json}, \texttt{size\_pit\_trades.csv}, \texttt{size\_pit\_years.csv}; the curves of the figure come from \texttt{curves\_size\_pit.py} (\texttt{size\_pit\_curves.csv}). The trades are the \dlN{} trades of D01 (the script checks that they equal \texttt{pit\_universe\_trades.csv}). Rule 1 is $w_1 = \mathrm{clip}(p/\text{base rate}, 0, 2)$, where $p$ is the probability of the logistic model fixed on \dlFitDate{} from \dlFeat{} entry features and \dlTrain{} trades. Rule 2 is $w_2 = w_1 \cdot \mathrm{clip}(\sigma_{\text{median}}/\sigma, 0, 2)/\text{scale}$, where $\sigma$ is the standard deviation of the 100 previous 4-hour log returns. The scaler, the coefficients and the constants are read from the two frozen files, nothing is refitted. The features are computed at the entry bar on the point-in-time bars, with the same code as the earlier studies. As a data check, on the \dlDataN{} trades of the old coins the probability $p$ computed on the point-in-time bars and on the older bars agree (median difference zero, correlation \dlCorrData{}). \dlExcl{} trades were excluded for a missing value. The gain is $g = \sum (w - \bar w)\, r / n$, in points of return per trade. Its interval is a bootstrap of whole calendar weeks (\dlDraws{} draws), and the shuffle $p$ is the share of \dlDraws{} permutations of the weights with a gain at least as large. Seed \dlSeed{}.
+
+\paragraph{Pre-registered decisions.}
+Written in the header of \texttt{run\_size\_pit.py} (commit 86cb2f4, before any computation on these trades; the code was committed in 4357e72 before the run, and the result in bbac3e0). The header is unchanged in the final file. The main population is the \dlNNew{} trades of the new coins; all trades and the old coins are secondary.
+
+\begin{table}[H]\centering\small\caption{Pre-registered criteria of D12 and their outcome.}\label{tab:d12crit}
+{\begin{tabular}{@{}p{1.0cm}p{5.6cm}p{4.2cm}p{1.9cm}@{}}\toprule
+Id & Rule written before the run & Measured (new coins) & Outcome \\\midrule
+R1 & rule 1: confirmed if $g_1>0$ and bootstrap 5th percentile $>0$ and shuffle $p<0.05$; rejected if $g_1\le 0$; inconclusive otherwise & $g_1$ \dlGOneNew{}, 5th percentile \dlLoOneNew{}, $p$ \dlPOneNew{} & confirmed \\
+R2 & rule 2: the same test on $g_2$ & $g_2$ \dlGTwoNew{}, 5th percentile \dlLoTwoNew{}, $p$ \dlPTwoNew{} & inconclusive \\
+R2b & the volatility factor adds if $g_2-g_1>0$ and the 5th percentile of the difference $>0$ & difference \dlDiff{}, 5th percentile \dlDiffLo{} & not shown \\
+Miss & trades with a missing feature are excluded and counted; above 10 \% of the new trades both verdicts are inconclusive & \dlExcl{} trades excluded & not triggered \\
+Wk & if a verdict is confirmed but the within-week gain is $\le 0$, the gain may come from the time overlap & within-week $g_1$ \dlWkOneNew{} & overlap not the cause \\\bottomrule
+\end{tabular}}
+\end{table}
+Reported but not criteria (written in the header): the same numbers on all trades and on the old coins; by year; the mean weight and the correlation of $p$ with the return; the Sharpe ratio of the 4-hour equal-weight portfolio for equal weight, rule 1 and rule 2. The header estimated the power before the run: with a standard deviation of the weights of \dlSdPre{} to \dlSdPreHi{}, a gain of \dlPwLo{} point had a probability of detection of \dlPdLo{} to \dlPdHi{}. The standard deviation of the weights of rule 1 on the new coins is \dlSdWNew{}, inside this range.
+
+\paragraph{Results.}
+Table~\ref{tab:d12grp} gives the three populations. On the new coins the mean return of a trade is only \dlMeanNew{}, yet rule 1 adds \dlGOneNew{} point per trade, with an interval of \dlLoOneNew{} to \dlHiOneNew{} (5th to 95th percentile). Rule 2 adds \dlGTwoNew{}, with a wider interval (\dlLoTwoNew{} to \dlHiTwoNew{}) and a shuffle $p$ of \dlPTwoNew{}, above the limit of \dlAlpha{}. On all trades the gains are \dlGOneAll{} and \dlGTwoAll{}; on the old coins, which are the coins of the earlier studies that stay in this universe, rule 1 gives \dlGOneOld{} (interval \dlLoOneOld{} to \dlHiOneOld{}) and rule 2 gives \dlGTwoOld{}. The gain therefore comes from the new coins, and the old coins give nothing more.
+
+\dtabw{Gain per trade (points) of the two frozen rules, by population. 5th / 95th: week-block bootstrap; $p$: weight shuffle; ``within week'': weights taken minus their week mean.}{lrrrrrrrrrr}{Population & $n$ & Mean per trade & $g_1$ & 5th / 95th & $p_1$ & Within week & $g_2$ & 5th / 95th & $p_2$ & Within week}\label{tab:d12grp}
+\rows{tables_detail/D_sp_groups.tex}
+\dtabwend
+
+\begin{figure}[H]\centering\includegraphics[width=.95\linewidth]{fig_d12}
+\caption{Top: growth of 1 (log scale) of the 4-hour equal-weight portfolio of D01 with equal weights (grey), rule 1 (blue) and rule 2 (orange), for all coins (left) and for the new coins (right); the Sharpe ratio is in the legend and the final value at the right end. Each weighted series is divided by its mean weight in the group (\dlMeanWOne{} for rule 1 and \dlMeanWTwo{} for rule 2 on the new coins), so that the mean exposure is the same for the three curves; the dotted line is \dlCut{}. Fees included, funding not charged. Bottom left: win rate of the new-coin trades by fifth of the frozen probability $p$ (computed after the result, not pre-registered). Bottom right: gain by year on the new coins. The curves are not a criterion; the criteria are those of Table~\ref{tab:d12crit}.}\label{fig:d12}
+\end{figure}
+
+The curves show what the gain means in money. On the new coins, equal weight ends at about its start with a Sharpe ratio of \dlShNewEq{} (\dlShLNewEq{} from \dlCut{}); rule 1 gives \dlShNewOne{} (\dlShLNewOne{}); rule 2 gives \dlShNewTwo{} (\dlShLNewTwo{}). On all coins the three Sharpe ratios are \dlShAllEq{}, \dlShAllOne{} and \dlShAllTwo{} (from \dlCut{}: \dlShLAllEq{}, \dlShLAllOne{}, \dlShLAllTwo{}); Table~\ref{tab:d12port}. The Sharpe ratios are not criteria. The weights improve the portfolio, but on the new coins the portfolio itself is flat, so the improvement is a smaller loss and not a profit.
+
+\dtabw{Sharpe ratio of the 4-hour equal-weight portfolio (each trade scaled by its weight), full period and from \dlCut{}. Not a criterion.}{lrrrr}{Weights & All, full & All, from 2022 & New, full & New, from 2022}\label{tab:d12port}
+\rows{tables_detail/D_sp_port.tex}
+\dtabwend
+
+\dtabw{Gain by year (points per trade): new coins (main population) and all coins. Rule 1 and rule 2 weights.}{lrrrrrrr}{Year & $n$ new & Mean new & $g_1$ new & $g_2$ new & $n$ all & $g_1$ all & $g_2$ all}\label{tab:d12year}
+\rows{tables_detail/D_sp_years.tex}
+\dtabwend
+
+\paragraph{Doubts and controls.}
+\emph{Is the gain only a time effect?} The new coins trade on the same dates as the training trades, so a model could gain on dates alone. The pre-registered within-week gain removes the week mean of the weights: it is \dlWkOneNew{} point for rule 1 on the new coins, still above zero, so the ranking works inside a week, between coins.
+\emph{Is rule 2 better than rule 1?} Not shown. The difference is \dlDiff{} point with a 5th percentile of \dlDiffLo{}: the interval is wide, so the data cannot separate the two rules. Rule 2 has a larger spread of weights (\dlSdWTwoNew{} against \dlSdWNew{}), which makes its gain less sure.
+
+\emph{Checks made after the result (not pre-registered; recomputed from \texttt{size\_pit\_trades.csv}).} With returns winsorised at 1\,\% and 99\,\%, on the new coins, the gains are \dlWinOne{} for rule 1 and \dlWinTwo{} for rule 2. Without the year 2025 they are \dlNoYOne{} and \dlNoYTwo{}. The Spearman correlation of $p$ with the return is \dlSpear{} (the correlation reported by the script is \dlCorrNew{}). By fifth of $p$ the win rate rises from \dlWinLo{} to \dlWinHi{} (Table~\ref{tab:d12quint}, Figure~\ref{fig:d12}): the model ranks the probability of a win on coins it never saw, which the walk-forward on the 50 perpetuals could only show on the same coins. The mean return by fifth does not rise in the same way. Concentration: the 5 coins with the largest contribution (\dlTopCoins{}) give \dlTopCoinShare{} of the sum of the gain of rule 1, and removing the 10 largest trade contributions leaves \dlNoTen{} point. These checks were made after seeing the result and could be chosen to look good or bad; they are reported to show how much the money gain depends on a few trades.
+
+\dtabw{New coins, by fifth of the frozen probability $p$ (computed after the result, not pre-registered): trades, mean $p$, win rate and mean net return per trade.}{rrrrr}{Fifth & $n$ & Mean $p$ & Win rate & Mean return}\label{tab:d12quint}
+\rows{tables_detail/D_sp_quint.tex}
+\dtabwend
+
+\paragraph{What we got wrong.}
+Nothing found in the procedure. One result was not predicted, because no prediction was written for the old coins: their gain in this universe is \dlGOneOld{}, below the walk-forward gain of rule 1 on the 50 perpetuals (+0.37 point), although the rules were fitted mostly on these coins.
+
+\paragraph{Limits.}
+Same dates as the training trades: these are new coins, not a new period. The money gain is concentrated in a few coins and in 2025 and 2026 (Table~\ref{tab:d12year}). On the old coins of this universe the gain is near zero. Rule 3 (open interest) is not tested here. Nothing in this record is frozen or changed.
+
+\paragraph{Decision.}
+Pre-registered outcome: R1 confirmed, R2 inconclusive, volatility factor not shown. No rule is changed and nothing new is frozen; the forward test of the frozen sizing rules (studies~\ref{st:C02-freeze-size} and~\ref{st:C05-freeze-vol}) stays the decision test. Files: \texttt{results/size\_pit.json}; figure \texttt{fig\_d12.pdf}.
+
+\paragraph{Open.}
+Rule 3 on these coins needs open-interest downloads for the \dlNCoinsNew{} coins. A test on a new period (the forward data) is the only way to remove the time overlap; study~\ref{st:D01-pit-universe} gives the universe.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Forward tests and the forward procedure}\label{st:D06-forward}
 \verdictcard{What do the six frozen forward tests show after the first \dgDays{} days, and is the procedure that downloads the data and scores them correct?}
 {Frozen, no information yet (the pre-registered verdict of each rule is ``inconclusive, keep collecting''). Forward trades on \dgRunDate{}: breakout on 8 coins \dgBoN{} of \dgBoNeed{}, gate \dgGaKept{} kept of \dgGaNeed{}, the three sizing rules 0 of \dgSizeNeed{} each, top 50 0 of \dgPitNeed{}. A review of the procedure found four errors; all were fixed before any forward trade on the new universes and no baseline changed.}

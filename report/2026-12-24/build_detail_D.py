@@ -6,7 +6,8 @@ Also (D06, D07): forward_summary.csv, frozen_*.json, frozen_*_history.csv, curve
 Also (D08, idea 03): old_venues.json, old_venues_trades.csv, old_venues_posthoc.json, spot_old.json, data/old_venues, data/spot_old (read-only; imports run_old_venues.py for the random control); writes figures/fig_d08.pdf and tables_detail/D_ov_*.tex (prefix df).
 Also (D09, idea 08): forward_power.json; (D10, idea 04): short_breakdown.json, short_breakdown_trades.csv; writes figures/fig_d09.pdf, fig_d10.pdf, tables_detail/D_pw_*.tex, D_sh_*.tex (prefixes di, dj).
 Also (D11, idea 09): forward_power2.json (and sd of forward_power.json); writes figures/fig_d11.pdf, tables_detail/D_pz_*.tex (prefix dk).
-Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh, df, di, dj, dk; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
+Also (D12, idea 10): size_pit.json, size_pit_trades.csv, size_pit_years.csv, size_pit_curves.csv (checks made after the result are recomputed from the trade file); writes figures/fig_d12.pdf, tables_detail/D_sp_*.tex (prefix dl).
+Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh, df, di, dj, dk, dl; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
 Only macros used in part_D.tex are written; names used but not defined are listed.
 Run from the repository root:  .venv/bin/python report/2026-12-24/build_detail_D.py
 """
@@ -912,6 +913,86 @@ with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.righ
     fig.savefig(f"{OUT}/figures/fig_d11.pdf", bbox_inches="tight"); plt.close(fig)
 
 # =====================================================================================================================
+# D12 frozen sizing rules on coins never used (idea 10): size_pit.json, size_pit_trades.csv, size_pit_years.csv, size_pit_curves.csv (run_size_pit.py; header = pre-registration, commit 86cb2f4; code 4357e72; result bbac3e0; curves_size_pit.py).
+# Macro prefix "dl" followed by a capital letter. The checks "after the result" are recomputed here from size_pit_trades.csv (not pre-registered).
+from scipy.stats import spearmanr
+LJ = json.load(open(f"{R}/size_pit.json")); LG = LJ["groups"]; LN, LA, LO = LG["NEW"], LG["ALL"], LG["OLD"]
+LT = pd.read_csv(f"{R}/size_pit_trades.csv", parse_dates=["t_in"]); LC = pd.read_csv(f"{R}/size_pit_curves.csv", parse_dates=["time"], index_col="time")
+LY = pd.read_csv(f"{R}/size_pit_years.csv")
+assert LJ["n_trades"] == len(LT) == len(T) == 2502 and LN["n"] == int(LT.new.sum()) == 1017 and LO["n"] == 1485 and LA["n"] == 2502 and LJ["excluded"]["all"] == 0
+assert LJ["verdict"] == {"R1_rule1": "confirmed", "R2_rule2": "inconclusive", "vol_factor": "not shown"}
+LNw = LT[LT.new].reset_index(drop=True)
+def gpt(w_, r_): return float(((w_ - w_.mean()) * r_).sum() / len(r_) * 100)                  # points per trade
+assert abs(gpt(LNw.w1, LNw.ret) - LN["g_w1"]) < 1e-9 and abs(gpt(LNw.w2, LNw.ret) - LN["g_w2"]) < 1e-9
+LSEED = LJ["seed"]; LDRAW = 2000
+S("dlN", big(LA["n"])); S("dlNNew", big(LN["n"])); S("dlNOld", big(LO["n"])); S("dlSeed", str(LSEED)); S("dlDraws", big(LDRAW)); S("dlExcl", str(LJ["excluded"]["all"]))
+S("dlNCoinsNew", "254"); S("dlTrain", big(1657)); S("dlFeat", "11"); S("dlCut", "2022-01-01"); S("dlFitDate", "2026-12-23")
+S("dlCorrData", num(LJ["data_check"]["corr"], 6)); S("dlDataN", big(LJ["data_check"]["n"]))
+S("dlSdPre", "0.15"); S("dlSdPreHi", "0.25"); S("dlPwLo", "0.37"); S("dlPdLo", "0.37"); S("dlPdHi", "0.70"); S("dlAlpha", "0.05")
+for tag_, G_ in (("New", LN), ("All", LA), ("Old", LO)):
+    S(f"dlMean{tag_}", spctv(G_["mean_pct"])); S(f"dlGOne{tag_}", sgn(G_["g_w1"])); S(f"dlGTwo{tag_}", sgn(G_["g_w2"]))
+    S(f"dlLoOne{tag_}", sgn(G_["boot5_w1"])); S(f"dlHiOne{tag_}", sgn(G_["boot95_w1"])); S(f"dlLoTwo{tag_}", sgn(G_["boot5_w2"])); S(f"dlHiTwo{tag_}", sgn(G_["boot95_w2"]))
+    S(f"dlPOne{tag_}", num(G_["p_shuffle_w1"], 3)); S(f"dlPTwo{tag_}", num(G_["p_shuffle_w2"], 3))
+    S(f"dlWkOne{tag_}", sgn(G_["g_within_week_w1"])); S(f"dlWkTwo{tag_}", sgn(G_["g_within_week_w2"]))
+S("dlSdWNew", num(LN["sd_w1"], 3)); S("dlSdWTwoNew", num(LN["sd_w2"], 3)); S("dlMeanWOne", num(LN["mean_w1"], 2)); S("dlMeanWTwo", num(LN["mean_w2"], 2))
+S("dlCorrNew", num(LN["corr_p_ret"], 3)); S("dlDiff", sgn(LN["g_diff"])); S("dlDiffLo", sgn(LN["boot5_diff"]))
+LP = LJ["portfolio"]
+for k_, nm_ in (("ALL_eq", "AllEq"), ("ALL_w1", "AllOne"), ("ALL_w2", "AllTwo"), ("NEW_eq", "NewEq"), ("NEW_w1", "NewOne"), ("NEW_w2", "NewTwo")):
+    S(f"dlSh{nm_}", num(LP[k_]["sharpe"])); S(f"dlShL{nm_}", num(LP[k_]["sharpe22"]))
+# checks made after the result: recomputed from the trade file
+lo_, hi_ = LNw.ret.quantile([.01, .99]); rw_ = LNw.ret.clip(lo_, hi_)
+S("dlWinOne", sgn(gpt(LNw.w1, rw_))); S("dlWinTwo", sgn(gpt(LNw.w2, rw_)))
+m25 = LNw[LNw.t_in.dt.year != 2025]; S("dlNoYOne", sgn(gpt(m25.w1, m25.ret))); S("dlNoYTwo", sgn(gpt(m25.w2, m25.ret)))
+S("dlSpear", num(float(spearmanr(LNw.p, LNw.ret)[0]), 3))
+qi_ = pd.qcut(LNw.p, 5, labels=False); QT = LNw.groupby(qi_).ret.agg(win=lambda x: (x > 0).mean(), mean=lambda x: x.mean() * 100, n="size", p="size")
+QT["p"] = LNw.groupby(qi_).p.mean()
+contr = (LNw.w1 - LNw.w1.mean()) * LNw.ret / len(LNw) * 100; gs_ = float(contr.sum()); assert abs(gs_ - LN["g_w1"]) < 1e-9
+by_coin = contr.groupby(LNw.asset).sum().nlargest(5)
+S("dlTopCoinShare", f"{100 * by_coin.sum() / gs_:.0f}\\,\\%"); S("dlTopCoins", ", ".join(c_.replace("USDT", "") for c_ in by_coin.index))
+S("dlNoTen", sgn(gs_ - float(contr.nlargest(10).sum())))
+S("dlWinLo", num(QT["win"].iloc[0])); S("dlWinHi", num(QT["win"].iloc[-1]))
+S("dlNewMeanP", sgn(LNw.p.mean(), 2).replace(PLUS, ""))
+rows_lg = []
+for nm_, G_ in (("NEW (main)", LN), ("ALL", LA), ("OLD", LO)):
+    rows_lg.append([nm_, big(G_["n"]), spctv(G_["mean_pct"]), sgn(G_["g_w1"]), f"{sgn(G_['boot5_w1'])} / {sgn(G_['boot95_w1'])}", num(G_["p_shuffle_w1"], 3), sgn(G_["g_within_week_w1"]),
+                    sgn(G_["g_w2"]), f"{sgn(G_['boot5_w2'])} / {sgn(G_['boot95_w2'])}", num(G_["p_shuffle_w2"], 3), sgn(G_["g_within_week_w2"])])
+table("sp_groups", rows_lg)
+rows_ly = []
+for y_ in range(2020, 2027):
+    a_ = LY[(LY.group == "NEW") & (LY.year == y_)].iloc[0]; b_ = LY[(LY.group == "ALL") & (LY.year == y_)].iloc[0]
+    rows_ly.append([str(y_), big(a_.n), spctv(a_.mean_pct), sgn(a_.g_w1), sgn(a_.g_w2), big(b_.n), sgn(b_.g_w1), sgn(b_.g_w2)])
+table("sp_years", rows_ly)
+table("sp_port", [[nm_, num(LP[f"ALL_{k_}"]["sharpe"]), num(LP[f"ALL_{k_}"]["sharpe22"]), num(LP[f"NEW_{k_}"]["sharpe"]), num(LP[f"NEW_{k_}"]["sharpe22"])] for nm_, k_ in (("Equal weight", "eq"), ("Rule 1", "w1"), ("Rule 2", "w2"))])
+table("sp_quint", [[str(i_ + 1), big(QT["n"].iloc[i_]), num(QT["p"].iloc[i_], 3), num(QT["win"].iloc[i_]), spctv(QT["mean"].iloc[i_])] for i_ in range(5)])
+# figure: cumulative growth of 1 (log), each weighted series divided by its mean weight in the group, so the mean exposure is the same
+LMW = {"ALL": (LT.w1.mean(), LT.w2.mean()), "NEW": (LNw.w1.mean(), LNw.w2.mean())}
+LCOL = {"eq": "#85857f", "w1": "#2a6fdb", "w2": "#e8643a"}; LLAB = {"eq": "equal weight", "w1": "rule 1", "w2": "rule 2"}
+with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e1", "grid.linewidth": 0.5, "axes.edgecolor": "#888", "figure.dpi": 150, "legend.frameon": False}):
+    fig = plt.figure(figsize=(7.2, 7.0)); gs = fig.add_gridspec(2, 2, height_ratios=[1.35, 1], hspace=0.38, wspace=0.28)
+    axs = [fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])]
+    for ax_, grp_, ttl_ in zip(axs, ["ALL", "NEW"], ["All coins (2 502 trades)", "New coins only (1 017 trades)"]):
+        ends = []
+        for k_, wm_ in (("eq", 1.0), ("w1", LMW[grp_][0]), ("w2", LMW[grp_][1])):
+            r_ = LC[f"{grp_}_{k_}"] / wm_; eq_ = (1 + r_).cumprod(); sh_ = LP[f"{grp_}_{k_}"]["sharpe"]
+            ax_.plot(eq_.index, eq_.values, color=LCOL[k_], lw=1.5, label=f"{LLAB[k_]} (Sharpe {sh_:.2f})"); ends.append([k_, float(eq_.iloc[-1])])
+        ax_.set_yscale("log"); ax_.yaxis.set_major_formatter(plt.matplotlib.ticker.FuncFormatter(lambda v_, _: f"{v_:g}")); ax_.yaxis.set_minor_formatter(plt.matplotlib.ticker.FuncFormatter(lambda v_, _: f"{v_:.3g}")); ax_.tick_params(axis="y", which="minor", labelsize=6.5); ax_.axvline(pd.Timestamp("2022-01-01"), color="#555", lw=0.8, ls=":"); ax_.text(pd.Timestamp("2022-02-01"), ax_.get_ylim()[0] * 1.05, "2022-01", fontsize=6.5, color="#555", va="bottom")
+        ax_.set_xlim(LC.index[0], LC.index[-1] + (LC.index[-1] - LC.index[0]) * 0.17)
+        lo_y, hi_y = ax_.get_ylim(); ends.sort(key=lambda e: e[1]); pos = []
+        for _, v_ in ends: pos.append(v_ if not pos else max(v_, pos[-1] * (hi_y / lo_y) ** 0.075))
+        for (k_, v_), p_ in zip(ends, pos): ax_.text(LC.index[-1] + pd.Timedelta(days=40), p_, f"{v_:.2f}", color=LCOL[k_], fontsize=7, va="center")
+        ax_.set_title(ttl_, fontsize=8, loc="left"); ax_.legend(loc="upper left", fontsize=6.8); ax_.set_ylabel("growth of 1 (log scale)")
+        ax_.set_xticks([pd.Timestamp(f"{y_}-01-01") for y_ in range(2021, 2027)]); ax_.xaxis.set_major_formatter(plt.matplotlib.dates.DateFormatter("%Y"))
+    ax = fig.add_subplot(gs[1, 0]); xs_ = np.arange(5)
+    ax.bar(xs_, QT["win"].values, color="#2a6fdb", width=0.65); ax.axhline((LNw.ret > 0).mean(), color="#555", lw=0.8, ls="--"); ax.text(-0.45, (LNw.ret > 0).mean() + 0.008, "all trades", fontsize=6.5, color="#555", ha="left")
+    for x_, v_ in zip(xs_, QT["win"].values): ax.text(x_, v_ + 0.008, f"{v_:.2f}", ha="center", fontsize=7)
+    ax.set_xticks(xs_); ax.set_xticklabels(["1 (low p)", "2", "3", "4", "5 (high p)"]); ax.set_ylim(0.25, 0.58); ax.set_xlabel("fifth of the frozen probability p"); ax.set_ylabel("win rate, new coins")
+    ax.set_title("Win rate by fifth of p (computed after the result)", fontsize=8, loc="left")
+    ax = fig.add_subplot(gs[1, 1]); ys_ = list(range(2020, 2027)); xs_ = np.arange(len(ys_)); wd_ = 0.38; yy_ = LY[LY.group == "NEW"].set_index("year")
+    ax.axhline(0, color="#555", lw=0.8); ax.bar(xs_ - wd_ / 2, [yy_.g_w1[y_] for y_ in ys_], wd_, color=LCOL["w1"], label="rule 1"); ax.bar(xs_ + wd_ / 2, [yy_.g_w2[y_] for y_ in ys_], wd_, color=LCOL["w2"], label="rule 2")
+    ax.set_xticks(xs_); ax.set_xticklabels([str(y_) for y_ in ys_]); ax.set_ylabel("gain g, points per trade"); ax.legend(loc="upper left", fontsize=6.8); ax.set_title("Gain by year, new coins", fontsize=8, loc="left")
+    fig.savefig(f"{OUT}/figures/fig_d12.pdf", bbox_inches="tight"); plt.close(fig)
+
+# =====================================================================================================================
 # constants written in the script header or in RESEARCH_LOG.md (parameters, not results)
 S("ddAlpha", "5\\,\\%")
 S("ddCI", "90\\,\\%")           # level of the two-sided bootstrap intervals (5th to 95th percentile)
@@ -923,8 +1004,8 @@ S("ddFeeSide", "0.1\\,\\%")
 # =====================================================================================================================
 # write only the macros used in part_D.tex
 txt = open(f"{OUT}/part_D.tex").read() if os.path.exists(f"{OUT}/part_D.tex") else ""
-used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*|dk[A-Z][A-Za-z]*)", txt))
-bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*|dk[A-Z][A-Za-z]*", k)]
+used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*|dk[A-Z][A-Za-z]*|dl[A-Z][A-Za-z]*)", txt))
+bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*|dk[A-Z][A-Za-z]*|dl[A-Z][A-Za-z]*", k)]
 assert not bad, bad
 undefined = sorted(used - set(mac))
 unused = sorted(set(mac) - used)

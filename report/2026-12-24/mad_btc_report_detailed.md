@@ -53,6 +53,7 @@ Data cutoff 2026-12-24. One block per study, stable ids. Numbers are the values 
 - `D09-forward-power` Power of the frozen forward tests — **no information**: A measurement, not a pass or fail test: at n = 200 the probability of ACCEPT is 0.036 for a zero edge, 0.076 for one point and 0.144 for the historical +1.94 points; the smallest edge detected with probability 0.8 is above 5 points at n = 100 and 200, 4.4 at n = 400 and 3.2 at n = 800. P2 false, P3 true; P4 triggered but not applicable (estimate: about 8900 trades, 24 years). Power is an upper bound. (decision: Nothing frozen, no rule changed; every report of the frozen_pit verdict at n = 200 must say that a non-accept does not exclude an edge of one point per trade (P3); no second-look file is written (P4 not applicable).)
 - `D10-short-breakdown` Mirror short rule (breakdown) on the point-in-time perpetuals — **negative**: Pre-registered verdict not confirmed (S1, S2, S3 false): 2262 trades, mean -0.84 percent after funding, interval [-2.49, +0.69]; random short entries give -0.33 percent and the rule is below them (p 0.915); NEW coins -0.52 percent. Funding costs the short 0.15 points per trade. Only 2022 and 2026 are positive. Portfolio Sharpe: short -0.05, long 0.90, long plus short 0.41. (decision: Idea closed; nothing frozen, no forward test, no rule changed. The short side does not add to the long rule on these trades.)
 - `D11-forward-power2` Power of two other forward measures — **no information**: None qualifies: at the 2022+ effect M1 needs 2000 trades (64 months; power 0.40 at 24 months), the raw return never reaches 80 percent within 3000 trades, M2 not within 120 months (power 0.38). At the whole-period effect M1 needs 1550 trades (49 months) and M2 72 months. P(accept | 0) is 0.03 to 0.05. M1 usable, M2 not. Power is an upper bound. (decision: No seventh forward test frozen, nothing changed; next step is the closing decision: watch only, the rule is not traded, the weekly forward timer continues.)
+- `D12-size-new-coins` Frozen sizing rules on coins never used — **confirmed**: Pre-registered on the new coins: rule 1 confirmed (g +0.50 point per trade, 5th percentile +0.20, shuffle p 0.002, within-week +0.40); rule 2 inconclusive (g +0.52, 5th percentile +0.04, shuffle p 0.084); volatility factor not shown (+0.02, 5th percentile -0.62). The money gain rests on few coins and on 2025-2026, and on the old coins it is near zero (+0.06). Same dates as the training trades: new coins, not a new period. (decision: No rule changed; the forward test of the frozen sizing rules stays the decision test.)
 - `D06-forward` Forward tests and the forward procedure — **frozen**: Six rules frozen; forward trades 1 of 100 (8 coins), 0 of 100 kept (gate), 0 of 200 each (three sizing rules, top 50): every pre-registered verdict is inconclusive. The review of the procedure found four errors, fixed before any forward trade on the new universes; no baseline changed. (decision: Nothing accepted or rejected; no threshold changed. Tests continue by one weekly command. Time needed about 18 months (8 coins), 23 (gate), 8 to 9 (sizing), 6 to 7 (top 50) at historical rates.)
 - `D07-vs-btc` Cumulative return of the frozen strategies against Bitcoin — **no information**: Descriptive: since 2019 the 8-coin breakout has a lower CAGR than Bitcoin (30.5 against 37.9 percent) but a drawdown of 21 against 77 percent; since 2022 Bitcoin gives 0.9 percent a year and the breakout 16.5. In the forward period the breakout lost 0.3 percent because it was mostly out of the market, which is not evidence of an edge. (decision: Nothing frozen, no rule changed; the curves are a summary, not a new test.)
 
@@ -2303,7 +2304,7 @@ Five verdicts, each waiting for its count. If the sizing rules are rejected, the
 
 # Survivorship-free universe
 
-All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)), then tests a volume-weighted portfolio on the same universe (study [4.3](#st:D03-volume-weighted)), charges the funding rate on the trades of D01 (study [4.4](#st:D04-funding)), then applies the same rule to a period that was never used, Binance spot in 2018 and 2019 (study [4.5](#st:D05-spot2018)), and repeats it on 2017 to 2019 data of three older exchanges, Bitfinex, Coinbase and Bitstamp (study [4.6](#st:D08-old-venues)). The two last records are different: study [4.10](#st:D06-forward) records the six frozen forward tests and the procedure that updates them (it includes the sixth freeze, made after D01 to D05 were written), and study [4.11](#st:D07-vs-btc) draws the cumulative return of the frozen strategies against Bitcoin. Nothing else in this chapter is frozen and no rule was changed.
+All earlier studies of Part I and of chapters A to C used coins that were chosen in 2026 and are mostly still listed. A rule tested on such coins can look better than it was, because the coins that were delisted or collapsed are missing. This chapter repeats the frozen breakout on a universe that was built to remove that bias (study [4.1](#st:D01-pit-universe)), then records one finding that was not planned and was written after seeing the result (study [4.2](#st:D02-selection-effect)), then tests a volume-weighted portfolio on the same universe (study [4.3](#st:D03-volume-weighted)), charges the funding rate on the trades of D01 (study [4.4](#st:D04-funding)), then applies the same rule to a period that was never used, Binance spot in 2018 and 2019 (study [4.5](#st:D05-spot2018)), and repeats it on 2017 to 2019 data of three older exchanges, Bitfinex, Coinbase and Bitstamp (study [4.6](#st:D08-old-venues)). The two last records are different: study [4.11](#st:D06-forward) records the six frozen forward tests and the procedure that updates them (it includes the sixth freeze, made after D01 to D05 were written), and study [4.12](#st:D07-vs-btc) draws the cumulative return of the frozen strategies against Bitcoin. Nothing else in this chapter is frozen and no rule was changed.
 
 ## Point-in-time universe with delisted coins
 
@@ -3086,6 +3087,122 @@ Pre-registered outcome: Q2 true for M1 and false for M2 (and for the raw return 
 
 Power with the random-entry condition (needs a simulation of bars); a pooled test of the forward trades with the history; the rate of trades in the forward period, which sets the months of M1.
 
+## Frozen sizing rules on coins never used
+
+**Verdict card.** Question: Do the two frozen sizing rules (study [3.2](#st:C02-freeze-size) for rule 1, study [3.6](#st:C05-freeze-vol) for rule 2), applied unchanged to the 1 017 trades of coins that were never used to fit them, give a gain that is not chance? Verdict: Rule 1 is confirmed on the new coins (pre-registered criterion R1): gain \(+\)0.50 point per trade, 5th percentile \(+\)0.19, shuffle \(p\) 0.002, and \(+\)0.40 point within the same week, so the gain does not only come from the time overlap with the training trades. Rule 2 is inconclusive (R2): gain \(+\)0.52, 5th percentile \(+\)0.04, but shuffle \(p\) 0.084. The volatility factor is not shown: rule 2 minus rule 1 is \(+\)0.02 point, 5th percentile \(-\)0.62. The money gain is smaller and less sure than the ranking: it rests on few coins and on 2025 and 2026, and on the old coins of this universe it is near zero (\(+\)0.06). Decision: No rule changed. The forward test of the frozen sizing rules stays the decision test.
+
+#### Question and why now.
+
+The sizing rules were fitted and frozen on the 50 perpetuals of the earlier studies. Their walk-forward result could only be shown on the same coins. Study [4.1](#st:D01-pit-universe) built a point-in-time universe in which 1 017 of the 2 502 trades are on coins that none of these studies used (254 coins). This is the first test of the frozen rules on coins they never saw, so we ask whether the gain of the rules is still there.
+
+#### Data and protocol.
+
+Script `run_size_pit.py`; result files `size_pit.json`, `size_pit_trades.csv`, `size_pit_years.csv`; the curves of the figure come from `curves_size_pit.py` (`size_pit_curves.csv`). The trades are the 2 502 trades of D01 (the script checks that they equal `pit_universe_trades.csv`). Rule 1 is \(w_1 = \mathrm{clip}(p/\text{base rate}, 0, 2)\), where \(p\) is the probability of the logistic model fixed on 2026-12-23 from 11 entry features and 1 657 trades. Rule 2 is \(w_2 = w_1 \cdot \mathrm{clip}(\sigma_{\text{median}}/\sigma, 0, 2)/\text{scale}\), where \(\sigma\) is the standard deviation of the 100 previous 4-hour log returns. The scaler, the coefficients and the constants are read from the two frozen files, nothing is refitted. The features are computed at the entry bar on the point-in-time bars, with the same code as the earlier studies. As a data check, on the 1 485 trades of the old coins the probability \(p\) computed on the point-in-time bars and on the older bars agree (median difference zero, correlation 0.999999). 0 trades were excluded for a missing value. The gain is \(g = \sum (w - \bar w)\, r / n\), in points of return per trade. Its interval is a bootstrap of whole calendar weeks (2 000 draws), and the shuffle \(p\) is the share of 2 000 permutations of the weights with a gain at least as large. Seed 20261227.
+
+#### Pre-registered decisions.
+
+Written in the header of `run_size_pit.py` (commit 86cb2f4, before any computation on these trades; the code was committed in 4357e72 before the run, and the result in bbac3e0). The header is unchanged in the final file. The main population is the 1 017 trades of the new coins; all trades and the old coins are secondary.
+
+<div id="tab:d12crit">
+
+| Id   | Rule written before the run                                                                                                                 | Measured (new coins)                                     | Outcome               |
+| :--- | :------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------- | :-------------------- |
+| R1   | rule 1: confirmed if \(g_1>0\) and bootstrap 5th percentile \(>0\) and shuffle \(p<0.05\); rejected if \(g_1\le 0\); inconclusive otherwise | \(g_1\) \(+\)0.50, 5th percentile \(+\)0.19, \(p\) 0.002 | confirmed             |
+| R2   | rule 2: the same test on \(g_2\)                                                                                                            | \(g_2\) \(+\)0.52, 5th percentile \(+\)0.04, \(p\) 0.084 | inconclusive          |
+| R2b  | the volatility factor adds if \(g_2-g_1>0\) and the 5th percentile of the difference \(>0\)                                                 | difference \(+\)0.02, 5th percentile \(-\)0.62           | not shown             |
+| Miss | trades with a missing feature are excluded and counted; above 10 % of the new trades both verdicts are inconclusive                         | 0 trades excluded                                        | not triggered         |
+| Wk   | if a verdict is confirmed but the within-week gain is \(\le 0\), the gain may come from the time overlap                                    | within-week \(g_1\) \(+\)0.40                            | overlap not the cause |
+
+Pre-registered criteria of D12 and their outcome.
+
+</div>
+
+Reported but not criteria (written in the header): the same numbers on all trades and on the old coins; by year; the mean weight and the correlation of \(p\) with the return; the Sharpe ratio of the 4-hour equal-weight portfolio for equal weight, rule 1 and rule 2. The header estimated the power before the run: with a standard deviation of the weights of 0.15 to 0.25, a gain of 0.37 point had a probability of detection of 0.37 to 0.70. The standard deviation of the weights of rule 1 on the new coins is 0.173, inside this range.
+
+#### Results.
+
+Table [82](#tab:d12grp) gives the three populations. On the new coins the mean return of a trade is only \(+\)0.06 %, yet rule 1 adds \(+\)0.50 point per trade, with an interval of \(+\)0.19 to \(+\)0.82 (5th to 95th percentile). Rule 2 adds \(+\)0.52, with a wider interval (\(+\)0.04 to \(+\)0.98) and a shuffle \(p\) of 0.084, above the limit of 0.05. On all trades the gains are \(+\)0.27 and \(+\)0.32; on the old coins, which are the coins of the earlier studies that stay in this universe, rule 1 gives \(+\)0.06 (interval \(-\)0.15 to \(+\)0.27) and rule 2 gives \(-\)0.20. The gain therefore comes from the new coins, and the old coins give nothing more.
+
+<div id="tab:d12grp">
+
+| Population                                                                | \(n\) | Mean per trade |   \(g_1\) |            5th / 95th | \(p_1\) | Within week |   \(g_2\) |            5th / 95th | \(p_2\) | Within week |
+| :------------------------------------------------------------------------ | ----: | -------------: | --------: | --------------------: | ------: | ----------: | --------: | --------------------: | ------: | ----------: |
+| <span id="tab:d12grp" label="tab:d12grp">\[tab:d12grp\]</span> NEW (main) | 1 017 |    \(+\)0.06 % | \(+\)0.50 | \(+\)0.19 / \(+\)0.82 |   0.002 |   \(+\)0.40 | \(+\)0.52 | \(+\)0.04 / \(+\)0.98 |   0.084 |   \(+\)0.49 |
+| ALL                                                                       | 2 502 |    \(+\)1.94 % | \(+\)0.27 | \(+\)0.10 / \(+\)0.45 |   0.002 |   \(+\)0.14 | \(+\)0.32 | \(-\)0.14 / \(+\)0.75 |   0.094 |   \(+\)0.02 |
+| OLD                                                                       | 1 485 |    \(+\)3.23 % | \(+\)0.06 | \(-\)0.15 / \(+\)0.27 |   0.208 |   \(-\)0.02 | \(-\)0.20 | \(-\)0.73 / \(+\)0.35 |   0.811 |   \(-\)0.30 |
+
+Gain per trade (points) of the two frozen rules, by population. 5th / 95th: week-block bootstrap; \(p\): weight shuffle; “within week”: weights taken minus their week mean.
+
+</div>
+
+![Top: growth of 1 (log scale) of the 4-hour equal-weight portfolio of D01 with equal weights (grey), rule 1 (blue) and rule 2 (orange), for all coins (left) and for the new coins (right); the Sharpe ratio is in the legend and the final value at the right end. Each weighted series is divided by its mean weight in the group (0.99 for rule 1 and 0.71 for rule 2 on the new coins), so that the mean exposure is the same for the three curves; the dotted line is 2022-01-01. Fees included, funding not charged. Bottom left: win rate of the new-coin trades by fifth of the frozen probability \(p\) (computed after the result, not pre-registered). Bottom right: gain by year on the new coins. The curves are not a criterion; the criteria are those of Table [81](#tab:d12crit).](fig_d12)
+
+The curves show what the gain means in money. On the new coins, equal weight ends at about its start with a Sharpe ratio of 0.01 (\(-\)0.56 from 2022-01-01); rule 1 gives 0.16 (\(-\)0.31); rule 2 gives 0.34 (0.02). On all coins the three Sharpe ratios are 0.90, 1.02 and 1.16 (from 2022-01-01: 0.38, 0.60, 0.98); Table [83](#tab:d12port). The Sharpe ratios are not criteria. The weights improve the portfolio, but on the new coins the portfolio itself is flat, so the improvement is a smaller loss and not a profit.
+
+<div id="tab:d12port">
+
+| Weights                                                                        | All, full | All, from 2022 | New, full | New, from 2022 |
+| :----------------------------------------------------------------------------- | --------: | -------------: | --------: | -------------: |
+| <span id="tab:d12port" label="tab:d12port">\[tab:d12port\]</span> Equal weight |      0.90 |           0.38 |      0.01 |      \(-\)0.56 |
+| Rule 1                                                                         |      1.02 |           0.60 |      0.16 |      \(-\)0.31 |
+| Rule 2                                                                         |      1.16 |           0.98 |      0.34 |           0.02 |
+
+Sharpe ratio of the 4-hour equal-weight portfolio (each trade scaled by its weight), full period and from 2022-01-01. Not a criterion.
+
+</div>
+
+<div id="tab:d12year">
+
+| Year                                                                   | \(n\) new |    Mean new | \(g_1\) new | \(g_2\) new | \(n\) all | \(g_1\) all | \(g_2\) all |
+| :--------------------------------------------------------------------- | --------: | ----------: | ----------: | ----------: | --------: | ----------: | ----------: |
+| <span id="tab:d12year" label="tab:d12year">\[tab:d12year\]</span> 2020 |       116 | \(+\)3.59 % |   \(-\)0.20 |   \(-\)0.74 |       277 |   \(-\)0.04 |   \(-\)0.20 |
+| 2021                                                                   |       175 | \(+\)1.26 % |   \(+\)0.30 |   \(+\)0.14 |       405 |   \(-\)0.09 |   \(-\)0.50 |
+| 2022                                                                   |       111 | \(-\)4.88 % |   \(+\)0.02 |   \(+\)0.82 |       296 |   \(-\)0.00 |   \(+\)0.47 |
+| 2023                                                                   |       170 | \(+\)0.82 % |   \(-\)0.13 |   \(+\)0.03 |       521 |   \(+\)0.15 |   \(+\)0.38 |
+| 2024                                                                   |       162 | \(+\)0.80 % |   \(+\)0.34 |   \(+\)0.55 |       389 |   \(+\)0.38 |   \(+\)0.64 |
+| 2025                                                                   |       129 | \(+\)4.90 % |   \(+\)2.10 |   \(+\)0.29 |       302 |   \(+\)0.86 |   \(-\)0.20 |
+| 2026                                                                   |       154 | \(-\)6.08 % |   \(+\)0.88 |   \(+\)2.17 |       312 |   \(+\)0.79 |   \(+\)2.97 |
+
+Gain by year (points per trade): new coins (main population) and all coins. Rule 1 and rule 2 weights.
+
+</div>
+
+#### Doubts and controls.
+
+*Is the gain only a time effect?* The new coins trade on the same dates as the training trades, so a model could gain on dates alone. The pre-registered within-week gain removes the week mean of the weights: it is \(+\)0.40 point for rule 1 on the new coins, still above zero, so the ranking works inside a week, between coins. *Is rule 2 better than rule 1?* Not shown. The difference is \(+\)0.02 point with a 5th percentile of \(-\)0.62: the interval is wide, so the data cannot separate the two rules. Rule 2 has a larger spread of weights (0.336 against 0.173), which makes its gain less sure.
+
+*Checks made after the result (not pre-registered; recomputed from `size_pit_trades.csv`).* With returns winsorised at 1 % and 99 %, on the new coins, the gains are \(+\)0.35 for rule 1 and \(+\)0.67 for rule 2. Without the year 2025 they are \(+\)0.26 and \(+\)0.60. The Spearman correlation of \(p\) with the return is 0.124 (the correlation reported by the script is 0.082). By fifth of \(p\) the win rate rises from 0.36 to 0.51 (Table [85](#tab:d12quint), Figure [11](#fig:d12)): the model ranks the probability of a win on coins it never saw, which the walk-forward on the 50 perpetuals could only show on the same coins. The mean return by fifth does not rise in the same way. Concentration: the 5 coins with the largest contribution (MYX, AIA, JCT, LIGHT, PTB) give 65 % of the sum of the gain of rule 1, and removing the 10 largest trade contributions leaves \(+\)0.09 point. These checks were made after seeing the result and could be chosen to look good or bad; they are reported to show how much the money gain depends on a few trades.
+
+<div id="tab:d12quint">
+
+|                                                                  Fifth | \(n\) | Mean \(p\) | Win rate | Mean return |
+| ---------------------------------------------------------------------: | ----: | ---------: | -------: | ----------: |
+| <span id="tab:d12quint" label="tab:d12quint">\[tab:d12quint\]</span> 1 |   204 |      0.355 |     0.36 | \(-\)3.46 % |
+|                                                                      2 |   203 |      0.446 |     0.37 | \(-\)3.10 % |
+|                                                                      3 |   203 |      0.491 |     0.46 | \(+\)1.78 % |
+|                                                                      4 |   203 |      0.526 |     0.45 | \(+\)4.12 % |
+|                                                                      5 |   204 |      0.578 |     0.51 | \(+\)0.95 % |
+
+New coins, by fifth of the frozen probability \(p\) (computed after the result, not pre-registered): trades, mean \(p\), win rate and mean net return per trade.
+
+</div>
+
+#### What we got wrong.
+
+Nothing found in the procedure. One result was not predicted, because no prediction was written for the old coins: their gain in this universe is \(+\)0.06, below the walk-forward gain of rule 1 on the 50 perpetuals (+0.37 point), although the rules were fitted mostly on these coins.
+
+#### Limits.
+
+Same dates as the training trades: these are new coins, not a new period. The money gain is concentrated in a few coins and in 2025 and 2026 (Table [84](#tab:d12year)). On the old coins of this universe the gain is near zero. Rule 3 (open interest) is not tested here. Nothing in this record is frozen or changed.
+
+#### Decision.
+
+Pre-registered outcome: R1 confirmed, R2 inconclusive, volatility factor not shown. No rule is changed and nothing new is frozen; the forward test of the frozen sizing rules (studies [3.2](#st:C02-freeze-size) and [3.6](#st:C05-freeze-vol)) stays the decision test. Files: `results/size_pit.json`; figure `fig_d12.pdf`.
+
+#### Open.
+
+Rule 3 on these coins needs open-interest downloads for the 254 coins. A test on a new period (the forward data) is the only way to remove the time overlap; study [4.1](#st:D01-pit-universe) gives the universe.
+
 ## Forward tests and the forward procedure
 
 **Verdict card.** Question: What do the six frozen forward tests show after the first 60 days, and is the procedure that downloads the data and scores them correct? Verdict: Frozen, no information yet (the pre-registered verdict of each rule is “inconclusive, keep collecting”). Forward trades on 2026-12-24: breakout on 8 coins 1 of 100, gate 0 kept of 100, the three sizing rules 0 of 200 each, top 50 0 of 200. A review of the procedure found four errors; all were fixed before any forward trade on the new universes and no baseline changed. Decision: Nothing accepted, nothing rejected, no threshold changed. The tests continue with one command, run every week by a timer. The time needed is long and is the main limit of this approach.
@@ -3096,7 +3213,7 @@ Chapters A to D do not prove an edge on past data, so the only test that cannot 
 
 #### Data and protocol.
 
-Table [81](#tab:d06rules) lists the six frozen rules (files `frozen_.json`, each written once by `frozen_.py –freeze` with the code hashes, the baselines and the verdict rule). The first two use the 8 spot coins of Part I; the three sizing rules use 50 perpetuals (study C02, C05, C10); the sixth is the frozen breakout on the point-in-time top 50 of study [4.1](#st:D01-pit-universe), with live perpetual data. In each case the rule is long only with fee 0.1 % per side and funding is not charged. A forward trade counts if its entry bar is at or after the freeze bar. The rules of acceptance and rejection are in Table [82](#tab:d06accept); for the sizing rules the gain is \(\sum (w-\bar w)\,r/n\), positive when the large weights fall on the better trades. The baselines of Table [83](#tab:d06base) were measured before each freeze and are the values the forward score is compared with.
+Table [86](#tab:d06rules) lists the six frozen rules (files `frozen_.json`, each written once by `frozen_.py –freeze` with the code hashes, the baselines and the verdict rule). The first two use the 8 spot coins of Part I; the three sizing rules use 50 perpetuals (study C02, C05, C10); the sixth is the frozen breakout on the point-in-time top 50 of study [4.1](#st:D01-pit-universe), with live perpetual data. In each case the rule is long only with fee 0.1 % per side and funding is not charged. A forward trade counts if its entry bar is at or after the freeze bar. The rules of acceptance and rejection are in Table [87](#tab:d06accept); for the sizing rules the gain is \(\sum (w-\bar w)\,r/n\), positive when the large weights fall on the better trades. The baselines of Table [88](#tab:d06base) were measured before each freeze and are the values the forward score is compared with.
 
 <div id="tab:d06rules">
 
@@ -3176,7 +3293,7 @@ Time needed at the historical rate of trades (rate = trades of the baseline divi
 
 #### Doubts and controls.
 
-*Time.* Table [84](#tab:d06time): the 8-coin breakout needs about 18 months for 100 trades (an earlier estimate of four months in the log was wrong), the gate about 23 months for 100 kept trades (52 kept trades a year), the three sizing rules 7.9 to 8.5 months and the top 50 about 6.5 months. These are rates of the past; in a falling market the rates are lower. After 60 days the 8-coin rule has 1 trade where the historical rate gives 10.8: trades come in groups in rising markets, so the count of a short period says little, but the first verdict is far away. *Overlap of the universes.* The 50 perpetuals of the sizing rules and the top 50 share 14 of 50 coins on the freeze month, so the three sizing tests and the top-50 test are not independent samples; the 8 spot coins share 7 of 8 with the top 50 (missing: DOT) and none with the 50 perpetuals. A trade on the same coin and bar can be counted in two tests, and the result of one does not confirm the other. *Funding.* No forward score charges funding. Study [4.4](#st:D04-funding) found a mean of \(-\)0.007 point and a median of \(+\)0.119 point per trade on the point-in-time universe, which is small; it does not cover the sizing perpetuals, and a trade on a crashing coin can pay much more. *Power.* The forward test of the top 50 needs the 5th percentile above zero with 200 trades. With the spread of the trade returns since 2022 (standard deviation 28.0 %, dominated by a few extreme trades) and a normal approximation with independent trades, the mean would have to exceed about 3.26 %. The week-block bootstrap is wider than this approximation when trades come in groups, so the true requirement is probably higher; this is an approximation, not the result of the script. *Delisting.* Trades on coins that end are scored at the last close, which is not always a price at which one could sell; a flat bar series for a SETTLING coin assumes the exit at the last traded price.
+*Time.* Table [89](#tab:d06time): the 8-coin breakout needs about 18 months for 100 trades (an earlier estimate of four months in the log was wrong), the gate about 23 months for 100 kept trades (52 kept trades a year), the three sizing rules 7.9 to 8.5 months and the top 50 about 6.5 months. These are rates of the past; in a falling market the rates are lower. After 60 days the 8-coin rule has 1 trade where the historical rate gives 10.8: trades come in groups in rising markets, so the count of a short period says little, but the first verdict is far away. *Overlap of the universes.* The 50 perpetuals of the sizing rules and the top 50 share 14 of 50 coins on the freeze month, so the three sizing tests and the top-50 test are not independent samples; the 8 spot coins share 7 of 8 with the top 50 (missing: DOT) and none with the 50 perpetuals. A trade on the same coin and bar can be counted in two tests, and the result of one does not confirm the other. *Funding.* No forward score charges funding. Study [4.4](#st:D04-funding) found a mean of \(-\)0.007 point and a median of \(+\)0.119 point per trade on the point-in-time universe, which is small; it does not cover the sizing perpetuals, and a trade on a crashing coin can pay much more. *Power.* The forward test of the top 50 needs the 5th percentile above zero with 200 trades. With the spread of the trade returns since 2022 (standard deviation 28.0 %, dominated by a few extreme trades) and a normal approximation with independent trades, the mean would have to exceed about 3.26 %. The week-block bootstrap is wider than this approximation when trades come in groups, so the true requirement is probably higher; this is an approximation, not the result of the script. *Delisting.* Trades on coins that end are scored at the last close, which is not always a price at which one could sell; a flat bar series for a SETTLING coin assumes the exit at the last traded price.
 
 #### What we got wrong.
 
@@ -3196,7 +3313,7 @@ What to do if a verdict stays inconclusive after 18 months or more: the rules fi
 
 #### Question and why now.
 
-The owner asked to see the frozen strategies as a cumulative return against Bitcoin, with the forward period on the same graph, because the market has fallen since the first freeze and the trade counts (study [4.10](#st:D06-forward)) say little about that.
+The owner asked to see the frozen strategies as a cumulative return against Bitcoin, with the forward period on the same graph, because the market has fallen since the first freeze and the trade counts (study [4.11](#st:D06-forward)) say little about that.
 
 #### Data and protocol.
 
@@ -3204,7 +3321,7 @@ Script `curves_vs_btc.py`, run after `update_forward.py`; nothing is refitted an
 
 #### Results.
 
-Table [85](#tab:d07all) gives the two long windows and Figure [11](#fig:d07) the curves. *8 coins since 2019:* Bitcoin 37.9 % a year, drawdown \(-\)77 %, Sharpe 0.84; breakout 30.5 %, \(-\)21 %, 1.79; gated breakout 24.7 %, \(-\)12 %, 1.71. The breakout has a lower CAGR and a much smaller drawdown. *Top 50 since 2020-02:* equal weight 12.6 %, \(-\)22 %, 1.05; gated 17.2 %, \(-\)13 %, 1.56; Bitcoin on the same window \(+\)26.9 %, \(-\)77 %, 0.70. *Since 2022:* Bitcoin 0.9 % a year, 8-coin breakout 16.5 %, top 50 4.1 %, top 50 gated 10.0 % (8-coin gated: 17.3 %). The gate lowers the drawdown in both pairs (\(-\)21 % to \(-\)12 % for the 8 coins, \(-\)22 % to \(-\)13 % for the top 50). It raises the Sharpe ratio for the top 50 (1.05 to 1.56) and since 2022 for the 8 coins (1.21 to 1.42), but not on all data for the 8 coins (1.79 to 1.71); the gate of the 8 coins was frozen on 2026-12-14 16:00.
+Table [90](#tab:d07all) gives the two long windows and Figure [12](#fig:d07) the curves. *8 coins since 2019:* Bitcoin 37.9 % a year, drawdown \(-\)77 %, Sharpe 0.84; breakout 30.5 %, \(-\)21 %, 1.79; gated breakout 24.7 %, \(-\)12 %, 1.71. The breakout has a lower CAGR and a much smaller drawdown. *Top 50 since 2020-02:* equal weight 12.6 %, \(-\)22 %, 1.05; gated 17.2 %, \(-\)13 %, 1.56; Bitcoin on the same window \(+\)26.9 %, \(-\)77 %, 0.70. *Since 2022:* Bitcoin 0.9 % a year, 8-coin breakout 16.5 %, top 50 4.1 %, top 50 gated 10.0 % (8-coin gated: 17.3 %). The gate lowers the drawdown in both pairs (\(-\)21 % to \(-\)12 % for the 8 coins, \(-\)22 % to \(-\)13 % for the top 50). It raises the Sharpe ratio for the top 50 (1.05 to 1.56) and since 2022 for the 8 coins (1.21 to 1.42), but not on all data for the 8 coins (1.79 to 1.71); the gate of the 8 coins was frozen on 2026-12-14 16:00.
 
 <div id="tab:d07all">
 
@@ -3228,7 +3345,7 @@ Cumulative statistics of the five series (daily net returns, fees included, fund
 
 ![Growth of 1 (log scale, top) and fall from the peak (bottom) for Bitcoin buy-and-hold (grey, dashed) and the four breakout series; the 8-coin series start in January 2019 and the top-50 series in February 2020, each at 1. Daily net returns, fees included, funding not charged. The shaded band is the forward period (from 2026-10-26).](fig_d07)
 
-Forward period (Table [86](#tab:d07fwd)): Bitcoin \(-\)39.7 % with a maximum drawdown of \(-\)47 %. The 8-coin breakout \(-\)0.3 %: it had a position on 5 of the 60 days. Its gated version and the gated top-50 version are at zero because the gate stayed closed: their Sharpe ratio is not defined. The top-50 breakout is at \(-\)6.0 %, with a position on 51 days.
+Forward period (Table [91](#tab:d07fwd)): Bitcoin \(-\)39.7 % with a maximum drawdown of \(-\)47 %. The 8-coin breakout \(-\)0.3 %: it had a position on 5 of the 60 days. Its gated version and the gated top-50 version are at zero because the gate stayed closed: their Sharpe ratio is not defined. The top-50 breakout is at \(-\)6.0 %, with a position on 51 days.
 
 <div id="tab:d07fwd">
 
@@ -3246,7 +3363,7 @@ Forward period, from 2026-10-26: days in the window, days with a position, total
 
 #### Doubts and controls.
 
-*Is the small forward loss a result?* No. The breakout lost little because it was mostly out of the market, which is what a rule with a trend gate is built to do, and the trade count shows it (study [4.10](#st:D06-forward)). The same logic held in the spot study of 2018 (D05). It does not show that the rule has an edge; a flat curve in a falling market is also the curve of cash. *Which part is really forward?* Only the 8-coin breakout was frozen at the start of the window. The 8-coin gate was frozen on 2026-12-14 16:00 and the top-50 rule on 2026-12-24 16:00, so the top-50 loss of \(-\)6.0 % comes from trades made before its own freeze and is not a forward score of that rule; the forward score of the top 50 is still 0 trades. *Survivorship.* The 8-coin series uses coins that were chosen in 2026 and are still listed, so it may look better than a series chosen in 2019; the top-50 series does not have this bias (D01), and it is the one with the lower return, 12.6 % against 30.5 % for the 8 coins; the difference of the windows (2020-02 against 2019-01) also contributes. *Funding and cost.* Funding is not charged in any series; for the top 50, D04 found a small mean cost and a median of \(+\)0.119 point per trade. Market impact is not modelled. *Basis of the Sharpe ratios.* Here the Sharpe ratio is computed on daily returns with \(\sqrt{365}\); other records use 4-hour returns (D01: 0.90 for the top-50 equal weight, against 1.05 here), so the ratios of different records must not be mixed. The CAGR here uses a year of 365 days on all calendar days of the window. The short report reads the same file (), so its numbers are identical to these. *Time in the market.* The 8-coin breakout has a position on 41 % of the 2 915 days and the top 50 on 83 %; a smaller drawdown than Bitcoin is partly the result of this smaller exposure (A10 and the short report compare Bitcoin scaled to the same risk).
+*Is the small forward loss a result?* No. The breakout lost little because it was mostly out of the market, which is what a rule with a trend gate is built to do, and the trade count shows it (study [4.11](#st:D06-forward)). The same logic held in the spot study of 2018 (D05). It does not show that the rule has an edge; a flat curve in a falling market is also the curve of cash. *Which part is really forward?* Only the 8-coin breakout was frozen at the start of the window. The 8-coin gate was frozen on 2026-12-14 16:00 and the top-50 rule on 2026-12-24 16:00, so the top-50 loss of \(-\)6.0 % comes from trades made before its own freeze and is not a forward score of that rule; the forward score of the top 50 is still 0 trades. *Survivorship.* The 8-coin series uses coins that were chosen in 2026 and are still listed, so it may look better than a series chosen in 2019; the top-50 series does not have this bias (D01), and it is the one with the lower return, 12.6 % against 30.5 % for the 8 coins; the difference of the windows (2020-02 against 2019-01) also contributes. *Funding and cost.* Funding is not charged in any series; for the top 50, D04 found a small mean cost and a median of \(+\)0.119 point per trade. Market impact is not modelled. *Basis of the Sharpe ratios.* Here the Sharpe ratio is computed on daily returns with \(\sqrt{365}\); other records use 4-hour returns (D01: 0.90 for the top-50 equal weight, against 1.05 here), so the ratios of different records must not be mixed. The CAGR here uses a year of 365 days on all calendar days of the window. The short report reads the same file (), so its numbers are identical to these. *Time in the market.* The 8-coin breakout has a position on 41 % of the 2 915 days and the top 50 on 83 %; a smaller drawdown than Bitcoin is partly the result of this smaller exposure (A10 and the short report compare Bitcoin scaled to the same risk).
 
 #### What we got wrong.
 
