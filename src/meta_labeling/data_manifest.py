@@ -7,13 +7,13 @@ forward tests do not change it, but any change to a past bar does. Other files a
 (live exchange lists, logs) is listed with kind 'live' and never compared. New files are reported, not counted as errors.
 Hash of a table: sha256 over the column names and the raw bytes of each column (times as int64 ns, numbers as float64, text joined), rows sorted by time.
 """
-import os, sys, glob, hashlib
+import os, sys, hashlib
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = HERE[: HERE.find("MAD_BTC") + len("MAD_BTC")]
 DATA = f"{ROOT}/data"; OUT = f"{HERE}/results/data_manifest.csv"
 CUT = pd.Timestamp("2026-12-15")                       # after the last bar used in the reports (14 December 2026)
 SKIP_DIRS = ("zips", "fzips", "forward_logs", "backup_4h", "__pycache__")
-LIVE = ("perp_pit_live/exchange_info.csv", "perp_pit_live/ended_done.csv", "perp4h/flat_extended.csv")
+LIVE = ("binance/perp_pit_live/exchange_info.csv", "binance/perp_pit_live/ended_done.csv", "binance/perp4h/flat_extended.csv")
 TIME_COLS = ("open_date", "timestamp_open", "t")
 
 
@@ -59,10 +59,11 @@ def entry(p):
 
 
 def files():
+    """real files only: the links of data/ (old paths kept for the frozen code, see README) point into data/binance and are not listed twice"""
     out = []
-    for p in glob.glob(f"{DATA}/**/*", recursive=True):
-        if os.path.isdir(p) or any(f"/{s}/" in p for s in SKIP_DIRS): continue
-        out.append(p)
+    for d, dirs, fs in os.walk(DATA):                   # os.walk does not enter linked folders
+        dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
+        out += [f"{d}/{f}" for f in fs if not os.path.islink(f"{d}/{f}")]
     return sorted(out)
 
 

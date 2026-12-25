@@ -1209,3 +1209,14 @@ src/utils/ check_file_path and utils_plotly, the empty root __init__.py, robustn
 psutil removed from requirements.txt (not imported). Kept: the MAD modules imported by core.py (frozen), the toml files read by the MAD optimiser,
 herc_findings/ (a record) and every src/meta_labeling script (plot_breakout.py and plot_per_asset.py make figures used in the reports). The removed files
 are in commit f5450fd; earlier log entries that name them refer to that version. Tests: 25 passed + 1 expected failure; no frozen hash changes.
+
+## 2026-12-25 - Shared statistics module; data moved to data/binance
+
+`src/meta_labeling/stats_common.py`: Sharpe, perf, week-block bootstraps (mean, two groups, paired, Sharpe difference), PSR and DSR, for new
+scripts. tests/test_stats_common.py checks equal numbers (same random state) against run_pit_universe.boot_mean / boot_diff,
+run_limit_entry.boot_diff, run_pit_volweight.paired_boot and core.deflated_sharpe_ratio (n_trials >= 2). Difference kept on purpose: dsr with
+n_trials = 1 is the PSR against 0, not 1. Older scripts keep their own copies (frozen or already reported).
+Data: every Binance file now lives under data/binance/ (spot/ with the 32 binance-*.pkl and backup_4h, spot_old, perp4h, perp4h_ls, perp4h_oi,
+perp4h_taker, perp_pit, perp_pit_live, exec1m); data/old_venues (other exchanges) and data/forward_logs stay; the empty perp_funding folder is
+removed. The old paths are 40 links into data/binance, because frozen scripts (hash stored) read them. data_manifest.py now lists real files only
+(links skipped); paths in results/data_manifest.csv renamed, then --check: 2 768 files, 0 changed, 0 missing, 0 new.

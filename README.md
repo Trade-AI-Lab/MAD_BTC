@@ -42,7 +42,8 @@ Per-coin CAGR, Sharpe and drawdown tables are in the [report](report/2026-12-24/
 
 ```
 src/meta_labeling/      current research: run_*.py studies, fetch_*.py downloads, frozen_*.py forward tests, update_forward.py,
-                        data_manifest.py (sha256 of each data file; results/data_manifest.csv)
+                        data_manifest.py (sha256 of each data file; results/data_manifest.csv),
+                        stats_common.py (Sharpe, week-block bootstraps, PSR/DSR: use it in new scripts)
   results/              outputs; results/frozen_*.json hold the frozen rules, their code hashes and pre-registered verdicts: never edit
 src/strategy/, strategy_utils/, utils/, multi_optimiser_momentum_strategy.py
                         MAD code; still imported by core.py (frozen) for the data loader and deflated_sharpe_ratio
@@ -51,7 +52,9 @@ tests/                  pytest suite of the active pipeline (no future bars, fee
 report/2026-12-24/      current reports: build_report.py (short report), build_detail_*.py + build_detailed.py (detailed record)
 ideas/                  research ideas, each pre-registered before computation
 herc_findings/          findings imported from herc_llm
-data/                   OHLCV and funding pickles (git-ignored)
+data/                   git-ignored. data/binance/: spot/ (8 coins, 1h/4h/1d), spot_old/, perp4h*/, perp_pit/, perp_pit_live/, exec1m/;
+                        data/old_venues/: other exchanges 2017-2019. The other names in data/ are links into data/binance, kept
+                        because frozen code (hash stored) reads those paths; new code should use data/binance/...
 ```
 
 ## Run
