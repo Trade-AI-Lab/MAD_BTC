@@ -1170,3 +1170,11 @@ Reports (2026-12-25): ideas 08 and 04 added to both reports. Short report (24 pa
 ## 2026-12-25 - Pre-registration: power of two other forward measures (idea 09)
 
 `run_forward_power2.py` header, written before any computation. M1: volatility-scaled trade return x = ret / (s sqrt(24)), s = sigma of the frozen zb signal at entry; M2: daily return of the equal-weight point-in-time portfolio. Same simulation as idea 08 (weeks with replacement, common random numbers, 1 000 samples; random-entry condition not simulated). Decision on the 2022+ reference effect: a measure qualifies if P(accept | 0) <= 0.10 and 80 % power is reached within 24 months of forward data; then ONE new forward test is frozen in a separate file (the faster measure, M1 if equal), counted as the 7th forward test. If none qualifies: closing decision (watch only, weekly timer continues). Known before the run: portfolio Sharpe since 2022 is 0.38, so M2 is expected to fail (normal estimate about 43 years); M1 has never been computed.
+
+## 2026-12-25 - Result: power of two other forward measures (idea 09) - none qualifies
+
+`run_forward_power2.py` (code 3dcb967, header unchanged), `results/forward_power2.json`. 2 502 trades, 31.4 per month; 1 000 samples per size; powers are upper bounds (random-entry condition not simulated).
+- M1 scaled trade return: mean x 0.243 (sd 2.02, ratio 0.12 per trade), since 2022 0.207 (sd 2.12). n80 = 1 550 trades (49 months) at the all-period mean, 2 000 trades (64 months) at the 2022+ mean; P(accept | 0) 0.04. At 24 months (about 750 trades) the power is about 0.47 at the 2022+ mean. Scaling helps: the ratio mean/sd per trade is 0.12 against 0.07 for raw returns.
+- Raw returns (comparison): n80 = 2 150 trades (68 months) at +1.94; never 80 % within 3 000 trades at the 2022+ mean +0.95 (P = 0.38 at 3 000).
+- M2 daily portfolio: daily Sharpe 1.06, 0.44 since 2022 (4h Sharpe 0.90 and 0.38 as before). T80 = 72 months at the all-period Sharpe; not reached within 120 months at the 2022+ Sharpe (P = 0.38 at 120 months), as expected.
+- Q2: M1 usable (P(accept | 0) 0.04); M2 not usable at its 2022+ reference (no T80). Q3: no measure reaches 80 % power within 24 months. No 7th forward test is frozen. As pre-registered, the next step is the closing decision: watch only, the rule is not traded, the weekly forward timer continues.
