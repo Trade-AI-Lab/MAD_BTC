@@ -172,6 +172,28 @@
   "open": "None planned; a short rule with another signal would be a new hypothesis with its own pre-registration."
  },
  {
+  "id": "D11-forward-power2",
+  "title": "Power of two other forward measures",
+  "date": "2026-12-25",
+  "question": "Would a forward test on the volatility-scaled trade return (M1) or on the daily portfolio return (M2) reach 80 percent power at a realistic gain within 24 months, where the raw trade return of D09 cannot?",
+  "data": "The 2502 survivorship-free trades of D01 (31.4 per month) and the 4-hour bars of the point-in-time top 50; M1 is the trade return divided by the volatility of the coin at entry, M2 the daily return of the equal-weight portfolio; whole weeks drawn with replacement, 1000 samples per size, common random numbers, seed 20261225; sizes 50 to 3000 trades (M1, raw) and 3 to 120 months (M2). The random-entry condition is not simulated.",
+  "criteria": "Written in the header of run_forward_power2.py before any computation (commit 1dc5219; code 3dcb967; result 44b00b9). Q1: report power by size at effect zero, at the whole-period effect and at the 2022+ effect. Q2: a measure is usable only if P(accept | 0) is at most 0.10 at its size for 80 percent power. Q3: a measure qualifies if usable and at 80 percent power at the 2022+ effect within 24 months; then ONE seventh forward test is frozen (M1 if equal), otherwise the closing decision (watch only).",
+  "criteria_written_before_run": true,
+  "scripts": [
+   "run_forward_power2.py",
+   "report/2026-12-24/build_detail_D.py"
+  ],
+  "result_files": [
+   "forward_power2.json",
+   "forward_power.json",
+   "pit_universe_trades.csv"
+  ],
+  "verdict": "no information",
+  "verdict_line": "None qualifies: at the 2022+ effect M1 needs 2000 trades (64 months; power 0.40 at 24 months), the raw return never reaches 80 percent within 3000 trades, M2 not within 120 months (power 0.38). At the whole-period effect M1 needs 1550 trades (49 months) and M2 72 months. P(accept | 0) is 0.03 to 0.05. M1 usable, M2 not. Power is an upper bound.",
+  "decision": "No seventh forward test frozen, nothing changed; next step is the closing decision: watch only, the rule is not traded, the weekly forward timer continues.",
+  "open": "Power with the random-entry condition (needs a bar simulation); a pooled test of the forward trades with the history; the rate of trades in the forward period."
+ },
+ {
   "id": "D06-forward",
   "title": "Forward tests and the forward procedure",
   "date": "2026-12-24",

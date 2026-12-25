@@ -382,6 +382,13 @@ setm("pwAccZero", p1(100 * PWC[(200, 0)]["p_accept"])); setm("pwAccOne", p1(100 
 setm("pwAccHist", p1(100 * PW["ref_power"]["200"]["ALL point-in-time"])); setm("pwAccHistHundred", p1(100 * PW["ref_power"]["100"]["ALL point-in-time"]))
 setm("pwAccOneEight", p1(100 * PWC[(800, 1.0)]["p_accept"])); setm("pwMdeFour", num(PW["mde80"]["400"], 1)); setm("pwMdeEight", num(PW["mde80"]["800"], 1))
 setm("pwMonthsEight", str(round(800 / PW["rate_pit_per_month"])))
+PZ = J("forward_power2"); PZ1, PZ0, PZ2 = PZ["M1"], PZ["RAW"], PZ["M2"]
+setm("pzRatioScaled", num(PZ1["ref"]["all"] / PZ1["sd"])); setm("pzRatioRaw", num(PZ0["ref"]["all"] / PW["sd_trade_pts"]))
+setm("pzScaledNTwo", f"{PZ1['n80_since2022']:,}".replace(",", "\\,")); setm("pzScaledMonthsTwo", str(round(PZ1["months80_since2022"])))
+setm("pzScaledMonthsAll", str(round(PZ1["months80_all"]))); setm("pzScaledPowTwoFour", p1(100 * PZ1["power"]["750"]["since2022"]))
+setm("pzRawPowThree", p1(100 * PZ0["power"]["3000"]["since2022"])); setm("pzPortSharpeTwo", num(PZ2["ref_sharpe_daily"]["since2022"]))
+setm("pzPortPowTen", p1(100 * PZ2["power"]["120"]["since2022"])); setm("pzPortMonthsAll", str(PZ2["n80_all"]))
+setm("pzAccZero", p1(100 * max(PZ1["p0_at_n80_since2022"], PZ0["p0_at_n80_all"], PZ2["p0_at_n80_all"])))
 SH = J("short_breakdown"); SHG = {g["group"]: g for g in SH["groups"]}; SHY = {int(r["y"]): r for r in SH["by_year"]}
 setm("shN", str(SH["n"])); setm("shCoins", str(SH["coins"])); setm("shMean", p1(SHG["ALL"]["mean_pct"])); setm("shLow", p1(SHG["ALL"]["boot5"])); setm("shHigh", p1(SHG["ALL"]["boot95"]))
 setm("shFund", num(-SH["fund_mean_pct"], 2)); setm("shRandMean", p1(SH["random"]["mean"])); setm("shRandP", num(SH["random"]["p"], 2)); setm("shNewMean", p1(SHG["NEW coins"]["mean_pct"]))

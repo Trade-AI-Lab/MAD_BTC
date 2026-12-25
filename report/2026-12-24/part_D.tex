@@ -448,6 +448,71 @@ Verdict ``not confirmed'' (pre-registered). Idea closed; no forward test, nothin
 Whether a short rule with a different signal (not a mirror of the breakout) has any gain would be a new hypothesis and a new pre-registration; this record gives no reason to start one. A cost model of a real short account (borrow, margin, squeeze liquidation) is not needed since the gross result is already negative.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Power of two other forward measures}\label{st:D11-forward-power2}
+\verdictcard{Would a forward test on the volatility-scaled trade return (M1) or on the daily portfolio return (M2) reach \dkLevel{} power at a realistic gain within \dkHorizon{} months, where the raw trade return of D09 cannot?}
+{No information in the usual sense: this is a measurement with a pre-registered freeze rule, and no measure qualifies. At the recent effect (entries from \dkCut{}), M1 needs \dkMoneNLate{} trades, about \dkMoneMoLate{} months, and has power \dkMonePowH{} at \dkHorizon{} months; the raw return never reaches \dkLevel{} within \dkSizeHi{} trades (power \dkRawPowEnd{}); M2 does not reach it within \dkTHi{} months (power \dkMtwoPowEnd{}). At the effect of the whole period M1 needs \dkMoneNAll{} trades (\dkMoneMoAll{} months) and M2 \dkMtwoTAll{} months. The power is an upper bound.}
+{No seventh forward test is frozen, nothing changed. As written in the header, the next step is the closing decision: watch only, the rule is not traded, the weekly forward timer continues.}
+
+\paragraph{Question and why now.}
+D09 showed that the frozen forward tests, which use the raw return of each trade, cannot confirm a gain of the historical size in a useful time: the standard deviation of a trade is \dkRawSd{} points, dominated by a few very volatile coins. Two other measures could be less noisy. M1 divides the return of each trade by the volatility of the coin at entry. M2 uses the daily return of the equal-weight point-in-time portfolio. We ask whether one of them reaches \dkLevel{} power within \dkHorizon{} months. The study was written down and committed before any computation and changes nothing that is frozen.
+
+\paragraph{Data and protocol.}
+Script \texttt{run\_forward\_power2.py}; result file \texttt{forward\_power2.json}. It reads the \dkN{} trades of D01 (\texttt{pit\_universe\_trades.csv}, \dkRate{} trades a month) and the 4-hour bars of the point-in-time top 50. The two measures are fixed in the header:
+(M1) $x = \text{ret}/(s\sqrt{24})$, where $s$ is the standard deviation of the 100 one-bar log returns before the entry, the same $\sigma$ as the signal of the frozen rule, known at entry;
+(M2) the daily sum of the 4-hour returns of the equal-weight portfolio of D01 (cash when flat), \dkMtwoDays{} days.
+The test has the form of the frozen rule: ACCEPT if the mean is above zero and the week-block bootstrap 5th percentile of the mean (\dkBootDraws{} draws) is above zero. The simulation is the one of D09: values centred, an effect added, whole calendar weeks drawn with replacement until the size is reached, \dkSamples{} samples per size, common random numbers, seed \dkSeed{}. M1 sizes go from \dkSizeLo{} to \dkSizeHi{} trades in steps of \dkSizeStep{}; M2 sizes go from \dkTLo{} to \dkTHi{} months in steps of \dkTStep{} (a month is \dkMonthDays{} days). For M1 the number of months is the number of trades divided by the measured rate. The effect of M2 is a shift of the mean daily return equal to $S\,\sigma_d/\sqrt{365}$ for an annual Sharpe ratio $S$. Reference effects, computed by the script from the same data: the mean of $x$ (\dkMoneAll{} for all trades, \dkMoneLate{} for entries from \dkCut{}) and the daily Sharpe ratio (\dkMtwoShAll{} for all days, \dkMtwoShLate{} from \dkCut{}). The decision uses the recent value, which is the lower one.
+
+\paragraph{Pre-registered decisions.}
+Written in the header of \texttt{run\_forward\_power2.py} (commit 1dc5219, before any computation; the code was committed in 3dcb967 before the run, and the result in 44b00b9). The header is unchanged in the final file.
+
+\begin{table}[H]\centering\small\caption{Pre-registered outputs and decisions of D11 and their outcome.}\label{tab:d11crit}
+{\begin{tabular}{@{}p{1.2cm}p{5.3cm}p{4.6cm}p{1.6cm}@{}}\toprule
+Id & Rule written before the run & Measured & Outcome \\\midrule
+Q1 & report: power by size at effect zero, at the whole-period effect and at the recent effect; size for \dkLevel{} power; months; comparison with the raw measure & Tables~\ref{tab:d11n80}, \ref{tab:d11trade} and~\ref{tab:d11m2} & done \\
+Q2 & a measure is usable only if the ACCEPT probability at effect zero is at most \dkPzMax{} at its size for \dkLevel{} power & M1: \dkMonePzAll{} and \dkMonePzLate{}; M2: no size at the recent effect & M1 usable, M2 not \\
+Q3 & a measure qualifies if it is usable and reaches \dkLevel{} power at the recent effect within \dkHorizon{} months: then ONE new forward test is frozen (M1 if equal); otherwise the closing decision & M1: power \dkMonePowH{} at \dkHorizon{} months; M2: \dkMtwoPowH{} & none qualifies \\\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Results.}
+Table~\ref{tab:d11n80} gives the size at which each measure reaches \dkLevel{} power. M1 reaches it at \dkMoneNAll{} trades (\dkMoneMoAll{} months) for the whole-period effect and at \dkMoneNLate{} trades (\dkMoneMoLate{} months) for the recent effect. With no edge the ACCEPT probability of M1 stays between \dkMoneZeroLo{} and \dkMoneZeroHi{} over all sizes, so the test is valid (Q2). At \dkHorizon{} months, about \dkNH{} trades (\dkMonthsNH{} months at the measured rate), the power of M1 is \dkMonePowH{} at the recent effect and \dkMonePowHAll{} at the whole-period effect, below \dkLevel{} in both cases.
+
+Scaling helps, but not enough. The ratio of the mean to the standard deviation per trade is \dkRatioMone{} for M1 (mean \dkMoneAll{}, standard deviation \dkMoneSd{}) and \dkRatioRaw{} for the raw return (mean \dkRawAll{} points, standard deviation \dkRawSd{}). The raw return needs \dkRawNAll{} trades (\dkRawMoAll{} months) at the whole-period effect and does not reach \dkLevel{} at the recent effect of \dkRawLate{} points, even with \dkSizeHi{} trades (about \dkRawMoEnd{} months): the power is then \dkRawPowEnd{}. M2 needs \dkMtwoTAll{} months at the whole-period Sharpe ratio of \dkMtwoShAll{}, and does not reach \dkLevel{} within \dkTHi{} months at the recent Sharpe ratio of \dkMtwoShLate{}: the power is \dkMtwoPowEnd{} at \dkTHi{} months. The 4-hour Sharpe ratios are \dkMtwoShFourAll{} and \dkMtwoShFourLate{}, as in D01.
+
+\dtabw{Size and time for \dkLevel{} power, by measure and by reference effect (whole period; entries from \dkCut{}). ``$P_0$'' is the ACCEPT probability at effect zero at that size. Power is an upper bound.}{lrrrrrrrr}{Measure & Effect (all) & Size (all) & Months (all) & $P_0$ (all) & Effect (recent) & Size (recent) & Months (recent) & $P_0$ (recent)}\label{tab:d11n80}
+\rows{tables_detail/D_pz_n80.tex}
+\dtabwend
+
+\dtabw{Probability of ACCEPT by number of trades $n$ (and months at the measured rate): M1 and raw return, at effect zero, at the whole-period effect and at the recent effect.}{lrrrrrrrr}{$n$ & Months & M1 zero & M1 all & M1 recent & Raw zero & Raw all & Raw recent}\label{tab:d11trade}
+\rows{tables_detail/D_pz_trade.tex}
+\dtabwend
+
+\dtabw{Probability of ACCEPT of M2 (daily portfolio return) by number of months, at effect zero, at the whole-period Sharpe ratio and at the recent Sharpe ratio.}{lrrr}{Months & Zero & All & Recent}\label{tab:d11m2}
+\rows{tables_detail/D_pz_m2.tex}
+\dtabwend
+
+\begin{figure}[H]\centering\includegraphics[width=.9\linewidth]{fig_d11}
+\caption{Probability of ACCEPT at the recent effect (entries from \dkCut{}) against months of forward data, for M1, the raw trade return and M2. The dashed line is the level \dkLevel{}; the dotted line is the horizon of \dkHorizon{} months. For the trade measures months equal the number of trades divided by \dkRate{} trades a month. The random-entry condition is not simulated, so the curves are upper bounds.}\label{fig:d11}
+\end{figure}
+
+\paragraph{Doubts and controls.}
+\emph{Is the power real?} It is an upper bound, as in D09: the random-entry condition of the frozen rule is not simulated, and the number of months of M1 assumes that the rate of trades stays at \dkRate{} a month.
+\emph{Is the recent effect the right reference?} It is the pre-registered one, because it is the more recent and the lower. It is also estimated on fewer trades, so it is itself uncertain; with the whole-period effect M1 needs \dkMoneMoAll{} months, still more than \dkHorizon{}. Neither reference gives \dkLevel{} power within \dkHorizon{} months.
+\emph{Does the scaling use future information?} No: $s$ is computed from the 100 bars before the entry, as in the frozen signal.
+\emph{Is M1 a test of the same thing?} It tests the sign of a volatility-adjusted return, which weights quiet coins more than the raw return does. A positive M1 would not prove a positive raw gain. This is one more reason not to freeze it without a clear gain in time.
+\emph{Common random numbers.} The same samples serve every effect, which is exact because the effect shifts every mean by the same amount; the curves are therefore smooth.
+\emph{Was the outcome expected?} For M2 yes: the header estimated about \dkMtwoNormal{} years from the normal formula at the Sharpe ratio of \dkMtwoShHdr{}, rounded in the header. For M1 it was not computed before the run.
+
+\paragraph{What we got wrong.}
+Nothing in the numbers. We hoped that scaling would bring M1 within the horizon; the ratio of mean to standard deviation rose only from \dkRatioRaw{} to \dkRatioMone{}.
+
+\paragraph{Decision.}
+Pre-registered outcome: Q2 true for M1 and false for M2 (and for the raw return at the recent effect), Q3 false for all measures. No file \texttt{frozen\_pit\_scaled.py} or \texttt{frozen\_pit\_portfolio.py} is written, no seventh forward test is frozen, and the six existing forward tests and their rules are unchanged. The next step is the closing decision: watch only, the rule is not traded, the weekly forward timer continues. Files: \texttt{results/forward\_power2.json}; figure \texttt{fig\_d11.pdf}.
+
+\paragraph{Open.}
+Power with the random-entry condition (needs a simulation of bars); a pooled test of the forward trades with the history; the rate of trades in the forward period, which sets the months of M1.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Forward tests and the forward procedure}\label{st:D06-forward}
 \verdictcard{What do the six frozen forward tests show after the first \dgDays{} days, and is the procedure that downloads the data and scores them correct?}
 {Frozen, no information yet (the pre-registered verdict of each rule is ``inconclusive, keep collecting''). Forward trades on \dgRunDate{}: breakout on 8 coins \dgBoN{} of \dgBoNeed{}, gate \dgGaKept{} kept of \dgGaNeed{}, the three sizing rules 0 of \dgSizeNeed{} each, top 50 0 of \dgPitNeed{}. A review of the procedure found four errors; all were fixed before any forward trade on the new universes and no baseline changed.}

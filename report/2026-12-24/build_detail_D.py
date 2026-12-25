@@ -5,7 +5,8 @@ post-hoc OLD-minus-NEW difference with a week-block bootstrap (fixed seed). Noth
 Also (D06, D07): forward_summary.csv, frozen_*.json, frozen_*_history.csv, curves_vs_btc.csv/json, perp_pit_live/exchange_info.csv, ended_done.csv, perp4h/flat_extended.csv; writes figures/fig_d07.pdf.
 Also (D08, idea 03): old_venues.json, old_venues_trades.csv, old_venues_posthoc.json, spot_old.json, data/old_venues, data/spot_old (read-only; imports run_old_venues.py for the random control); writes figures/fig_d08.pdf and tables_detail/D_ov_*.tex (prefix df).
 Also (D09, idea 08): forward_power.json; (D10, idea 04): short_breakdown.json, short_breakdown_trades.csv; writes figures/fig_d09.pdf, fig_d10.pdf, tables_detail/D_pw_*.tex, D_sh_*.tex (prefixes di, dj).
-Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh, df, di, dj; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
+Also (D11, idea 09): forward_power2.json (and sd of forward_power.json); writes figures/fig_d11.pdf, tables_detail/D_pz_*.tex (prefix dk).
+Writes report/2026-12-24/detail_D_macros.tex (prefixes dd, de, dg, dh, df, di, dj, dk; letters only) and report/2026-12-24/tables_detail/D_*.tex (rows only).
 Only macros used in part_D.tex are written; names used but not defined are listed.
 Run from the repository root:  .venv/bin/python report/2026-12-24/build_detail_D.py
 """
@@ -854,6 +855,63 @@ with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.righ
     fig.savefig(f"{OUT}/figures/fig_d10.pdf", bbox_inches="tight"); plt.close(fig)
 
 # =====================================================================================================================
+# D11 power of two other forward measures (idea 09): forward_power2.json (run_forward_power2.py; header = pre-registration, commit 1dc5219; code 3dcb967; result 44b00b9), forward_power.json (raw sd).
+# Macro prefix "dk" followed by a capital letter.
+KJ = json.load(open(f"{R}/forward_power2.json")); K1, KR, K2 = KJ["M1"], KJ["RAW"], KJ["M2"]
+assert KJ["n_trades"] == len(T) == 2502 and abs(KJ["rate_per_month"] - rate_) < 1e-9
+rk = KJ["rate_per_month"]; sd_raw = PJ["sd_trade_pts"]
+HOR = 24; NH = 750; assert abs(NH / rk - HOR) < 1 and str(NH) in K1["power"]            # 24 months at the measured rate = about 750 trades
+S("dkN", big(KJ["n_trades"])); S("dkRate", num(rk, 1)); S("dkHorizon", str(HOR)); S("dkNH", str(NH)); S("dkMonthsNH", num(NH / rk, 1))
+S("dkSamples", "1\\,000"); S("dkBootDraws", "500"); S("dkSeed", "20261225"); S("dkLevel", "0.8"); S("dkPzMax", "0.10"); S("dkCut", "2022-01-01")
+S("dkSizeLo", "50"); S("dkSizeHi", big(3000)); S("dkSizeStep", "50"); S("dkTLo", "3"); S("dkTHi", "120"); S("dkTStep", "3"); S("dkMonthDays", "30.44")
+S("dkMoneAll", num(K1["ref"]["all"], 3)); S("dkMoneLate", num(K1["ref"]["since2022"], 3)); S("dkMoneSd", num(K1["sd"], 2)); S("dkMoneSdLate", num(K1["sd2022"], 2))
+S("dkRatioMone", num(K1["ref"]["all"] / K1["sd"], 2)); S("dkRatioRaw", num(KR["ref"]["all"] / sd_raw, 2)); S("dkRawSd", num(sd_raw, 1))
+assert abs(KR["ref"]["all"] - J["groups"][0]["mean_pct"]) < 0.01
+S("dkRawAll", sgn(KR["ref"]["all"])); S("dkRawLate", sgn(KR["ref"]["since2022"]))
+S("dkMoneNAll", big(K1["n80_all"])); S("dkMoneNLate", big(K1["n80_since2022"])); S("dkMoneMoAll", num(K1["months80_all"], 0)); S("dkMoneMoLate", num(K1["months80_since2022"], 0))
+S("dkMonePzAll", num(K1["p0_at_n80_all"], 3)); S("dkMonePzLate", num(K1["p0_at_n80_since2022"], 3))
+S("dkMonePowH", num(K1["power"][str(NH)]["since2022"], 2)); S("dkMonePowHAll", num(K1["power"][str(NH)]["all"], 2))
+S("dkRawNAll", big(KR["n80_all"])); S("dkRawMoAll", num(KR["months80_all"], 0)); S("dkRawPzAll", num(KR["p0_at_n80_all"], 3)); assert KR["n80_since2022"] is None
+S("dkRawPowEnd", num(KR["power"]["3000"]["since2022"], 2)); S("dkRawPowEndAll", num(KR["power"]["3000"]["all"], 2)); S("dkRawPowH", num(KR["power"][str(NH)]["since2022"], 2))
+S("dkRawMoEnd", num(3000 / rk, 0))
+def zr(P_): return [P_[k]["zero"] for k in P_]
+S("dkZeroLo", num(min(zr(K1["power"]) + zr(KR["power"]) + zr(K2["power"])), 2)); S("dkZeroHi", num(max(zr(K1["power"]) + zr(KR["power"]) + zr(K2["power"])), 2))
+S("dkMoneZeroHi", num(max(zr(K1["power"])), 3)); S("dkMoneZeroLo", num(min(zr(K1["power"])), 3))
+S("dkMtwoShAll", num(K2["ref_sharpe_daily"]["all"])); S("dkMtwoShLate", num(K2["ref_sharpe_daily"]["since2022"])); S("dkMtwoShFourAll", num(K2["sharpe_4h"])); S("dkMtwoShFourLate", num(K2["sharpe_4h_2022"]))
+S("dkMtwoDays", big(K2["days"])); S("dkMtwoTAll", str(K2["n80_all"])); S("dkMtwoPzAll", num(K2["p0_at_n80_all"], 3)); assert K2["n80_since2022"] is None
+S("dkMtwoPowEnd", num(K2["power"]["120"]["since2022"], 2)); S("dkMtwoPowEndAll", num(K2["power"]["120"]["all"], 2)); S("dkMtwoPowH", num(K2["power"][str(HOR)]["since2022"], 2)); S("dkMtwoPowHAll", num(K2["power"][str(HOR)]["all"], 2))
+S("dkMtwoShHdr", "0.38"); S("dkMtwoNormal", big(round(((norm.ppf(0.95) + norm.ppf(0.80)) / 0.38) ** 2, 0)))     # header estimate with the rounded 4h Sharpe 0.38, years
+assert (K1["Q2_usable"], KR["Q2_usable"], K2["Q2_usable"], K1["Q3_qualifies"], KR["Q3_qualifies"], K2["Q3_qualifies"]) == (True, False, False, False, False, False)
+assert all(PCT is not None for PCT in [K1["n80_all"]]) and KJ["Q3_decision"].startswith("none qualifies")
+# tables: power by size (M1 and RAW, one row per size) and by months (M2)
+SIZES = [100, 250, 500, 750, 1000, 1500, 2000, 2500, 3000]
+rows_k = []
+for n_ in SIZES:
+    a_, r_ = K1["power"][str(n_)], KR["power"][str(n_)]
+    rows_k.append([str(n_), num(n_ / rk, 0), num(a_["zero"], 3), num(a_["all"], 3), num(a_["since2022"], 3), num(r_["zero"], 3), num(r_["all"], 3), num(r_["since2022"], 3)])
+table("pz_trade", rows_k)
+rows_m2 = []
+for t_ in [6, 12, 24, 36, 48, 60, 72, 96, 120]:
+    a_ = K2["power"][str(t_)]; rows_m2.append([str(t_), num(a_["zero"], 3), num(a_["all"], 3), num(a_["since2022"], 3)])
+table("pz_m2", rows_m2)
+def nz(v, f): return "none within the grid" if v is None else f(v)
+rows_n80 = [["M1 scaled return", sgn(K1["ref"]["all"], 3), big(K1["n80_all"]) + " trades", num(K1["months80_all"], 0), num(K1["p0_at_n80_all"], 3), sgn(K1["ref"]["since2022"], 3), big(K1["n80_since2022"]) + " trades", num(K1["months80_since2022"], 0), num(K1["p0_at_n80_since2022"], 3)],
+            ["Raw trade return (points)", sgn(KR["ref"]["all"]), big(KR["n80_all"]) + " trades", num(KR["months80_all"], 0), num(KR["p0_at_n80_all"], 3), sgn(KR["ref"]["since2022"]), "none up to " + big(3000), "none", "none"],
+            ["M2 daily portfolio (Sharpe)", num(K2["ref_sharpe_daily"]["all"]), str(K2["n80_all"]) + " months", str(K2["months80_all"].__int__()), num(K2["p0_at_n80_all"], 3), num(K2["ref_sharpe_daily"]["since2022"]), "none up to 120 months", "none", "none"]]
+table("pz_n80", rows_n80)
+# figure: power against months at the 2022+ effect, with the level and the 24-month horizon
+with plt.rc_context({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": "#e6e6e1", "grid.linewidth": 0.5, "axes.edgecolor": "#888", "figure.dpi": 150, "legend.frameon": False}):
+    fig, ax = plt.subplots(figsize=(6.5, 3.9))
+    nsx = sorted(int(k) for k in K1["power"]); tsx = sorted(int(k) for k in K2["power"])
+    ax.plot([n_ / rk for n_ in nsx], [K1["power"][str(n_)]["since2022"] for n_ in nsx], color="#2a6fdb", lw=1.6, label="M1 scaled trade return")
+    ax.plot([n_ / rk for n_ in nsx], [KR["power"][str(n_)]["since2022"] for n_ in nsx], color="#85857f", lw=1.6, label="raw trade return")
+    ax.plot(tsx, [K2["power"][str(t_)]["since2022"] for t_ in tsx], color="#e8643a", lw=1.6, label="M2 daily portfolio")
+    ax.axhline(0.8, color="#555", lw=0.8, ls="--"); ax.text(119, 0.815, "0.8", fontsize=7, color="#555", ha="right")
+    ax.axvline(HOR, color="#555", lw=0.8, ls=":"); ax.text(HOR + 1.2, 0.02, f"{HOR} months", fontsize=7, color="#555")
+    ax.set_xlim(0, 120); ax.set_ylim(0, 1.0); ax.set_xlabel("months of forward data"); ax.set_ylabel("probability of ACCEPT at the 2022+ effect"); ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.92))
+    fig.savefig(f"{OUT}/figures/fig_d11.pdf", bbox_inches="tight"); plt.close(fig)
+
+# =====================================================================================================================
 # constants written in the script header or in RESEARCH_LOG.md (parameters, not results)
 S("ddAlpha", "5\\,\\%")
 S("ddCI", "90\\,\\%")           # level of the two-sided bootstrap intervals (5th to 95th percentile)
@@ -865,8 +923,8 @@ S("ddFeeSide", "0.1\\,\\%")
 # =====================================================================================================================
 # write only the macros used in part_D.tex
 txt = open(f"{OUT}/part_D.tex").read() if os.path.exists(f"{OUT}/part_D.tex") else ""
-used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*)", txt))
-bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*", k)]
+used = set(re.findall(r"\\(dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*|dk[A-Z][A-Za-z]*)", txt))
+bad = [k for k in mac if not re.fullmatch(r"dd[A-Za-z]+|de[A-Z][A-Za-z]*|dg[A-Z][A-Za-z]*|dh[A-Z][A-Za-z]*|df[A-Z][A-Za-z]*|di[A-Z][A-Za-z]*|dj[A-Z][A-Za-z]*|dk[A-Z][A-Za-z]*", k)]
 assert not bad, bad
 undefined = sorted(used - set(mac))
 unused = sorted(set(mac) - used)
